@@ -23,7 +23,8 @@
     "format:check": "prettier --check .",
     "prod:up": "docker compose --profile prod up -d --build --wait app",
     "prod:down": "docker compose --profile prod rm --stop --force app",
-    "e2e:install": "playwright install chromium"
+    "e2e:install": "playwright install chromium",
+    "lhci": "lhci autorun"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.97.0",
@@ -41,6 +42,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@lhci/cli": "^0.18.0",
     "@playwright/test": "1.63.0",
     "@testing-library/react": "16.3.0",
     "@types/node": "22.19.9",

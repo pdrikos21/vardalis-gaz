@@ -1,0 +1,37 @@
+# Dependabot: ανοίγει αυτόματα pull requests όταν βγαίνουν νέες εκδόσεις
+# πακέτων (π.χ. διορθώσεις ασφαλείας). Κάθε PR περνά από το CI πριν το
+# δεχτούμε, οπότε βλέπουμε αμέσως αν η αναβάθμιση σπάει κάτι.
+version: 2
+updates:
+  # Πακέτα npm/pnpm
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Τα πακέτα του Payload πρέπει να ανεβαίνουν ΟΛΑ μαζί στην ίδια έκδοση.
+      payload:
+        patterns:
+          - payload
+          - '@payloadcms/*'
+      # Next.js και React μαζί, γιατί εξαρτώνται το ένα από το άλλο.
+      nextjs-react:
+        patterns:
+          - next
+          - eslint-config-next
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
+      # Τα υπόλοιπα εργαλεία ανάπτυξης σε ένα PR.
+      dev-tools:
+        dependency-type: development
+
+  # Οι εκδόσεις των actions του workflow (checkout, setup-node κ.λπ.)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday

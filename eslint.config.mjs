@@ -39,6 +39,7 @@ export default defineConfig([
     'node_modules/**',
     'playwright-report/**',
     'test-results/**',
+    '.lighthouseci/**',
     'src/payload-types.ts',
     'src/payload-generated-schema.ts',
     'src/app/(payload)/admin/importMap.js',

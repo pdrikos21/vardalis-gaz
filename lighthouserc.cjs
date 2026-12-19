@@ -1,0 +1,67 @@
+/**
+ * Lighthouse CI: μετρά την ταχύτητα, την προσβασιμότητα, τις καλές πρακτικές
+ * και το SEO του site, και ΑΠΟΤΥΓΧΑΝΕΙ αν πέσουν κάτω από τους στόχους του
+ * blueprint (performance budgets).
+ *
+ * Τρέχει πάνω στο production build (standalone), με προσομοίωση ΚΙΝΗΤΟΥ και
+ * αργού δικτύου (η προεπιλογή του Lighthouse), γιατί το site είναι mobile-first.
+ *
+ * Τοπικά: pnpm build && pnpm lhci
+ * Είναι .cjs γιατί το Lighthouse CI φορτώνει τις ρυθμίσεις με require().
+ */
+
+// Θύρα του production server για τη μέτρηση (όχι 3000, για να μη
+// συγκρούεται με το "pnpm dev").
+const PORT = 3200
+
+module.exports = {
+  ci: {
+    collect: {
+      // Ξεκινά τον production server και περιμένει το μήνυμα "Ready".
+      startServerCommand: `node scripts/prepare-standalone.mjs && cross-env PORT=${PORT} HOSTNAME=127.0.0.1 node .next/standalone/server.js`,
+      startServerReadyPattern: 'Ready',
+      startServerReadyTimeout: 60000,
+      // Σελίδες που μετράμε. Θα προστίθενται όσο χτίζονται (υπηρεσίες, έργα κ.λπ.).
+      url: [`http://127.0.0.1:${PORT}/`],
+      // 3 μετρήσεις ανά σελίδα: κρατιέται η διάμεση, για σταθερά αποτελέσματα.
+      numberOfRuns: 3,
+      settings: {
+        // Όσο ο ιστότοπος είναι υπό κατασκευή, το robots.txt απαγορεύει την
+        // ευρετηρίαση ΣΚΟΠΙΜΑ. Εξαιρούμε αυτόν τον έλεγχο, ώστε να μη ρίχνει
+        // το SEO score. Αφαιρείται στο Κύμα 7, μαζί με το προσωρινό robots.txt.
+        skipAudits: ['is-crawlable'],
+      },
+    },
+    assert: {
+      assertions: {
+        // ---- Στόχοι του blueprint (ενότητα 6) ----
+        'categories:performance': ['error', { minScore: 0.95 }],
+        'categories:accessibility': ['error', { minScore: 0.95 }],
+        'categories:best-practices': ['error', { minScore: 0.95 }],
+        'categories:seo': ['error', { minScore: 1 }],
+
+        // ---- Core Web Vitals (εργαστηριακές μετρήσεις) ----
+        // LCP: πότε εμφανίζεται το μεγαλύτερο στοιχείο (στόχος <= 2,5 s).
+        'largest-contentful-paint': ['error', { maxNumericValue: 2500 }],
+        // CLS: πόσο "πηδάει" η σελίδα όσο φορτώνει (στόχος <= 0,1).
+        'cumulative-layout-shift': ['error', { maxNumericValue: 0.1 }],
+        // TBT: πόσο "κολλάει" η σελίδα. Στο εργαστήριο είναι ο δείκτης που
+        // προβλέπει το INP (στόχος INP <= 200 ms).
+        'total-blocking-time': ['error', { maxNumericValue: 200 }],
+
+        // ---- Performance budgets (μέγεθος αρχείων που κατεβαίνουν) ----
+        // JavaScript: το βαρύτερο κομμάτι για τα κινητά. 250 KB (συμπιεσμένα).
+        'resource-summary:script:size': ['error', { maxNumericValue: 250000 }],
+        // Συνολικό βάρος σελίδας: 1 MB.
+        'resource-summary:total:size': ['error', { maxNumericValue: 1000000 }],
+      },
+    },
+    upload: {
+      // Οι αναφορές (HTML/JSON) γράφονται στον φάκελο .lighthouseci/ και ΟΧΙ
+      // σε δημόσιο server: το repository είναι ιδιωτικό. Στο CI ανεβαίνουν
+      // ως artifact του GitHub Actions.
+      target: 'filesystem',
+      outputDir: '.lighthouseci',
+    },
+  },
+}

@@ -1,0 +1,148 @@
+# =====================================================================
+#  CI του Vardalis Gaz (GitHub Actions)
+#
+#  Τρέχει σε κάθε push στο main και σε κάθε pull request.
+#  Τέσσερα jobs παράλληλα, το καθένα ελέγχει κάτι διαφορετικό:
+#    1. quality     : TypeScript, ESLint, Prettier
+#    2. tests       : integration (Vitest) + E2E (Playwright) με PostgreSQL
+#    3. lighthouse  : production build + Lighthouse CI (performance budgets)
+#    4. docker      : χτίζει το production Docker image
+#  Αν αποτύχει οποιοδήποτε, το commit σημειώνεται με κόκκινο X στο GitHub.
+# =====================================================================
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Αν γίνει νέο push όσο τρέχει παλιότερο CI στο ίδιο branch, το παλιό
+# ακυρώνεται (εξοικονόμηση λεπτών του GitHub Actions).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Ελάχιστα δικαιώματα: το CI μόνο διαβάζει τον κώδικα.
+permissions:
+  contents: read
+
+# Τιμές ΜΟΝΟ για το CI. Δεν είναι μυστικά: η βάση ζει μόνο μέσα στο job
+# και σβήνεται όταν τελειώσει.
+env:
+  DATABASE_URL: postgres://vardalis:vardalis_dev@localhost:5432/vardalis_gaz_test
+  TEST_DATABASE_URL: postgres://vardalis:vardalis_dev@localhost:5432/vardalis_gaz_test
+  PAYLOAD_SECRET: ci-only-secret-0000000000000000000000000000000000000000000000000
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  # -------------------------------------------------------------------
+  # 1. Ποιότητα κώδικα
+  # -------------------------------------------------------------------
+  quality:
+    name: Quality (types, lint, format)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      # Η έκδοση pnpm διαβάζεται από το "packageManager" του package.json.
+      - uses: pnpm/action-setup@v4
+      # Η έκδοση Node διαβάζεται από το .node-version (ίδια με τοπικά).
+      # Η cache του pnpm κάνει τα επόμενα installs πολύ γρηγορότερα.
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+
+  # -------------------------------------------------------------------
+  # 2. Tests με πραγματική PostgreSQL
+  # -------------------------------------------------------------------
+  tests:
+    name: Tests (integration + E2E)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Το GitHub σηκώνει μια PostgreSQL 17 δίπλα στο job, όπως το docker-compose.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: vardalis
+          POSTGRES_PASSWORD: vardalis_dev
+          POSTGRES_DB: vardalis_gaz_test
+        ports:
+          - 5432:5432
+        # Το job ξεκινά μόνο όταν η βάση δέχεται συνδέσεις.
+        options: >-
+          --health-cmd "pg_isready -U vardalis -d vardalis_gaz_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Integration tests (Vitest)
+        run: pnpm test:int
+      # Chromium και οι βιβλιοθήκες Linux που χρειάζεται.
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: E2E tests (Playwright, desktop + mobile)
+        run: pnpm test:e2e
+      # Αν αποτύχει κάποιο E2E, ανεβαίνουν τα traces για να δούμε τι έγινε.
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
+
+  # -------------------------------------------------------------------
+  # 3. Lighthouse CI: στόχοι ποιότητας του blueprint
+  # -------------------------------------------------------------------
+  lighthouse:
+    name: Lighthouse (performance budgets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Production build
+        run: pnpm build
+      # Ξεκινά τον production server, μετρά 3 φορές σαν κινητό και ελέγχει
+      # τα όρια του lighthouserc.cjs. Ο Chrome υπάρχει ήδη στο ubuntu-latest.
+      - name: Lighthouse CI
+        run: pnpm lhci
+      # Οι αναφορές Lighthouse (HTML) ανεβαίνουν πάντα, για να τις ανοίγουμε.
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          retention-days: 14
+
+  # -------------------------------------------------------------------
+  # 4. Docker image
+  # -------------------------------------------------------------------
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      # Ελέγχει ότι το Dockerfile χτίζει (χωρίς να ανεβάζει το image πουθενά).
+      - name: Build production image
+        run: docker build --tag vardalis-gaz:ci .

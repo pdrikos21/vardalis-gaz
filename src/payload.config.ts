@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url'
 
 import { Media } from './collections/Media'
 import { Projects } from './collections/Projects'
+import { Redirects } from './collections/Redirects'
 import { ServiceCategories } from './collections/ServiceCategories'
 import { Services } from './collections/Services'
 import { Suppliers } from './collections/Suppliers'
@@ -21,6 +22,7 @@ import { Contact } from './globals/Contact'
 import { Navigation } from './globals/Navigation'
 import { SiteSettings } from './globals/SiteSettings'
 import { env } from './lib/env'
+import { seo } from './plugins/seo'
 
 // Ο φάκελος αυτού του αρχείου (το ESM δεν έχει __dirname).
 const filename = fileURLToPath(import.meta.url)
@@ -41,7 +43,7 @@ export default buildConfig({
 
   // Οι συλλογές (πίνακες) του CMS, με τη σειρά που εμφανίζονται στο μενού
   // του admin. Οι ομάδες ("Περιεχόμενο", "Διαχείριση") ορίζονται σε κάθε συλλογή.
-  collections: [Services, ServiceCategories, Projects, Suppliers, Media, Users],
+  collections: [Services, ServiceCategories, Projects, Suppliers, Media, Redirects, Users],
 
   // Globals: ρυθμίσεις που υπάρχουν μία φορά για όλο το site (ομάδα "Ρυθμίσεις").
   globals: [SiteSettings, Contact, Navigation],
@@ -76,5 +78,6 @@ export default buildConfig({
     },
   },
 
-  plugins: [],
+  // Plugins: SEO ανά σελίδα (βλ. src/plugins/seo.ts).
+  plugins: [seo],
 })

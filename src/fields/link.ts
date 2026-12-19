@@ -1,9 +1,7 @@
 import type { Field } from 'payload'
 
+import { ROUTED_COLLECTIONS } from '../lib/routes'
 import { isValidHref } from '../lib/validators'
-
-/** Οι συλλογές που έχουν δικές τους σελίδες και μπορούν να μπουν σε μενού. */
-export const LINKABLE_COLLECTIONS = ['services', 'service-categories', 'projects'] as const
 
 interface LinkSiblings {
   type?: 'reference' | 'custom'
@@ -47,7 +45,8 @@ export function linkFields({ withLabel = true }: { withLabel?: boolean } = {}): 
       name: 'reference',
       label: 'Σελίδα',
       type: 'relationship',
-      relationTo: [...LINKABLE_COLLECTIONS],
+      // Όσες συλλογές έχουν δικές τους σελίδες (βλ. lib/routes.ts).
+      relationTo: [...ROUTED_COLLECTIONS],
       admin: {
         condition: (_, siblingData: LinkSiblings) => siblingData?.type === 'reference',
       },

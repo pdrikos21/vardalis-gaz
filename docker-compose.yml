@@ -55,6 +55,8 @@ services:
       DATABASE_URL: postgres://vardalis:vardalis_dev@postgres:5432/vardalis_gaz
       # Το ίδιο μυστικό με το .env, ώστε να ισχύουν τα ίδια logins.
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}
+      # Η δημόσια διεύθυνση αυτού του container (για πλήρη URL, π.χ. στο SEO).
+      SITE_URL: http://localhost:3001
     ports:
       # 3001 ώστε να μη συγκρούεται με το "pnpm dev" (3000).
       - '127.0.0.1:3001:3000'

@@ -1,8 +1,9 @@
 import type { CollectionConfig } from 'payload'
 
-import { anyone } from '../access/anyone'
 import { authenticated } from '../access/authenticated'
+import { publishedOrAuthenticated } from '../access/publishedOrAuthenticated'
 import { slugField } from '../fields/slug'
+import { redirectOnSlugChange, rememberPublishedSlug } from '../hooks/redirectOnSlugChange'
 
 /**
  * Έργα (portfolio): ολοκληρωμένες εγκαταστάσεις με φωτογραφίες,
@@ -21,10 +22,21 @@ export const Projects: CollectionConfig = {
     defaultColumns: ['title', 'area', 'completedAt', 'featured'],
   },
   access: {
-    read: anyone,
+    read: publishedOrAuthenticated,
     create: authenticated,
     update: authenticated,
     delete: authenticated,
+  },
+  // Πρόχειρα και ιστορικό: οι αλλαγές αποθηκεύονται αυτόματα ως πρόχειρο και
+  // φαίνονται στο site ΜΟΝΟ μετά το "Publish". Κρατιούνται οι 25 τελευταίες
+  // εκδόσεις, για σύγκριση και επαναφορά.
+  versions: {
+    drafts: { autosave: { interval: 2000 } },
+    maxPerDoc: 25,
+  },
+  hooks: {
+    beforeChange: [rememberPublishedSlug],
+    afterChange: [redirectOnSlugChange],
   },
   fields: [
     {

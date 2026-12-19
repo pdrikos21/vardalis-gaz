@@ -26,6 +26,14 @@ export const envSchema = z.object({
   PAYLOAD_SECRET: z
     .string({ error: 'Λείπει το PAYLOAD_SECRET' })
     .min(32, 'Το PAYLOAD_SECRET πρέπει να έχει τουλάχιστον 32 χαρακτήρες'),
+
+  // Η δημόσια διεύθυνση του site, χωρίς "/" στο τέλος, π.χ. https://www.vardalisgaz.gr
+  // Χρησιμοποιείται για πλήρη URL (προεπισκόπηση Google, sitemap, κοινοποιήσεις).
+  // Προαιρετικό σε ανάπτυξη: αν λείπει, θεωρείται το http://localhost:3000.
+  SITE_URL: z
+    .url({ protocol: /^https?$/, error: 'Το SITE_URL πρέπει να είναι πλήρης διεύθυνση http(s)' })
+    .default('http://localhost:3000')
+    .transform((url) => url.replace(/\/+$/, '')),
 })
 
 /** Ο τύπος TypeScript που προκύπτει αυτόματα από το σχήμα. */

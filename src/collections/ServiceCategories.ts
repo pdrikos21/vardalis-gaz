@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { anyone } from '../access/anyone'
 import { authenticated } from '../access/authenticated'
 import { slugField } from '../fields/slug'
+import { redirectOnSlugChange, rememberPublishedSlug } from '../hooks/redirectOnSlugChange'
 import { preventCategoryCycles, preventDeletingUsedCategory } from '../hooks/serviceCategories'
 
 /**
@@ -30,8 +31,9 @@ export const ServiceCategories: CollectionConfig = {
     delete: authenticated,
   },
   hooks: {
-    beforeChange: [preventCategoryCycles],
+    beforeChange: [preventCategoryCycles, rememberPublishedSlug],
     beforeDelete: [preventDeletingUsedCategory],
+    afterChange: [redirectOnSlugChange],
   },
   fields: [
     {

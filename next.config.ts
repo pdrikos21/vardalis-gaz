@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
   output: 'standalone',
 
   images: {
+    // Το <Image> σερβίρει κάθε εικόνα σε AVIF (το μικρότερο) ή WebP, ανάλογα
+    // με το τι υποστηρίζει ο browser του επισκέπτη, στο μέγεθος της οθόνης του.
+    formats: ['image/avif', 'image/webp'],
     // Επιτρέπει στο <Image> να βελτιστοποιεί τα αρχεία που σερβίρει το Payload.
     localPatterns: [
       {

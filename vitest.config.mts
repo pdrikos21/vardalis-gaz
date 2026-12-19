@@ -8,7 +8,10 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [tsconfigPaths(), react()],
   test: {
-    environment: 'jsdom',
+    // Περιβάλλον Node: τα integration tests τρέχουν κώδικα server (Payload,
+    // βάση, sharp). Το jsdom (προσομοίωση browser) έσπαγε τον έλεγχο τύπου
+    // αρχείων του Payload, γιατί τα Buffer του Node δεν αναγνωρίζονται εκεί.
+    environment: 'node',
     setupFiles: ['./vitest.setup.ts'],
     include: ['tests/int/**/*.int.spec.ts'],
     // Τα αρχεία τρέχουν ΕΝΑ-ΕΝΑ, όχι παράλληλα. Μοιράζονται την ίδια βάση

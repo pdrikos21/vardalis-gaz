@@ -45,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       # Η έκδοση pnpm διαβάζεται από το "packageManager" του package.json.
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       # Η έκδοση Node διαβάζεται από το .node-version (ίδια με τοπικά).
       # Η cache του pnpm κάνει τα επόμενα installs πολύ γρηγορότερα.
       - uses: actions/setup-node@v5
@@ -82,7 +82,7 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
@@ -113,7 +113,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version

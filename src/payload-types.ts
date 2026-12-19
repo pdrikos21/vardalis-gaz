@@ -95,8 +95,16 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'site-settings': SiteSetting;
+    contact: Contact;
+    navigation: Navigation;
+  };
+  globalsSelect: {
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    contact: ContactSelect<false> | ContactSelect<true>;
+    navigation: NavigationSelect<false> | NavigationSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -615,6 +623,364 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  siteName: string;
+  tagline?: string | null;
+  logo?: (number | null) | Media;
+  logoOnDark?: (number | null) | Media;
+  seo?: {
+    /**
+     * Μπαίνει μετά τον τίτλο κάθε σελίδας, π.χ. "Υπηρεσίες | Vardalis Gaz".
+     */
+    titleSuffix?: string | null;
+    /**
+     * Για σελίδες χωρίς δική τους περιγραφή. Έως 160 χαρακτήρες (τόσους δείχνει η Google).
+     */
+    defaultDescription?: string | null;
+    /**
+     * Εμφανίζεται όταν κάποιος μοιράζεται το site σε Facebook, Viber κ.λπ.
+     */
+    ogImage?: (number | null) | Media;
+  };
+  announcement?: {
+    enabled?: boolean | null;
+    text?: string | null;
+    url?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact".
+ */
+export interface Contact {
+  id: number;
+  /**
+   * Το πρώτο εμφανίζεται ως κύριο (header, κουμπί κλήσης).
+   */
+  phones?:
+    | {
+        label?: string | null;
+        number: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Αν υπάρχει, εμφανίζεται ξεχωριστά και τονισμένη.
+   */
+  emergencyPhone?: string | null;
+  emails?:
+    | {
+        label?: string | null;
+        email: string;
+        id?: string | null;
+      }[]
+    | null;
+  address?: {
+    street?: string | null;
+    city?: string | null;
+    postalCode?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    mapUrl?: string | null;
+  };
+  /**
+   * Π.χ. μία γραμμή για Δευτέρα-Παρασκευή 08:00-17:00 και μία για Σάββατο. Ώρα Ελλάδας.
+   */
+  openingHours?:
+    | {
+        days: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[];
+        closed?: boolean | null;
+        open?: string | null;
+        close?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  hoursNote?: string | null;
+  social?:
+    | {
+        platform: 'facebook' | 'instagram' | 'youtube' | 'linkedin' | 'tiktok';
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  company?: {
+    legalName?: string | null;
+    vatNumber?: string | null;
+    taxOffice?: string | null;
+    gemi?: string | null;
+    /**
+     * Π.χ. αριθμοί αδειών αερίων καυσίμων, πιστοποιήσεις.
+     */
+    licenses?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation".
+ */
+export interface Navigation {
+  id: number;
+  header?:
+    | {
+        label: string;
+        type?: ('custom' | 'reference') | null;
+        /**
+         * Εσωτερική (/ypiresies), εξωτερική (https://...), mailto: ή tel:
+         */
+        url?: string | null;
+        reference?:
+          | ({
+              relationTo: 'services';
+              value: number | Service;
+            } | null)
+          | ({
+              relationTo: 'service-categories';
+              value: number | ServiceCategory;
+            } | null)
+          | ({
+              relationTo: 'projects';
+              value: number | Project;
+            } | null);
+        newTab?: boolean | null;
+        children?:
+          | {
+              label: string;
+              type?: ('custom' | 'reference') | null;
+              /**
+               * Εσωτερική (/ypiresies), εξωτερική (https://...), mailto: ή tel:
+               */
+              url?: string | null;
+              reference?:
+                | ({
+                    relationTo: 'services';
+                    value: number | Service;
+                  } | null)
+                | ({
+                    relationTo: 'service-categories';
+                    value: number | ServiceCategory;
+                  } | null)
+                | ({
+                    relationTo: 'projects';
+                    value: number | Project;
+                  } | null);
+              newTab?: boolean | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Τονισμένο κουμπί δεξιά στο header.
+   */
+  cta: {
+    enabled?: boolean | null;
+    label: string;
+    type?: ('custom' | 'reference') | null;
+    /**
+     * Εσωτερική (/ypiresies), εξωτερική (https://...), mailto: ή tel:
+     */
+    url?: string | null;
+    reference?:
+      | ({
+          relationTo: 'services';
+          value: number | Service;
+        } | null)
+      | ({
+          relationTo: 'service-categories';
+          value: number | ServiceCategory;
+        } | null)
+      | ({
+          relationTo: 'projects';
+          value: number | Project;
+        } | null);
+    newTab?: boolean | null;
+  };
+  footerColumns?:
+    | {
+        title: string;
+        links?:
+          | {
+              label: string;
+              type?: ('custom' | 'reference') | null;
+              /**
+               * Εσωτερική (/ypiresies), εξωτερική (https://...), mailto: ή tel:
+               */
+              url?: string | null;
+              reference?:
+                | ({
+                    relationTo: 'services';
+                    value: number | Service;
+                  } | null)
+                | ({
+                    relationTo: 'service-categories';
+                    value: number | ServiceCategory;
+                  } | null)
+                | ({
+                    relationTo: 'projects';
+                    value: number | Project;
+                  } | null);
+              newTab?: boolean | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  siteName?: T;
+  tagline?: T;
+  logo?: T;
+  logoOnDark?: T;
+  seo?:
+    | T
+    | {
+        titleSuffix?: T;
+        defaultDescription?: T;
+        ogImage?: T;
+      };
+  announcement?:
+    | T
+    | {
+        enabled?: T;
+        text?: T;
+        url?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact_select".
+ */
+export interface ContactSelect<T extends boolean = true> {
+  phones?:
+    | T
+    | {
+        label?: T;
+        number?: T;
+        id?: T;
+      };
+  emergencyPhone?: T;
+  emails?:
+    | T
+    | {
+        label?: T;
+        email?: T;
+        id?: T;
+      };
+  address?:
+    | T
+    | {
+        street?: T;
+        city?: T;
+        postalCode?: T;
+        latitude?: T;
+        longitude?: T;
+        mapUrl?: T;
+      };
+  openingHours?:
+    | T
+    | {
+        days?: T;
+        closed?: T;
+        open?: T;
+        close?: T;
+        id?: T;
+      };
+  hoursNote?: T;
+  social?:
+    | T
+    | {
+        platform?: T;
+        url?: T;
+        id?: T;
+      };
+  company?:
+    | T
+    | {
+        legalName?: T;
+        vatNumber?: T;
+        taxOffice?: T;
+        gemi?: T;
+        licenses?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation_select".
+ */
+export interface NavigationSelect<T extends boolean = true> {
+  header?:
+    | T
+    | {
+        label?: T;
+        type?: T;
+        url?: T;
+        reference?: T;
+        newTab?: T;
+        children?:
+          | T
+          | {
+              label?: T;
+              type?: T;
+              url?: T;
+              reference?: T;
+              newTab?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  cta?:
+    | T
+    | {
+        enabled?: T;
+        label?: T;
+        type?: T;
+        url?: T;
+        reference?: T;
+        newTab?: T;
+      };
+  footerColumns?:
+    | T
+    | {
+        title?: T;
+        links?:
+          | T
+          | {
+              label?: T;
+              type?: T;
+              url?: T;
+              reference?: T;
+              newTab?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

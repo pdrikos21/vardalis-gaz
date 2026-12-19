@@ -17,6 +17,9 @@ import { ServiceCategories } from './collections/ServiceCategories'
 import { Services } from './collections/Services'
 import { Suppliers } from './collections/Suppliers'
 import { Users } from './collections/Users'
+import { Contact } from './globals/Contact'
+import { Navigation } from './globals/Navigation'
+import { SiteSettings } from './globals/SiteSettings'
 import { env } from './lib/env'
 
 // Ο φάκελος αυτού του αρχείου (το ESM δεν έχει __dirname).
@@ -39,6 +42,9 @@ export default buildConfig({
   // Οι συλλογές (πίνακες) του CMS, με τη σειρά που εμφανίζονται στο μενού
   // του admin. Οι ομάδες ("Περιεχόμενο", "Διαχείριση") ορίζονται σε κάθε συλλογή.
   collections: [Services, ServiceCategories, Projects, Suppliers, Media, Users],
+
+  // Globals: ρυθμίσεις που υπάρχουν μία φορά για όλο το site (ομάδα "Ρυθμίσεις").
+  globals: [SiteSettings, Contact, Navigation],
 
   // Rich text editor (Lexical) για κείμενα σελίδων και περιγραφές έργων.
   editor: lexicalEditor(),

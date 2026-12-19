@@ -43,12 +43,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # Η έκδοση pnpm διαβάζεται από το "packageManager" του package.json.
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       # Η έκδοση Node διαβάζεται από το .node-version (ίδια με τοπικά).
       # Η cache του pnpm κάνει τα επόμενα installs πολύ γρηγορότερα.
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -81,9 +81,9 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -98,7 +98,7 @@ jobs:
       # Αν αποτύχει κάποιο E2E, ανεβαίνουν τα traces για να δούμε τι έγινε.
       - name: Upload Playwright traces
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-test-results
           path: test-results/
@@ -112,9 +112,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -128,10 +128,12 @@ jobs:
       # Οι αναφορές Lighthouse (HTML) ανεβαίνουν πάντα, για να τις ανοίγουμε.
       - name: Upload Lighthouse reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lighthouse-reports
           path: .lighthouseci/
+          # Ο φάκελος ξεκινά με τελεία (κρυφός): χωρίς αυτό, το upload τον αγνοεί.
+          include-hidden-files: true
           retention-days: 14
 
   # -------------------------------------------------------------------
@@ -142,7 +144,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # Ελέγχει ότι το Dockerfile χτίζει (χωρίς να ανεβάζει το image πουθενά).
       - name: Build production image
         run: docker build --tag vardalis-gaz:ci .

@@ -10,6 +10,12 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # Οι MAJOR αναβαθμίσεις (π.χ. 16 -> 18) αλλάζουν συμπεριφορά και θέλουν
+    # προσοχή και δοκιμή, οπότε τις κάνουμε εμείς, ελεγχόμενα. Το Dependabot
+    # προτείνει μόνο minor και patch (νέες λειτουργίες και διορθώσεις).
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
       # Τα πακέτα του Payload πρέπει να ανεβαίνουν ΟΛΑ μαζί στην ίδια έκδοση.
       payload:

@@ -12,6 +12,10 @@ import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
 import { Media } from './collections/Media'
+import { Projects } from './collections/Projects'
+import { ServiceCategories } from './collections/ServiceCategories'
+import { Services } from './collections/Services'
+import { Suppliers } from './collections/Suppliers'
 import { Users } from './collections/Users'
 import { env } from './lib/env'
 
@@ -32,8 +36,9 @@ export default buildConfig({
     },
   },
 
-  // Οι συλλογές (πίνακες) του CMS. Υπηρεσίες, Έργα, Προμηθευτές κ.λπ. στο Κύμα 2.
-  collections: [Users, Media],
+  // Οι συλλογές (πίνακες) του CMS, με τη σειρά που εμφανίζονται στο μενού
+  // του admin. Οι ομάδες ("Περιεχόμενο", "Διαχείριση") ορίζονται σε κάθε συλλογή.
+  collections: [Services, ServiceCategories, Projects, Suppliers, Media, Users],
 
   // Rich text editor (Lexical) για κείμενα σελίδων και περιγραφές έργων.
   editor: lexicalEditor(),

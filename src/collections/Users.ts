@@ -25,6 +25,7 @@ export const Users: CollectionConfig = {
     plural: 'Χρήστες',
   },
   admin: {
+    group: 'Διαχείριση',
     useAsTitle: 'email',
     defaultColumns: ['name', 'email', 'role', 'updatedAt'],
   },

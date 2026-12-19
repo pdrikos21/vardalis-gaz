@@ -31,6 +31,7 @@ export const Media: CollectionConfig = {
     plural: 'Πολυμέσα',
   },
   admin: {
+    group: 'Περιεχόμενο',
     defaultColumns: ['filename', 'alt', 'width', 'height', 'updatedAt'],
   },
   access: {

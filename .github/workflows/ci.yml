@@ -98,7 +98,7 @@ jobs:
       # Αν αποτύχει κάποιο E2E, ανεβαίνουν τα traces για να δούμε τι έγινε.
       - name: Upload Playwright traces
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-test-results
           path: test-results/
@@ -128,7 +128,7 @@ jobs:
       # Οι αναφορές Lighthouse (HTML) ανεβαίνουν πάντα, για να τις ανοίγουμε.
       - name: Upload Lighthouse reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lighthouse-reports
           path: .lighthouseci/

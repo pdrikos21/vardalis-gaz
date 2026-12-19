@@ -1,34 +1,61 @@
+/**
+ * Κεντρική ρύθμιση του Payload CMS.
+ *
+ * Το Payload τρέχει ΜΕΣΑ στην εφαρμογή Next.js (ένα ενιαίο app, χωρίς
+ * microservices). Εδώ δηλώνονται οι συλλογές, η βάση, ο editor και το admin.
+ */
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
-import { fileURLToPath } from 'url'
 import sharp from 'sharp'
+import { fileURLToPath } from 'url'
 
-import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { Users } from './collections/Users'
+import { env } from './lib/env'
 
+// Ο φάκελος αυτού του αρχείου (το ESM δεν έχει __dirname).
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
 export default buildConfig({
   admin: {
+    // Ποια συλλογή κάνει login στο /admin.
     user: Users.slug,
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    meta: {
+      // Κείμενο στον τίτλο της καρτέλας του browser, π.χ. "Dashboard | Vardalis Gaz CMS".
+      titleSuffix: ' | Vardalis Gaz CMS',
+    },
   },
+
+  // Οι συλλογές (πίνακες) του CMS. Υπηρεσίες, Έργα, Προμηθευτές κ.λπ. στο Κύμα 2.
   collections: [Users, Media],
+
+  // Rich text editor (Lexical) για κείμενα σελίδων και περιγραφές έργων.
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || '',
+
+  // Επικυρωμένο από το src/lib/env: αν λείπει, η εφαρμογή δεν ξεκινά καν.
+  secret: env.PAYLOAD_SECRET,
+
+  // Αυτόματη παραγωγή τύπων TypeScript από τις συλλογές (pnpm generate:types).
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
+
+  // PostgreSQL. Σε ανάπτυξη το Payload συγχρονίζει αυτόματα τους πίνακες (push).
+  // Για την παραγωγή θα περάσουμε σε migrations στο Κύμα 2.
   db: postgresAdapter({
     pool: {
-      connectionString: process.env.DATABASE_URL || '',
+      connectionString: env.DATABASE_URL,
     },
   }),
+
+  // Επεξεργασία εικόνων (resize, crop, μετατροπή μορφής) στα uploads.
   sharp,
+
   plugins: [],
 })

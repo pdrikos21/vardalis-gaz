@@ -20,7 +20,10 @@
     "db:down": "docker compose stop postgres",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "prod:up": "docker compose --profile prod up -d --build --wait app",
+    "prod:down": "docker compose --profile prod rm --stop --force app",
+    "e2e:install": "playwright install chromium"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.97.0",
@@ -34,7 +37,8 @@
     "payload": "3.97.0",
     "react": "19.2.9",
     "react-dom": "19.2.9",
-    "sharp": "0.35.4"
+    "sharp": "0.35.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

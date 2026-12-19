@@ -1,41 +1,66 @@
-import { defineConfig, devices } from '@playwright/test'
-
 /**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
+ * Ρυθμίσεις Playwright για τα E2E tests (πραγματικός browser).
+ *
+ * - Ξεκινά δικό του dev server στη θύρα 3100, με δικό του φάκελο build
+ *   (.next-e2e), ώστε να μη συγκρούεται με το "pnpm dev" στη 3000.
+ * - Χρησιμοποιεί τη βάση δοκιμών (TEST_DATABASE_URL), όχι τη βάση ανάπτυξης.
+ * - Δοκιμάζει desktop ΚΑΙ κινητό (mobile-first).
  */
+import { defineConfig, devices } from '@playwright/test'
 import 'dotenv/config'
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
+const PORT = 3100
+const baseURL = `http://localhost:${PORT}`
+
+const testDatabaseUrl = process.env.TEST_DATABASE_URL
+if (!testDatabaseUrl) {
+  throw new Error('Λείπει το TEST_DATABASE_URL από το .env (δες το .env.example).')
+}
+
+// Οι βοηθητικές συναρτήσεις των tests (π.χ. δημιουργία χρήστη) φορτώνουν
+// το Payload μέσα στη διεργασία του Playwright. Τις στρέφουμε κι αυτές
+// στη βάση δοκιμών. Οι workers κληρονομούν αυτή την τιμή.
+process.env.DATABASE_URL = testDatabaseUrl
+
+const isCI = Boolean(process.env.CI)
+
 export default defineConfig({
   testDir: './tests/e2e',
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
-  forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+  // Στο CI απαγορεύεται ξεχασμένο test.only.
+  forbidOnly: isCI,
+  // Στο CI δεύτερη ευκαιρία για ασταθή tests (π.χ. αργό πρώτο compile).
+  retries: isCI ? 2 : 0,
+  // Ένας worker: τα tests μοιράζονται την ίδια βάση δοκιμών.
+  workers: 1,
+  reporter: isCI ? 'github' : 'list',
+  // Το πρώτο compile του dev server αργεί, οπότε δίνουμε άνετο χρόνο.
+  timeout: 60_000,
   use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    // baseURL: 'http://localhost:3000',
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
+    baseURL,
+    // Καταγραφή (trace) μόνο όταν ένα test ξαναδοκιμάζεται, για debugging.
     trace: 'on-first-retry',
   },
   projects: [
     {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], channel: 'chromium' },
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      // Κινητό (Pixel 7, Chromium): μόνο τα tests του δημόσιου website.
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+      testMatch: /frontend\.e2e\.spec\.ts/,
     },
   ],
   webServer: {
-    command: 'pnpm dev',
-    reuseExistingServer: true,
-    url: 'http://localhost:3000',
+    command: `pnpm dev --port ${PORT}`,
+    url: baseURL,
+    // Τοπικά: αν τρέχει ήδη server στη 3100, τον ξαναχρησιμοποιεί.
+    reuseExistingServer: !isCI,
+    timeout: 180_000,
+    env: {
+      DATABASE_URL: testDatabaseUrl,
+      NEXT_DIST_DIR: '.next-e2e',
+    },
   },
 })

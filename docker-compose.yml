@@ -1,6 +1,12 @@
-# Docker Compose για ΤΟΠΙΚΗ ανάπτυξη.
-# Σηκώνει μόνο την PostgreSQL. Η εφαρμογή τρέχει με "pnpm dev".
-# Εκκίνηση: pnpm db:up   |   Διακοπή: pnpm db:down
+# Docker Compose του Vardalis Gaz.
+#
+# Ανάπτυξη (μόνο η βάση, η εφαρμογή τρέχει με "pnpm dev"):
+#   pnpm db:up      /   pnpm db:down
+#
+# Τοπική δοκιμή του production image (βάση + εφαρμογή στη θύρα 3001):
+#   pnpm prod:up    /   pnpm prod:down
+#
+# Το Compose διαβάζει αυτόματα το .env αυτού του φακέλου για τα ${...}.
 name: vardalis-gaz
 
 services:
@@ -23,6 +29,9 @@ services:
     volumes:
       # Τα δεδομένα μένουν σε named volume και δεν χάνονται αν σβηστεί το container.
       - pgdata:/var/lib/postgresql/data
+      # Scripts που τρέχουν ΜΟΝΟ την πρώτη φορά που δημιουργείται η βάση
+      # (π.χ. η βάση δοκιμών vardalis_gaz_test).
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # Η βάση θεωρείται υγιής όταν δέχεται συνδέσεις. Το "--wait" του
       # "docker compose up" περιμένει ακριβώς αυτό.
@@ -30,6 +39,25 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  app:
+    # Το production image (βλ. Dockerfile). Ξεκινά ΜΟΝΟ με το profile "prod",
+    # οπότε το "pnpm db:up" δεν το αγγίζει.
+    profiles: ['prod']
+    build: .
+    image: vardalis-gaz:local
+    container_name: vardalis-gaz-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Μέσα στο δίκτυο του Compose η βάση λέγεται "postgres" (όνομα υπηρεσίας).
+      DATABASE_URL: postgres://vardalis:vardalis_dev@postgres:5432/vardalis_gaz
+      # Το ίδιο μυστικό με το .env, ώστε να ισχύουν τα ίδια logins.
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET}
+    ports:
+      # 3001 ώστε να μη συγκρούεται με το "pnpm dev" (3000).
+      - '127.0.0.1:3001:3000'
 
 volumes:
   pgdata:

@@ -1,20 +1,27 @@
-import { test, expect, Page } from '@playwright/test'
+/**
+ * E2E tests του δημόσιου website. Τρέχουν σε desktop ΚΑΙ σε κινητό.
+ */
+import { expect, test } from '@playwright/test'
 
-test.describe('Frontend', () => {
-  let page: Page
+test.describe('Δημόσιο website', () => {
+  test('η αρχική φορτώνει με σωστό τίτλο και ελληνική γλώσσα', async ({ page }) => {
+    await page.goto('/')
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    const context = await browser.newContext()
-    page = await context.newPage()
+    await expect(page).toHaveTitle(/Vardalis Gaz/)
+    // lang="el": απαραίτητο για αναγνώστες οθόνης και SEO.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'el')
+    // Υπάρχει ακριβώς ένα κύριο heading.
+    await expect(page.locator('h1')).toHaveCount(1)
+    await expect(page.locator('h1')).toBeVisible()
   })
 
-  test('can go on homepage', async ({ page }) => {
-    await page.goto('http://localhost:3000')
+  test('δεν υπάρχει οριζόντιο scroll (σημαντικό στο κινητό)', async ({ page }) => {
+    await page.goto('/')
 
-    await expect(page).toHaveTitle(/Payload Blank Template/)
-
-    const heading = page.locator('h1').first()
-
-    await expect(heading).toHaveText('Welcome to your new project.')
+    // Αν κάποιο στοιχείο είναι φαρδύτερο από την οθόνη, η σελίδα "ξεχειλίζει" στο πλάι.
+    const overflows = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    )
+    expect(overflows).toBe(false)
   })
 })

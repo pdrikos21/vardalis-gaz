@@ -1,46 +1,38 @@
+/**
+ * Δημιουργία/διαγραφή του χρήστη που χρησιμοποιούν τα E2E tests του admin.
+ * Τρέχει στη βάση δοκιμών (βλ. playwright.config.ts).
+ */
 import { getPayload } from 'payload'
+
 import config from '../../src/payload.config.js'
 
+// Ψεύτικος χρήστης ΜΟΝΟ για τη βάση δοκιμών.
 export const testUser = {
-  email: 'dev@payloadcms.com',
-  password: 'test',
+  email: 'e2e-admin@vardalis.test',
+  password: 'e2e-Test-Password-2026!',
 }
 
-/**
- * Seeds a test user for e2e admin tests.
- */
+/** Σβήνει τυχόν παλιό χρήστη δοκιμών και φτιάχνει καινούριο. */
 export async function seedTestUser(): Promise<void> {
   const payload = await getPayload({ config })
 
-  // Delete existing test user if any
   await payload.delete({
     collection: 'users',
-    where: {
-      email: {
-        equals: testUser.email,
-      },
-    },
+    where: { email: { equals: testUser.email } },
   })
 
-  // Create fresh test user
   await payload.create({
     collection: 'users',
     data: testUser,
   })
 }
 
-/**
- * Cleans up test user after tests
- */
+/** Καθαρισμός μετά τα tests. */
 export async function cleanupTestUser(): Promise<void> {
   const payload = await getPayload({ config })
 
   await payload.delete({
     collection: 'users',
-    where: {
-      email: {
-        equals: testUser.email,
-      },
-    },
+    where: { email: { equals: testUser.email } },
   })
 }

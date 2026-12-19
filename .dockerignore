@@ -1,0 +1,24 @@
+# Αρχεία που ΔΕΝ στέλνονται στο Docker κατά το build.
+# Μικρότερο build context = γρηγορότερο build, και κανένα μυστικό στο image.
+
+# Πακέτα και builds: ξαναφτιάχνονται μέσα στο Docker.
+node_modules
+.next
+.next-e2e
+
+# Μυστικά: ΠΟΤΕ μέσα σε image.
+.env
+.env.*
+!.env.example
+
+# Git, tests, αναφορές και εργαλεία ανάπτυξης.
+.git
+tests
+playwright-report
+test-results
+coverage
+.vscode
+.idea
+docs
+docker
+*.log

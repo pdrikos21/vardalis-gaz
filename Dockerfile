@@ -1,71 +1,83 @@
-# To use this Dockerfile, you have to set `output: 'standalone'` in your next.config.mjs file.
-# From https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile
+# syntax=docker/dockerfile:1
+# =====================================================================
+#  Production image του Vardalis Gaz (Next.js + Payload, standalone).
+#
+#  Multi-stage build: κάθε στάδιο κάνει ένα πράγμα και στο τελικό image
+#  μένει ΜΟΝΟ ό,τι χρειάζεται για να τρέξει (χωρίς dev εργαλεία και
+#  πηγαίο κώδικα), άρα μικρότερο και ασφαλέστερο.
+#
+#  Τοπική δοκιμή:  docker compose --profile prod up -d --build app
+#  και άνοιγμα του http://localhost:3001
+# =====================================================================
 
-FROM node:22.23.5-alpine AS base
+# Ίδια έκδοση Node με το .node-version (24 LTS), σε Alpine Linux.
+ARG NODE_IMAGE=node:24-alpine
 
-# Install dependencies only when needed
-FROM base AS deps
-# Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
+# ---------------------------------------------------------------------
+# base: κοινή βάση για τα στάδια που χτίζουν
+# ---------------------------------------------------------------------
+FROM ${NODE_IMAGE} AS base
+# libc6-compat: συμβατότητα για native πακέτα που περιμένουν glibc.
 RUN apk add --no-cache libc6-compat
+# Ακριβώς η έκδοση pnpm του package.json (packageManager).
+RUN npm install -g pnpm@11.29.1
 WORKDIR /app
 
-# Install dependencies based on the preferred package manager
-COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* ./
-RUN \
-  if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
-  elif [ -f package-lock.json ]; then npm ci; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm i --frozen-lockfile; \
-  else echo "Lockfile not found." && exit 1; \
-  fi
+# ---------------------------------------------------------------------
+# deps: εγκατάσταση πακέτων
+# Αντιγράφουμε ΠΡΩΤΑ μόνο τα αρχεία των πακέτων: αν δεν αλλάξουν, το
+# Docker ξαναχρησιμοποιεί αυτό το στάδιο από την cache (γρήγορα rebuilds).
+# ---------------------------------------------------------------------
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+# --frozen-lockfile: αποτυγχάνει αν το lockfile δεν ταιριάζει, ώστε να
+# εγκαθίστανται ΑΚΡΙΒΩΣ οι εκδόσεις που ελέγξαμε.
+RUN pnpm install --frozen-lockfile
 
-
-# Rebuild the source code only when needed
+# ---------------------------------------------------------------------
+# builder: production build του Next.js
+# ---------------------------------------------------------------------
 FROM base AS builder
-WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1
+# Το build φορτώνει το Payload config, που επικυρώνει τις μεταβλητές
+# περιβάλλοντος. Δίνουμε ΨΕΥΤΙΚΕΣ τιμές μόνο για το build: η βάση δεν
+# χρησιμοποιείται εδώ και οι τιμές δεν περνούν στο τελικό image.
+# Οι πραγματικές τιμές δίνονται όταν τρέχει το container.
+ENV DATABASE_URL=postgres://build:build@127.0.0.1:5432/build \
+    PAYLOAD_SECRET=build-time-placeholder-secret-not-used-at-runtime
+RUN pnpm build
 
-# Next.js collects completely anonymous telemetry data about general usage.
-# Learn more here: https://nextjs.org/telemetry
-# Uncomment the following line in case you want to disable telemetry during the build.
-# ENV NEXT_TELEMETRY_DISABLED 1
-
-RUN \
-  if [ -f yarn.lock ]; then yarn run build; \
-  elif [ -f package-lock.json ]; then npm run build; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm run build; \
-  else echo "Lockfile not found." && exit 1; \
-  fi
-
-# Production image, copy all the files and run next
-FROM base AS runner
+# ---------------------------------------------------------------------
+# runner: το τελικό, μικρό image που τρέχει στην παραγωγή
+# ---------------------------------------------------------------------
+FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
 
-ENV NODE_ENV production
-# Uncomment the following line in case you want to disable telemetry during runtime.
-# ENV NEXT_TELEMETRY_DISABLED 1
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
 
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
+# Χρήστης χωρίς δικαιώματα root: αν παραβιαστεί η εφαρμογή, ο εισβολέας
+# δεν έχει πλήρη έλεγχο του container.
+RUN addgroup --system --gid 1001 nodejs \
+ && adduser --system --uid 1001 nextjs
 
-# Remove this line if you do not have this folder
-COPY --from=builder /app/public ./public
-
-# Set the correct permission for prerender cache
-RUN mkdir .next
-RUN chown nextjs:nodejs .next
-
-# Automatically leverage output traces to reduce image size
-# https://nextjs.org/docs/advanced-features/output-file-tracing
+# Στατικά αρχεία (favicon, robots.txt κ.λπ.).
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+# Ο αυτόνομος server και ΜΟΝΟ τα πακέτα που χρειάζεται.
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+# Τα στατικά αρχεία του build (JS, CSS), που το standalone δεν περιέχει.
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
 USER nextjs
-
 EXPOSE 3000
 
-ENV PORT 3000
+# Έλεγχος υγείας: το Docker ρωτά την αρχική σελίδα κάθε 30 δευτερόλεπτα.
+# Αν δεν απαντά, το container σημειώνεται "unhealthy".
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/ > /dev/null || exit 1
 
-# server.js is created by next build from the standalone output
-# https://nextjs.org/docs/pages/api-reference/next-config-js/output
-CMD HOSTNAME="0.0.0.0" node server.js
+CMD ["node", "server.js"]

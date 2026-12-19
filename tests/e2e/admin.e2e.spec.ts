@@ -1,11 +1,17 @@
-import { test, expect, Page } from '@playwright/test'
-import { login } from '../helpers/login'
-import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
+/**
+ * E2E tests του admin panel (μόνο desktop).
+ * Συνδέονται με ψεύτικο χρήστη στη βάση δοκιμών και ελέγχουν τις βασικές οθόνες.
+ */
+import { expect, type Page, test } from '@playwright/test'
 
-test.describe('Admin Panel', () => {
+import { login } from '../helpers/login'
+import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'
+
+test.describe('Admin panel', () => {
   let page: Page
 
-  test.beforeAll(async ({ browser }, testInfo) => {
+  // Μία σύνδεση για όλα τα tests της ομάδας (πιο γρήγορο).
+  test.beforeAll(async ({ browser }) => {
     await seedTestUser()
 
     const context = await browser.newContext()
@@ -18,24 +24,25 @@ test.describe('Admin Panel', () => {
     await cleanupTestUser()
   })
 
-  test('can navigate to dashboard', async () => {
-    await page.goto('http://localhost:3000/admin')
-    await expect(page).toHaveURL('http://localhost:3000/admin')
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
-    await expect(dashboardArtifact).toBeVisible()
+  test('ανοίγει το Dashboard', async () => {
+    await page.goto('/admin')
+    await expect(page).toHaveURL(/\/admin$/)
+    await expect(page.locator('span[title="Dashboard"]').first()).toBeVisible()
   })
 
-  test('can navigate to list view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users')
-    await expect(page).toHaveURL('http://localhost:3000/admin/collections/users')
-    const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
-    await expect(listViewArtifact).toBeVisible()
+  test('ανοίγει η λίστα χρηστών με ελληνικό τίτλο', async () => {
+    await page.goto('/admin/collections/users')
+    await expect(page.locator('h1', { hasText: 'Χρήστες' }).first()).toBeVisible()
   })
 
-  test('can navigate to edit view', async () => {
-    await page.goto('http://localhost:3000/admin/collections/users/create')
-    await expect(page).toHaveURL(/\/admin\/collections\/users\/[a-zA-Z0-9-_]+/)
-    const editViewArtifact = page.locator('input[name="email"]')
-    await expect(editViewArtifact).toBeVisible()
+  test('ανοίγει η φόρμα νέου χρήστη', async () => {
+    await page.goto('/admin/collections/users/create')
+    await expect(page.locator('input[name="email"]')).toBeVisible()
+  })
+
+  test('επισκέπτης χωρίς σύνδεση δεν βλέπει χρήστες μέσω API', async ({ request }) => {
+    // Νέο "καθαρό" αίτημα χωρίς cookies σύνδεσης.
+    const response = await request.get('/api/users')
+    expect(response.status()).toBe(403)
   })
 })

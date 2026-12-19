@@ -1,20 +1,22 @@
-import { getPayload, Payload } from 'payload'
-import config from '@/payload.config'
+/**
+ * Βασικό integration test: το Payload ξεκινά, συνδέεται στην PostgreSQL
+ * (βάση δοκιμών) και εκτελεί ερώτημα.
+ */
+import { getPayload, type Payload } from 'payload'
+import { beforeAll, describe, expect, it } from 'vitest'
 
-import { describe, it, beforeAll, expect } from 'vitest'
+import config from '@/payload.config'
 
 let payload: Payload
 
-describe('API', () => {
+describe('Payload API', () => {
   beforeAll(async () => {
-    const payloadConfig = await config
-    payload = await getPayload({ config: payloadConfig })
+    payload = await getPayload({ config: await config })
   })
 
-  it('fetches users', async () => {
-    const users = await payload.find({
-      collection: 'users',
-    })
+  it('διαβάζει τους χρήστες από τη βάση', async () => {
+    const users = await payload.find({ collection: 'users' })
     expect(users).toBeDefined()
+    expect(users.docs).toBeInstanceOf(Array)
   })
 })

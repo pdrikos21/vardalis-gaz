@@ -35,6 +35,7 @@ export default defineConfig([
   // Αρχεία που δεν ελέγχονται: build output και αρχεία που παράγει το Payload.
   globalIgnores([
     '.next/**',
+    '.next-e2e/**',
     'node_modules/**',
     'playwright-report/**',
     'test-results/**',

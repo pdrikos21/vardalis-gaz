@@ -36,7 +36,8 @@
       collections/       Συλλογές του CMS (Υπηρεσίες, Έργα, Media, ...)
       fields/            Επαναχρησιμοποιήσιμα πεδία (slug, link)
       globals/           Ρυθμίσεις που υπάρχουν μία φορά (site, επικοινωνία, μενού)
-      plugins/           Ρυθμίσεις plugins του Payload (SEO)
+      migrations/        Migrations της βάσης (τις παράγει το Payload)
+      plugins/           Ρυθμίσεις plugins του Payload (SEO, αποθήκευση R2)
       hooks/             Payload hooks (π.χ. προστασία ρόλων χρηστών)
       lib/
         env/             Επικύρωση μεταβλητών περιβάλλοντος με Zod
@@ -45,6 +46,7 @@
         openingHours.ts  Ωράριο και "Ανοιχτά τώρα" (ώρα Ελλάδας)
         redirects.ts     Κανόνες για τις διαδρομές των redirects
         routes.ts        Διαδρομή (URL) κάθε σελίδας
+        storage.ts       Αποθήκευση εικόνων: Cloudflare R2 ή δίσκος
         validators.ts    Έλεγχοι: τηλέφωνο, ΑΦΜ, Τ.Κ., ώρες, links
       payload.config.ts  Κεντρική ρύθμιση του Payload
       payload-types.ts   Τύποι TypeScript (παράγονται αυτόματα)
@@ -192,10 +194,32 @@ Google με μετρητές χαρακτήρων, εικόνα κοινοποί
   `/admin`, `/api`, `/_next` και τα redirects προς τον εαυτό τους
   απορρίπτονται.
 
-## 9. Περιβάλλοντα και βάσεις
+## 9. Παραγωγή: migrations και αποθήκευση
 
-| Περιβάλλον                 | Βάση                  | Σχήμα πινάκων              |
-| -------------------------- | --------------------- | -------------------------- |
-| Ανάπτυξη (`pnpm dev`)      | `vardalis_gaz`        | Αυτόματο push του Payload  |
-| Tests (Vitest, Playwright) | `vardalis_gaz_test`   | Αυτόματο push του Payload  |
-| Παραγωγή                   | Ξεχωριστή, ανά πελάτη | Migrations (από το Κύμα 2) |
+**Migrations** (`src/migrations`): στην παραγωγή το σχήμα της βάσης αλλάζει
+ΜΟΝΟ με migrations, που τρέχουν αυτόματα όταν ξεκινά ο server
+(`prodMigrations`). Όσες έχουν ήδη τρέξει δεν ξανατρέχουν.
+
+Όταν αλλάζει μια συλλογή ή ένα global:
+
+    pnpm migrate:create <onoma-allagis>   # νέα migration, μαζί στο ίδιο commit
+    pnpm migrate:check                    # συμφωνούν κώδικας και migrations;
+
+Το CI τρέχει το `migrate:check` σε κάθε push και εφαρμόζει όλες τις
+migrations σε άδεια βάση. Αλλαγή σχήματος χωρίς migration δεν περνά.
+
+**Αποθήκευση εικόνων**: με τα 4 κλειδιά `R2_*` στο περιβάλλον, οι εικόνες
+πηγαίνουν στο Cloudflare R2 (`@payloadcms/storage-s3`, υποφάκελος `media/`)
+και σερβίρονται μέσα από το Payload. Χωρίς αυτά, μένουν στον φάκελο `media`
+(στο Docker: volume `media`). Μισή ρύθμιση του R2 σταματά την εκκίνηση με
+μήνυμα για το τι λείπει. Τα κλειδιά μπαίνουν μόνο στο `.env` ή στις
+ρυθμίσεις του server, ποτέ στο git.
+
+## 10. Περιβάλλοντα και βάσεις
+
+| Περιβάλλον                   | Βάση                  | Σχήμα πινάκων                  |
+| ---------------------------- | --------------------- | ------------------------------ |
+| Ανάπτυξη (`pnpm dev`)        | `vardalis_gaz`        | Αυτόματο push του Payload      |
+| Tests (Vitest, Playwright)   | `vardalis_gaz_test`   | Αυτόματο push του Payload      |
+| Τοπικό container (`prod:up`) | `vardalis_gaz_prod`   | Migrations, αυτόματα στην αρχή |
+| Παραγωγή                     | Ξεχωριστή, ανά πελάτη | Migrations, αυτόματα στην αρχή |

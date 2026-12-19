@@ -56,6 +56,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm format:check
+      # Συμφωνούν οι migrations με τις συλλογές; (δεν χρειάζεται βάση)
+      - run: pnpm migrate:check
 
   # -------------------------------------------------------------------
   # 2. Tests με πραγματική PostgreSQL
@@ -88,6 +90,14 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Οι migrations στήνουν ΟΛΟ το σχήμα σε άδεια βάση, όπως στην παραγωγή.
+      - name: Migrations on an empty database
+        env:
+          DATABASE_URL: postgres://vardalis:vardalis_dev@localhost:5432/vardalis_gaz_migrations
+        run: |
+          psql postgres://vardalis:vardalis_dev@localhost:5432/vardalis_gaz_test -c 'CREATE DATABASE vardalis_gaz_migrations'
+          pnpm migrate
+          pnpm migrate:status
       - name: Integration tests (Vitest)
         run: pnpm test:int
       # Chromium και οι βιβλιοθήκες Linux που χρειάζεται.

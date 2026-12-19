@@ -12,29 +12,75 @@
  */
 import { z } from 'zod'
 
-export const envSchema = z.object({
-  // Σύνδεση με την PostgreSQL, π.χ. postgres://user:pass@127.0.0.1:5433/db
-  DATABASE_URL: z
-    .string({ error: 'Λείπει το DATABASE_URL' })
-    .regex(
-      /^postgres(ql)?:\/\//,
-      'Το DATABASE_URL πρέπει να ξεκινά με postgres:// ή postgresql://',
+/** Προαιρετική τιμή: το κενό ("R2_BUCKET=") θεωρείται ότι λείπει. */
+const optionalText = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.string().trim().min(1).optional(),
+)
+
+/** Τα κλειδιά του Cloudflare R2: ή όλα μαζί, ή κανένα. */
+export const R2_KEYS = [
+  'R2_ACCOUNT_ID',
+  'R2_ACCESS_KEY_ID',
+  'R2_SECRET_ACCESS_KEY',
+  'R2_BUCKET',
+] as const
+
+export const envSchema = z
+  .object({
+    // Σύνδεση με την PostgreSQL, π.χ. postgres://user:pass@127.0.0.1:5433/db
+    DATABASE_URL: z
+      .string({ error: 'Λείπει το DATABASE_URL' })
+      .regex(
+        /^postgres(ql)?:\/\//,
+        'Το DATABASE_URL πρέπει να ξεκινά με postgres:// ή postgresql://',
+      ),
+
+    // Μυστικό του Payload για την υπογραφή των tokens. Τουλάχιστον 32 χαρακτήρες,
+    // ώστε να μην μπορεί να μαντευτεί.
+    PAYLOAD_SECRET: z
+      .string({ error: 'Λείπει το PAYLOAD_SECRET' })
+      .min(32, 'Το PAYLOAD_SECRET πρέπει να έχει τουλάχιστον 32 χαρακτήρες'),
+
+    // Η δημόσια διεύθυνση του site, χωρίς "/" στο τέλος, π.χ. https://www.vardalisgaz.gr
+    // Χρησιμοποιείται για πλήρη URL (προεπισκόπηση Google, sitemap, κοινοποιήσεις).
+    // Προαιρετικό σε ανάπτυξη: αν λείπει, θεωρείται το http://localhost:3000.
+    SITE_URL: z
+      .url({ protocol: /^https?$/, error: 'Το SITE_URL πρέπει να είναι πλήρης διεύθυνση http(s)' })
+      .default('http://localhost:3000')
+      .transform((url) => url.replace(/\/+$/, '')),
+
+    // Cloudflare R2 (αποθήκευση εικόνων στο cloud). ΟΛΑ προαιρετικά: αν λείπουν,
+    // οι εικόνες μένουν στον δίσκο (φάκελος media). Τα κλειδιά τα φτιάχνεις στο
+    // Cloudflare (R2 > Manage API tokens) και μπαίνουν ΜΟΝΟ στο .env, ποτέ στο git.
+    R2_ACCOUNT_ID: optionalText.refine(
+      (value) => value === undefined || /^[a-f0-9]{32}$/.test(value),
+      'Το R2_ACCOUNT_ID είναι 32 χαρακτήρες (0-9, a-f), όπως φαίνεται στο Cloudflare',
     ),
-
-  // Μυστικό του Payload για την υπογραφή των tokens. Τουλάχιστον 32 χαρακτήρες,
-  // ώστε να μην μπορεί να μαντευτεί.
-  PAYLOAD_SECRET: z
-    .string({ error: 'Λείπει το PAYLOAD_SECRET' })
-    .min(32, 'Το PAYLOAD_SECRET πρέπει να έχει τουλάχιστον 32 χαρακτήρες'),
-
-  // Η δημόσια διεύθυνση του site, χωρίς "/" στο τέλος, π.χ. https://www.vardalisgaz.gr
-  // Χρησιμοποιείται για πλήρη URL (προεπισκόπηση Google, sitemap, κοινοποιήσεις).
-  // Προαιρετικό σε ανάπτυξη: αν λείπει, θεωρείται το http://localhost:3000.
-  SITE_URL: z
-    .url({ protocol: /^https?$/, error: 'Το SITE_URL πρέπει να είναι πλήρης διεύθυνση http(s)' })
-    .default('http://localhost:3000')
-    .transform((url) => url.replace(/\/+$/, '')),
-})
+    R2_ACCESS_KEY_ID: optionalText,
+    R2_SECRET_ACCESS_KEY: optionalText,
+    R2_BUCKET: optionalText,
+    // Προαιρετικό: άλλο endpoint, π.χ. για bucket στην ΕΕ (EU jurisdiction):
+    // https://<account>.eu.r2.cloudflarestorage.com
+    R2_ENDPOINT: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z
+        .url({ protocol: /^https?$/, error: 'Το R2_ENDPOINT πρέπει να είναι διεύθυνση http(s)' })
+        .optional(),
+    ),
+  })
+  // Μισή ρύθμιση του R2 είναι σχεδόν σίγουρα λάθος (π.χ. ξεχάστηκε ένα κλειδί):
+  // σταματάμε με καθαρό μήνυμα, αντί να αποτύχει αργότερα το ανέβασμα εικόνων.
+  .superRefine((env, ctx) => {
+    const missing = R2_KEYS.filter((key) => !env[key])
+    if (missing.length > 0 && missing.length < R2_KEYS.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [missing[0]],
+        message: `Για το Cloudflare R2 χρειάζονται και τα 4 κλειδιά. Λείπουν: ${missing.join(', ')}`,
+      })
+    }
+  })
 
 /** Ο τύπος TypeScript που προκύπτει αυτόματα από το σχήμα. */
 export type Env = z.infer<typeof envSchema>

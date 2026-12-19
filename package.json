@@ -25,13 +25,18 @@
     "prod:down": "docker compose --profile prod rm --stop --force app",
     "e2e:install": "playwright install chromium",
     "lhci": "lhci autorun",
-    "user:make-admin": "payload run scripts/make-admin.ts"
+    "user:make-admin": "payload run scripts/make-admin.ts",
+    "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
+    "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create",
+    "migrate:status": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:status",
+    "migrate:check": "node scripts/check-migrations.mjs"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.97.0",
     "@payloadcms/next": "3.97.0",
     "@payloadcms/plugin-seo": "3.97.0",
     "@payloadcms/richtext-lexical": "3.97.0",
+    "@payloadcms/storage-s3": "3.97.0",
     "@payloadcms/ui": "3.97.0",
     "cross-env": "^7.0.3",
     "dotenv": "16.4.7",

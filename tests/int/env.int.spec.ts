@@ -12,6 +12,14 @@ const valid = {
   PAYLOAD_SECRET: 'a'.repeat(64),
 }
 
+// Ψεύτικα (αλλά έγκυρα στη μορφή) κλειδιά Cloudflare R2.
+const r2 = {
+  R2_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
+  R2_ACCESS_KEY_ID: 'test-access-key',
+  R2_SECRET_ACCESS_KEY: 'test-secret-key',
+  R2_BUCKET: 'vardalis-media',
+}
+
 describe('parseEnv', () => {
   it('δέχεται έγκυρες τιμές (SITE_URL με προεπιλογή localhost)', () => {
     expect(parseEnv(valid)).toEqual({ ...valid, SITE_URL: 'http://localhost:3000' })
@@ -43,6 +51,28 @@ describe('parseEnv', () => {
   it('απορρίπτει DATABASE_URL που δεν είναι PostgreSQL', () => {
     expect(() => parseEnv({ ...valid, DATABASE_URL: 'mongodb://127.0.0.1/db' })).toThrow(
       /DATABASE_URL/,
+    )
+  })
+
+  it('R2: κενές τιμές (όπως στο .env.example) σημαίνουν "χωρίς R2"', () => {
+    const env = parseEnv({ ...valid, R2_ACCOUNT_ID: '', R2_BUCKET: '', R2_ENDPOINT: '' })
+    expect(env.R2_ACCOUNT_ID).toBeUndefined()
+    expect(env.R2_ENDPOINT).toBeUndefined()
+  })
+
+  it('R2: απορρίπτει μισή ρύθμιση και λέει τι λείπει', () => {
+    expect(() =>
+      parseEnv({ ...valid, R2_ACCOUNT_ID: r2.R2_ACCOUNT_ID, R2_BUCKET: 'media' }),
+    ).toThrow(/R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY/)
+  })
+
+  it('R2: δέχεται πλήρη ρύθμιση', () => {
+    expect(parseEnv({ ...valid, ...r2 }).R2_BUCKET).toBe('vardalis-media')
+  })
+
+  it('R2: απορρίπτει λάθος Account ID', () => {
+    expect(() => parseEnv({ ...valid, ...r2, R2_ACCOUNT_ID: 'my-account' })).toThrow(
+      /R2_ACCOUNT_ID/,
     )
   })
 

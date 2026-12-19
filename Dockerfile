@@ -71,6 +71,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 # Τα στατικά αρχεία του build (JS, CSS), που το standalone δεν περιέχει.
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# Φάκελος για τις εικόνες, όταν ΔΕΝ χρησιμοποιείται το Cloudflare R2. Ανήκει
+# στον χρήστη nextjs, αλλιώς ο server (χωρίς root) δεν θα μπορούσε να γράψει.
+RUN mkdir -p /app/media && chown nextjs:nodejs /app/media
 
 USER nextjs
 EXPOSE 3000

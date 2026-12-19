@@ -52,14 +52,26 @@ services:
         condition: service_healthy
     environment:
       # Μέσα στο δίκτυο του Compose η βάση λέγεται "postgres" (όνομα υπηρεσίας).
-      DATABASE_URL: postgres://vardalis:vardalis_dev@postgres:5432/vardalis_gaz
+      # Δική του βάση (vardalis_gaz_prod): το σχήμα της το στήνουν ΜΟΝΟ οι
+      # migrations στην εκκίνηση, όπως στον πραγματικό server παραγωγής.
+      DATABASE_URL: postgres://vardalis:vardalis_dev@postgres:5432/vardalis_gaz_prod
       # Το ίδιο μυστικό με το .env, ώστε να ισχύουν τα ίδια logins.
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}
       # Η δημόσια διεύθυνση αυτού του container (για πλήρη URL, π.χ. στο SEO).
       SITE_URL: http://localhost:3001
+      # Cloudflare R2 από το .env. Κενά = οι εικόνες μένουν στο volume "media".
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+    volumes:
+      # Οι εικόνες (χωρίς R2) επιβιώνουν όταν ξαναφτιάχνεται το container.
+      - media:/app/media
     ports:
       # 3001 ώστε να μη συγκρούεται με το "pnpm dev" (3000).
       - '127.0.0.1:3001:3000'
 
 volumes:
   pgdata:
+  media:

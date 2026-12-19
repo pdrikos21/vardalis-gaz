@@ -22,7 +22,9 @@ import { Contact } from './globals/Contact'
 import { Navigation } from './globals/Navigation'
 import { SiteSettings } from './globals/SiteSettings'
 import { env } from './lib/env'
+import { migrations } from './migrations'
 import { seo } from './plugins/seo'
+import { storage } from './plugins/storage'
 
 // Ο φάκελος αυτού του αρχείου (το ESM δεν έχει __dirname).
 const filename = fileURLToPath(import.meta.url)
@@ -59,12 +61,17 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
 
-  // PostgreSQL. Σε ανάπτυξη το Payload συγχρονίζει αυτόματα τους πίνακες (push).
-  // Για την παραγωγή θα περάσουμε σε migrations στο Κύμα 2.
+  // PostgreSQL.
+  //  - Ανάπτυξη / tests: το Payload συγχρονίζει αυτόματα τους πίνακες (push).
+  //  - Παραγωγή (NODE_ENV=production): ΚΑΘΟΛΟΥ push. Το σχήμα αλλάζει μόνο με
+  //    migrations (src/migrations), που τρέχουν αυτόματα όταν ξεκινά ο server.
+  //    Έτσι κάθε αλλαγή στη βάση είναι γραμμένη, ελεγμένη και επαναλήψιμη.
   db: postgresAdapter({
     pool: {
       connectionString: env.DATABASE_URL,
     },
+    migrationDir: path.resolve(dirname, 'migrations'),
+    prodMigrations: migrations,
   }),
 
   // Επεξεργασία εικόνων (resize, crop, μετατροπή μορφής) στα uploads.
@@ -78,6 +85,6 @@ export default buildConfig({
     },
   },
 
-  // Plugins: SEO ανά σελίδα (βλ. src/plugins/seo.ts).
-  plugins: [seo],
+  // Plugins: SEO ανά σελίδα και αποθήκευση στο Cloudflare R2 (βλ. src/plugins).
+  plugins: [seo, storage],
 })

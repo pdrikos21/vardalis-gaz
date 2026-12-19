@@ -1,43 +1,35 @@
-version: '3'
+# Docker Compose για ΤΟΠΙΚΗ ανάπτυξη.
+# Σηκώνει μόνο την PostgreSQL. Η εφαρμογή τρέχει με "pnpm dev".
+# Εκκίνηση: pnpm db:up   |   Διακοπή: pnpm db:down
+name: vardalis-gaz
 
 services:
-  payload:
-    image: node:22.23.5-alpine
+  postgres:
+    # PostgreSQL 17 σε Alpine Linux (μικρό image).
+    image: postgres:17-alpine
+    container_name: vardalis-gaz-postgres
+    # Ξαναξεκινά μόνη της μαζί με το Docker, εκτός αν τη σταματήσουμε εμείς.
+    restart: unless-stopped
+    environment:
+      # Στοιχεία της βάσης ανάπτυξης. Πρέπει να ταιριάζουν με το DATABASE_URL του .env.
+      POSTGRES_USER: vardalis
+      POSTGRES_PASSWORD: vardalis_dev
+      POSTGRES_DB: vardalis_gaz
     ports:
-      - '3000:3000'
+      # Ακούει ΜΟΝΟ στο 127.0.0.1, ώστε να μη φαίνεται στο τοπικό δίκτυο.
+      # Η θύρα του υπολογιστή έρχεται από το DB_PORT του .env (προεπιλογή 5432).
+      # Μέσα στο container η PostgreSQL ακούει πάντα στη 5432.
+      - '127.0.0.1:${DB_PORT:-5432}:5432'
     volumes:
-      - .:/home/node/app
-      - node_modules:/home/node/app/node_modules
-    working_dir: /home/node/app/
-    command: sh -c "corepack enable && corepack prepare pnpm@latest --activate && pnpm install && pnpm dev"
-    depends_on:
-      - mongo
-      # - postgres
-    env_file:
-      - .env
-
-  # Ensure your DATABASE_URL uses 'mongo' as the hostname ie. mongodb://mongo/my-db-name
-  mongo:
-    image: mongo:latest
-    ports:
-      - '27017:27017'
-    command:
-      - --storageEngine=wiredTiger
-    volumes:
-      - data:/data/db
-    logging:
-      driver: none
-
-  # Uncomment the following to use postgres
-  # postgres:
-  #   restart: always
-  #   image: postgres:latest
-  #   volumes:
-  #     - pgdata:/var/lib/postgresql/data
-  #   ports:
-  #     - "5432:5432"
+      # Τα δεδομένα μένουν σε named volume και δεν χάνονται αν σβηστεί το container.
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Η βάση θεωρείται υγιής όταν δέχεται συνδέσεις. Το "--wait" του
+      # "docker compose up" περιμένει ακριβώς αυτό.
+      test: ['CMD-SHELL', 'pg_isready -U vardalis -d vardalis_gaz']
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
-  data:
-  # pgdata:
-  node_modules:
+  pgdata:

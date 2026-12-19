@@ -1,0 +1,11 @@
+# Ρυθμίσεις pnpm για το project.
+# allowBuilds: ΜΟΝΟ αυτά τα πακέτα επιτρέπεται να τρέχουν scripts
+# εγκατάστασης (postinstall). Όλα τα άλλα μπλοκάρονται, για προστασία
+# από κακόβουλα πακέτα (supply-chain).
+allowBuilds:
+  # Bundler που χρησιμοποιούν Next/Vitest. Κατεβάζει το native binary του.
+  esbuild: true
+  # Επεξεργασία εικόνων (resize, WebP/AVIF) για τα uploads του Payload.
+  sharp: true
+  # Γρήγορος resolver modules που χρησιμοποιεί το ESLint.
+  unrs-resolver: true

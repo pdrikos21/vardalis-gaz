@@ -101,6 +101,57 @@ export function localBusinessJsonLd(chrome: SiteChrome, siteUrl: string): Record
   return data
 }
 
+/** Ένα βήμα της διαδρομής πλοήγησης (breadcrumbs), π.χ. "Υπηρεσίες" -> "/ypiresies". */
+export interface Crumb {
+  label: string
+  href: string
+}
+
+/**
+ * Η διαδρομή πλοήγησης για τη Google (BreadcrumbList): στα αποτελέσματα
+ * εμφανίζεται "vardalisgaz.gr > Υπηρεσίες > Θέρμανση" αντί για σκέτο URL.
+ */
+export function breadcrumbJsonLd(crumbs: Crumb[], siteUrl: string): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((crumb, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: crumb.label,
+      item: absoluteUrl(siteUrl, crumb.href),
+    })),
+  }
+}
+
+/**
+ * Μια υπηρεσία για τη Google (Service), συνδεδεμένη με την επιχείρηση
+ * (provider -> το @id του localBusinessJsonLd): η Google ξέρει ότι την
+ * υπηρεσία την προσφέρει η Vardalis Gaz.
+ */
+export function serviceJsonLd(
+  service: {
+    title: string
+    path: string
+    description?: string | null
+    category?: string | null
+    image?: string | null
+  },
+  siteUrl: string,
+): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: service.title,
+    url: absoluteUrl(siteUrl, service.path),
+    ...(service.description ? { description: service.description } : {}),
+    ...(service.category ? { serviceType: service.category } : {}),
+    ...(service.image ? { image: absolute(siteUrl, service.image) } : {}),
+    provider: { '@id': absoluteUrl(siteUrl, '/#business') },
+    areaServed: { '@type': 'Country', name: 'Ελλάδα' },
+  }
+}
+
 /**
  * Το JSON για μέσα σε <script type="application/ld+json">. Το "<" γίνεται
  * \u003c, ώστε κείμενο από το CMS να μην μπορεί ποτέ να κλείσει το script

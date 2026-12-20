@@ -104,4 +104,98 @@
   .on-night a {
     color: var(--color-white);
   }
+
+  /*
+   * Κείμενο από τον editor του CMS (components/site/RichText.tsx).
+   * Αποστάσεις σε em: μεγαλώνουν μαζί με το κείμενο. Το πλάτος μένει στο
+   * άνετο για ανάγνωση μήκος γραμμής (68 χαρακτήρες).
+   */
+  .rich-text {
+    max-width: var(--container-measure);
+  }
+  /* Από tablet και πάνω, λίγο μεγαλύτερο κείμενο για άνετη ανάγνωση. */
+  @media (min-width: 40rem) {
+    .rich-text {
+      font-size: 1.125rem;
+    }
+  }
+  /* Οι τίτλοι του κειμένου ένα "σκαλί" μικρότεροι από τους τίτλους ενοτήτων. */
+  .rich-text h2 {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+  }
+  .rich-text h3 {
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+  }
+  .rich-text :is(h4, h5, h6) {
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+  }
+  .rich-text > * + * {
+    margin-top: 1.1em;
+  }
+  .rich-text > :is(h2, h3, h4) {
+    margin-top: 1.9em;
+  }
+  .rich-text > :is(h2, h3, h4) + * {
+    margin-top: 0.6em;
+  }
+  .rich-text > :first-child {
+    margin-top: 0;
+  }
+  .rich-text :is(ul, ol) {
+    padding-left: 1.25em;
+  }
+  .rich-text ul {
+    list-style-type: disc;
+  }
+  .rich-text ol {
+    list-style-type: decimal;
+  }
+  .rich-text li + li {
+    margin-top: 0.4em;
+  }
+  .rich-text li::marker {
+    color: var(--color-pipe);
+  }
+  .rich-text blockquote {
+    border-left: 3px solid var(--color-meter);
+    padding-left: 1.1em;
+    color: var(--color-steel);
+  }
+  .rich-text hr {
+    border: 0;
+    border-top: 1px solid var(--color-rule);
+    margin-block: 2.4em;
+  }
+  .rich-text img {
+    height: auto;
+    border-radius: var(--radius-card);
+  }
+  .rich-text figcaption {
+    margin-top: 0.6em;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--color-steel);
+  }
+  .rich-text strong {
+    font-weight: 600;
+  }
+  /* Πίνακες: μέσα σε δικό τους χώρο με κύλιση, για να μη "σπάνε" το κινητό. */
+  .rich-text table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: var(--text-base);
+  }
+  .rich-text :is(th, td) {
+    border: 1px solid var(--color-rule);
+    padding: 0.5em 0.75em;
+    text-align: left;
+  }
+  .rich-text th {
+    background-color: var(--color-paper);
+    font-weight: 600;
+  }
 }

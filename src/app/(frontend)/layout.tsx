@@ -12,13 +12,38 @@ import { commissionerGreek, commissionerLatin } from './fonts'
 import './styles.css'
 
 /**
- * Βασικά metadata του δημόσιου website.
- * Πλήρες SEO ανά σελίδα (από το CMS) έρχεται με τις σελίδες, στο βήμα 3.5.
+ * Τα βασικά metadata όλων των σελίδων, από τις Ρυθμίσεις site του CMS:
+ *  - metadataBase: οι σχετικές διευθύνσεις (canonical, εικόνες κοινοποίησης)
+ *    γίνονται πλήρεις με το SITE_URL.
+ *  - Τίτλος: "Σελίδα | Vardalis Gaz" (η κατάληξη από το CMS). Κάθε σελίδα
+ *    με δικό της SEO (lib/metadata.ts) ορίζει τον πλήρη τίτλο της.
+ *  - Μέχρι το τελικό site (ALLOW_INDEXING=true) κάθε σελίδα έχει "noindex".
  */
-export const metadata: Metadata = {
-  title: 'Vardalis Gaz | Energy solutions',
-  description:
-    'Vardalis Gaz: εγκαταστάσεις φυσικού αερίου, θέρμανσης και υδραυλικών. Ο νέος ιστότοπος είναι υπό κατασκευή.',
+export async function generateMetadata(): Promise<Metadata> {
+  const chrome = await getSiteChrome()
+  const description =
+    chrome.seo.defaultDescription ??
+    'Vardalis Gaz: εγκαταστάσεις φυσικού αερίου, θέρμανσης και υδραυλικών.'
+  const image = chrome.seo.ogImage
+
+  return {
+    metadataBase: new URL(env.SITE_URL),
+    title: {
+      default: chrome.tagline ? `${chrome.siteName} | ${chrome.tagline}` : chrome.siteName,
+      template: `%s${chrome.seo.titleSuffix}`,
+    },
+    description,
+    openGraph: {
+      type: 'website',
+      locale: 'el_GR',
+      siteName: chrome.siteName,
+      description,
+      ...(image
+        ? { images: [{ url: image.url, width: image.width, height: image.height, alt: image.alt }] }
+        : {}),
+    },
+    ...(env.ALLOW_INDEXING ? {} : { robots: { index: false, follow: false } }),
+  }
 }
 
 /**

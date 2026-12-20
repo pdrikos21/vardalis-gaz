@@ -5,6 +5,8 @@
  * και το site χάνει τη θέση του στις αναζητήσεις.
  */
 
+import { linkHref, type CmsLink } from './links'
+
 /** 301 = μόνιμη (η Google μεταφέρει την "αξία" στη νέα σελίδα), 302 = προσωρινή. */
 export const REDIRECT_TYPE_OPTIONS = [
   { label: '301 - Μόνιμη', value: '301' },
@@ -48,4 +50,49 @@ export function validateRedirectFrom(path: string): true | string {
     return 'Οι διαδρομές /admin, /api και /_next ανήκουν στο σύστημα και δεν ανακατευθύνονται.'
   }
   return true
+}
+
+/**
+ * Οι διαδρομές που ψάχνουμε στις ανακατευθύνσεις για μια διεύθυνση που δεν
+ * βρέθηκε: πρώτα με το query (?page=...), μετά χωρίς. Κάθε μία και με
+ * ελληνικούς χαρακτήρες και κωδικοποιημένη (%CE%...), γιατί ο συντάκτης
+ * μπορεί να επικόλλησε το παλιό URL με οποιαδήποτε από τις δύο μορφές.
+ */
+export function redirectCandidates(pathname: string, search = ''): string[] {
+  const forms = new Set([pathname])
+  try {
+    const decoded = decodeURIComponent(pathname)
+    forms.add(decoded)
+    forms.add(encodeURI(decoded))
+  } catch {
+    // Χαλασμένη κωδικοποίηση (π.χ. "%E0"): μένει μόνο η αρχική μορφή.
+  }
+  const query = search.replace(/^\?/, '')
+  const candidates = new Set<string>()
+  if (query) for (const form of forms) candidates.add(normalizeRedirectPath(`${form}?${query}`))
+  for (const form of forms) candidates.add(normalizeRedirectPath(form))
+  return [...candidates]
+}
+
+/** Μια ανακατεύθυνση όπως τη διαβάζει το site (depth 1: ο προορισμός είναι έγγραφο). */
+export interface RedirectDoc {
+  from?: string | null
+  to?: CmsLink | null
+  type?: string | null
+}
+
+/**
+ * Πού οδηγεί μια ανακατεύθυνση. null όταν ο προορισμός δεν είναι διαθέσιμος
+ * (π.χ. σελίδα που έγινε πρόχειρο) ή θα οδηγούσε στην ίδια σελίδα (βρόχος).
+ */
+export function redirectTarget(
+  doc: RedirectDoc,
+  currentPath: string,
+): { href: string; permanent: boolean } | null {
+  const href = doc.to ? linkHref(doc.to) : null
+  if (!href) return null
+  if (href.startsWith('/') && normalizeRedirectPath(href) === normalizeRedirectPath(currentPath)) {
+    return null
+  }
+  return { href, permanent: doc.type !== '302' }
 }

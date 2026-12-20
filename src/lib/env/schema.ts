@@ -50,6 +50,18 @@ export const envSchema = z
       .default('http://localhost:3000')
       .transform((url) => url.replace(/\/+$/, '')),
 
+    // Ευρετηρίαση από τις μηχανές αναζήτησης (Google). ΜΟΝΟ στο τελικό, δημόσιο
+    // site: ALLOW_INDEXING=true. Σε κάθε άλλη περίπτωση (ανάπτυξη, δοκιμαστικός
+    // server, site υπό κατασκευή) το robots.txt απαγορεύει την ευρετηρίαση και
+    // κάθε σελίδα έχει "noindex", ώστε να μη βγει στη Google κάτι μισό.
+    ALLOW_INDEXING: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z
+        .stringbool({ error: 'Το ALLOW_INDEXING δέχεται μόνο true ή false' })
+        .optional()
+        .transform((value) => value ?? false),
+    ),
+
     // Cloudflare R2 (αποθήκευση εικόνων στο cloud). ΟΛΑ προαιρετικά: αν λείπουν,
     // οι εικόνες μένουν στον δίσκο (φάκελος media). Τα κλειδιά τα φτιάχνεις στο
     // Cloudflare (R2 > Manage API tokens) και μπαίνουν ΜΟΝΟ στο .env, ποτέ στο git.

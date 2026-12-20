@@ -37,6 +37,12 @@ function lhciDatabaseUrl() {
 const databaseUrl = lhciDatabaseUrl()
 if (databaseUrl) process.env.DATABASE_URL = databaseUrl
 
+// Η μέτρηση γίνεται ΣΑΝ το τελικό, δημόσιο site: ανοιχτό στη Google
+// (robots.txt, χωρίς "noindex") και με τη δική του διεύθυνση, ώστε να
+// ελέγχεται και το SEO (canonical, robots.txt, ευρετηρίαση).
+process.env.ALLOW_INDEXING = 'true'
+process.env.SITE_URL = `http://127.0.0.1:${PORT}`
+
 // ---- Όρια για τις σελίδες που βλέπουν οι επισκέπτες ----
 const publicPageAssertions = {
   // ---- Στόχοι του blueprint (ενότητα 6) ----
@@ -66,10 +72,12 @@ const publicPageAssertions = {
 // βαρύτερη από κάθε πραγματική σελίδα. Μετριέται κυρίως για την
 // προσβασιμότητα (ίδιο αυστηρό όριο). Η ταχύτητά της έχει πιο χαλαρά όρια,
 // ώστε να μη "κοκκινίζει" το CI για μια σελίδα που δεν βλέπει κανείς.
+// Το SEO δεν μετρά: η σελίδα είναι ΣΚΟΠΙΜΑ κρυφή από τη Google (noindex).
 const styleguideAssertions = {
   ...publicPageAssertions,
   'categories:performance': ['error', { minScore: 0.9 }],
   'total-blocking-time': ['error', { maxNumericValue: 400 }],
+  'categories:seo': 'off',
 }
 
 module.exports = {
@@ -79,18 +87,14 @@ module.exports = {
       startServerCommand: `node scripts/prepare-standalone.mjs && cross-env PORT=${PORT} HOSTNAME=127.0.0.1 node .next/standalone/server.js`,
       startServerReadyPattern: 'Ready',
       startServerReadyTimeout: 60000,
-      // Σελίδες που μετράμε. Θα προστίθενται όσο χτίζονται (υπηρεσίες, έργα κ.λπ.).
+      // Σελίδες που μετράμε: αρχική, λίστες υπηρεσιών και έργων, οδηγός σχεδίασης.
       // Ο οδηγός σχεδίασης δείχνει ΟΛΑ τα δομικά στοιχεία: έτσι ο έλεγχος
       // προσβασιμότητας καλύπτει κάθε κουμπί, κάρτα και πεδίο.
-      url: [`http://127.0.0.1:${PORT}/`, `http://127.0.0.1:${PORT}/styleguide`],
+      url: ['/', '/ypiresies', '/erga', '/styleguide'].map(
+        (path) => `http://127.0.0.1:${PORT}${path}`,
+      ),
       // 3 μετρήσεις ανά σελίδα: κρατιέται η διάμεση, για σταθερά αποτελέσματα.
       numberOfRuns: 3,
-      settings: {
-        // Όσο ο ιστότοπος είναι υπό κατασκευή, το robots.txt απαγορεύει την
-        // ευρετηρίαση ΣΚΟΠΙΜΑ. Εξαιρούμε αυτόν τον έλεγχο, ώστε να μη ρίχνει
-        // το SEO score. Αφαιρείται στο Κύμα 7, μαζί με το προσωρινό robots.txt.
-        skipAudits: ['is-crawlable'],
-      },
     },
     assert: {
       // Κάθε σελίδα με τα δικά της όρια: κάθε διεύθυνση ταιριάζει σε ΕΝΑ από τα δύο.

@@ -5,6 +5,11 @@
  * μία φορά στο build (static generation) και σερβίρεται ακαριαία.
  * Η πραγματική αρχική με το Page Builder έρχεται στα Κύματα 4 και 5.
  */
+import type { Metadata } from 'next'
+
+/** Η επίσημη διεύθυνση της αρχικής (canonical): χωρίς παραμέτρους (?utm=...). */
+export const metadata: Metadata = { alternates: { canonical: '/' } }
+
 export default function HomePage() {
   return (
     <section

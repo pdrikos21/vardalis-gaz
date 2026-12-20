@@ -27,7 +27,8 @@ import { contrastRatio } from '@/design/contrast'
 import { colors, contrastPairs, radius, shadow } from '@/design/tokens'
 
 export const metadata: Metadata = {
-  title: 'Οδηγός σχεδίασης | Vardalis Gaz',
+  // Η κατάληξη " | Vardalis Gaz" μπαίνει από το layout.
+  title: 'Οδηγός σχεδίασης',
   robots: { index: false, follow: false },
 }
 

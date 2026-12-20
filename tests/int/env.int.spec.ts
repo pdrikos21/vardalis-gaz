@@ -22,7 +22,18 @@ const r2 = {
 
 describe('parseEnv', () => {
   it('δέχεται έγκυρες τιμές (SITE_URL με προεπιλογή localhost)', () => {
-    expect(parseEnv(valid)).toEqual({ ...valid, SITE_URL: 'http://localhost:3000' })
+    expect(parseEnv(valid)).toEqual({
+      ...valid,
+      SITE_URL: 'http://localhost:3000',
+      ALLOW_INDEXING: false,
+    })
+  })
+
+  it('ALLOW_INDEXING: μόνο ρητό "true" επιτρέπει την ευρετηρίαση', () => {
+    expect(parseEnv({ ...valid, ALLOW_INDEXING: 'true' }).ALLOW_INDEXING).toBe(true)
+    expect(parseEnv({ ...valid, ALLOW_INDEXING: 'false' }).ALLOW_INDEXING).toBe(false)
+    expect(parseEnv({ ...valid, ALLOW_INDEXING: '' }).ALLOW_INDEXING).toBe(false)
+    expect(() => parseEnv({ ...valid, ALLOW_INDEXING: 'ίσως' })).toThrow(/ALLOW_INDEXING/)
   })
 
   it('SITE_URL: κρατά τη διεύθυνση χωρίς "/" στο τέλος', () => {

@@ -51,6 +51,15 @@ export interface Address {
   longitude: number | null
 }
 
+/** Προεπιλογές SEO από τις Ρυθμίσεις site (για σελίδες χωρίς δικές τους). */
+export interface SiteSeo {
+  /** Μπαίνει μετά τον τίτλο κάθε σελίδας, π.χ. " | Vardalis Gaz". */
+  titleSuffix: string
+  defaultDescription: string | null
+  /** Εικόνα κοινοποίησης (Facebook, Viber κ.λπ.), 1200x630. */
+  ogImage: LogoImage | null
+}
+
 export interface Company {
   legalName: string | null
   vatNumber: string | null
@@ -81,6 +90,7 @@ export interface SiteChrome {
   social: Array<{ platform: SocialPlatform; label: string; url: string }>
   company: Company
   footerColumns: Array<{ title: string; links: ResolvedLink[] }>
+  seo: SiteSeo
 }
 
 /** Ό,τι δείχνει το site αν το CMS δεν απαντά (ή δεν έχει ακόμα ρυθμιστεί). */
@@ -102,6 +112,7 @@ export const DEFAULT_CHROME: SiteChrome = {
   social: [],
   company: { legalName: null, vatNumber: null, taxOffice: null, gemi: null, licenses: null },
   footerColumns: [],
+  seo: { titleSuffix: ' | Vardalis Gaz', defaultDescription: null, ogImage: null },
 }
 
 /** Τα ονόματα των πλατφορμών όπως εμφανίζονται στον επισκέπτη. */
@@ -134,6 +145,25 @@ function toLogo(value: SiteSetting['logo'] | SiteSetting['logoOnDark']): LogoIma
     width: media.width ?? 160,
     height: media.height ?? 48,
     alt: media.alt || 'Vardalis Gaz',
+  }
+}
+
+/**
+ * Η εικόνα κοινοποίησης: το έτοιμο μέγεθος "og" (1200x630, JPEG) της
+ * βιβλιοθήκης πολυμέσων, αλλιώς το αρχικό αρχείο.
+ */
+export function toOgImage(value: unknown): LogoImage | null {
+  const media = value as Media | number | null | undefined
+  if (!media || typeof media !== 'object' || !media.url) return null
+  const og = media.sizes?.og
+  if (og?.url && og.width && og.height) {
+    return { url: og.url, width: og.width, height: og.height, alt: media.alt || '' }
+  }
+  return {
+    url: media.url,
+    width: media.width ?? 1200,
+    height: media.height ?? 630,
+    alt: media.alt || '',
   }
 }
 
@@ -234,5 +264,11 @@ export function toSiteChrome({
       licenses: text(company?.licenses),
     },
     footerColumns: toFooterColumns(navigation?.footerColumns),
+    seo: {
+      // Η κατάληξη ΜΠΟΡΕΙ να είναι κενή (χωρίς όνομα στους τίτλους), όχι όμως null.
+      titleSuffix: settings?.seo?.titleSuffix ?? DEFAULT_CHROME.seo.titleSuffix,
+      defaultDescription: text(settings?.seo?.defaultDescription),
+      ogImage: toOgImage(settings?.seo?.ogImage),
+    },
   }
 }

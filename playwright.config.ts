@@ -46,10 +46,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
-      // Κινητό (Pixel 7, Chromium): μόνο τα tests του δημόσιου website.
+      // Κινητό (Pixel 7, Chromium): μόνο τα tests του δημόσιου website
+      // (σελίδες και header).
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
-      testMatch: /frontend\.e2e\.spec\.ts/,
+      testMatch: /(frontend|header)\.e2e\.spec\.ts/,
     },
   ],
   webServer: {

@@ -2,6 +2,7 @@ import type { GlobalConfig } from 'payload'
 
 import { anyone } from '../access/anyone'
 import { isAdmin } from '../access/isAdmin'
+import { revalidateSiteChrome } from '../hooks/revalidateSiteChrome'
 import { linkFields } from '../fields/link'
 
 /**
@@ -17,6 +18,8 @@ export const Navigation: GlobalConfig = {
     read: anyone,
     update: isAdmin,
   },
+  // Κάθε αλλαγή φαίνεται αμέσως στο header/footer του site.
+  hooks: { afterChange: [revalidateSiteChrome] },
   fields: [
     {
       type: 'tabs',

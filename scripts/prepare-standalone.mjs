@@ -11,7 +11,7 @@
  *
  * Χρήση: node scripts/prepare-standalone.mjs   (μετά το pnpm build)
  */
-import { cpSync, existsSync } from 'node:fs'
+import { cpSync, existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 const root = process.cwd()
@@ -29,5 +29,26 @@ cpSync(path.join(root, 'public'), path.join(standalone, 'public'), { recursive: 
 cpSync(path.join(root, '.next', 'static'), path.join(standalone, '.next', 'static'), {
   recursive: true,
 })
+
+// sharp (επεξεργασία εικόνων του Payload): στα Windows το πακέτο
+// @img/sharp-win32-x64 έχει, δίπλα στο αρχείο .node, και τα DLL της libvips.
+// Το Next.js αντιγράφει στο standalone μόνο το .node, οπότε ο server πέφτει
+// με "Could not load the sharp module" μόλις φορτώσει το Payload. Εδώ
+// συμπληρώνουμε ΟΛΟΚΛΗΡΑ τα πακέτα @img/* που υπάρχουν ήδη στο standalone.
+// (Στο Linux/Docker δεν χρειάζεται, αλλά δεν πειράζει: απλώς ξαναγράφει τα ίδια.)
+const pnpmRoot = path.join(root, 'node_modules', '.pnpm')
+const pnpmStandalone = path.join(standalone, 'node_modules', '.pnpm')
+if (existsSync(pnpmStandalone)) {
+  for (const entry of readdirSync(pnpmStandalone)) {
+    if (!entry.startsWith('@img+')) continue
+    // "@img+sharp-win32-x64@0.35.6" -> πακέτο "@img/sharp-win32-x64"
+    const name = entry.slice('@img+'.length).replace(/@[^@]+$/, '')
+    const packageDir = path.join('node_modules', '@img', name)
+    const source = path.join(pnpmRoot, entry, packageDir)
+    if (existsSync(source)) {
+      cpSync(source, path.join(pnpmStandalone, entry, packageDir), { recursive: true })
+    }
+  }
+}
 
 console.log('Το standalone build είναι έτοιμο: node .next/standalone/server.js')

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import React from 'react'
 
+import { SiteHeader } from '@/components/site/SiteHeader'
 import { colors } from '@/design/tokens'
+import { getSiteChrome } from '@/lib/get-site-chrome'
 
 import { commissionerGreek, commissionerLatin } from './fonts'
 import './styles.css'
@@ -30,12 +32,28 @@ export const viewport: Viewport = {
  * Το κοινό "κέλυφος" όλων των δημόσιων σελίδων.
  * - lang="el": σωστή προφορά από αναγνώστες οθόνης και σωστό SEO για ελληνικά.
  * - Οι κλάσεις των γραμματοσειρών ορίζουν τις μεταβλητές --font-commissioner-*.
+ * - Header από το CMS (μενού, τηλέφωνα, ωράριο, ανακοίνωση).
+ * - "Μετάβαση στο περιεχόμενο": ο πρώτος σύνδεσμος της σελίδας, ορατός μόνο
+ *   όταν πάρει focus με το Tab. Όποιος πλοηγείται με πληκτρολόγιο προσπερνά
+ *   το μενού με ένα πάτημα (WCAG 2.4.1).
  */
-export default function FrontendLayout({ children }: { children: React.ReactNode }) {
+export default async function FrontendLayout({ children }: { children: React.ReactNode }) {
+  const chrome = await getSiteChrome()
+
   return (
     <html lang="el" className={`${commissionerLatin.variable} ${commissionerGreek.variable}`}>
       <body>
-        <main>{children}</main>
+        <a
+          href="#main"
+          className="sr-only rounded-control bg-white px-4 py-3 font-semibold shadow-float focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+        >
+          Μετάβαση στο περιεχόμενο
+        </a>
+        <SiteHeader chrome={chrome} />
+        {/* tabIndex -1: ο σύνδεσμος παράκαμψης μεταφέρει εδώ και το focus. */}
+        <main id="main" tabIndex={-1} className="focus:outline-none">
+          {children}
+        </main>
       </body>
     </html>
   )

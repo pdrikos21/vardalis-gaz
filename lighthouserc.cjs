@@ -14,6 +14,29 @@
 // συγκρούεται με το "pnpm dev").
 const PORT = 3200
 
+// Βάση δεδομένων του production server της μέτρησης. Οι σελίδες διαβάζουν
+// πλέον το header από το CMS, άρα ο server συνδέεται στη βάση. ΟΧΙ στη βάση
+// ανάπτυξης: σε production το Payload τρέχει τις migrations μόνο του, και η
+// βάση ανάπτυξης (που αλλάζει με "push") θα το σταματούσε. Χρησιμοποιούμε τη
+// vardalis_gaz_prod (την ίδια με το container), ή όποια δώσει το
+// LHCI_DATABASE_URL. Ο server κληρονομεί αυτή την τιμή, και το .env δεν την
+// αλλάζει (το Next.js δεν πειράζει μεταβλητές που υπάρχουν ήδη).
+// Το .env (αν υπάρχει: στο CI δεν υπάρχει, εκεί οι τιμές έρχονται από το workflow).
+try {
+  process.loadEnvFile('.env')
+} catch {
+  // Χωρίς .env: χρησιμοποιούνται οι μεταβλητές του περιβάλλοντος.
+}
+function lhciDatabaseUrl() {
+  if (process.env.LHCI_DATABASE_URL) return process.env.LHCI_DATABASE_URL
+  if (!process.env.DATABASE_URL) return undefined
+  const url = new URL(process.env.DATABASE_URL)
+  url.pathname = '/vardalis_gaz_prod'
+  return url.toString()
+}
+const databaseUrl = lhciDatabaseUrl()
+if (databaseUrl) process.env.DATABASE_URL = databaseUrl
+
 module.exports = {
   ci: {
     collect: {

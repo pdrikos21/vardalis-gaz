@@ -34,6 +34,7 @@
         (payload)/       Admin και API του Payload (παράγεται, δεν αλλάζει)
       access/            Κανόνες πρόσβασης (ποιος βλέπει / αλλάζει τι)
       collections/       Συλλογές του CMS (Υπηρεσίες, Έργα, Media, ...)
+      components/site/   Header του site (μενού, κινητό, ωράριο)
       components/ui/     Δομικά στοιχεία: κουμπιά, κάρτες, ενότητες, πεδία, εικονίδια
       design/            Design tokens (χρώματα, τυπογραφία) και έλεγχος αντίθεσης
       fields/            Επαναχρησιμοποιήσιμα πεδία (slug, link)
@@ -255,11 +256,31 @@ token γίνεται κλάση (`bg-pipe`, `text-steel`, `rounded-card`, `shado
 στοιχείο της ταυτότητας. Όλα φαίνονται μαζί στη σελίδα `/styleguide`, που
 είναι κρυφή (noindex) και μετριέται και από το Lighthouse.
 
-## 11. Περιβάλλοντα και βάσεις
+## 11. Header και δεδομένα του CMS
+
+Το header (`src/components/site`) διαβάζει τα τρία globals (Ρυθμίσεις site,
+Επικοινωνία & ωράριο, Μενού) με το `getSiteChrome()` του
+`src/lib/get-site-chrome.ts`.
+
+- Οι σελίδες αποδίδονται σε κάθε αίτημα, οπότε το build δεν χρειάζεται βάση.
+- Σε production τα δεδομένα μένουν στην cache του Next.js (tag `site-chrome`).
+  Κάθε αποθήκευση ενός από τα τρία globals την ακυρώνει (hook
+  `revalidateSiteChrome`) και η αλλαγή φαίνεται αμέσως. Ανανεώνεται και μόνη
+  της κάθε 10 λεπτά.
+- Αν η βάση δεν απαντά, το site δείχνει τα βασικά αντί να πέσει.
+- Το "Ανοιχτά τώρα" υπολογίζεται στον browser, σε ώρα Ελλάδας, και
+  ανανεώνεται κάθε λεπτό.
+- Το μενού του κινητού φέρνει τη βιβλιοθήκη κίνησης (Motion) μόνο όταν
+  ανοίξει, για να μη βαραίνει την πρώτη φόρτωση.
+- Lighthouse: ο production server της μέτρησης συνδέεται στη
+  `vardalis_gaz_prod` (ή στο `LHCI_DATABASE_URL`), ποτέ στη βάση ανάπτυξης.
+
+## 12. Περιβάλλοντα και βάσεις
 
 | Περιβάλλον                   | Βάση                  | Σχήμα πινάκων                  |
 | ---------------------------- | --------------------- | ------------------------------ |
 | Ανάπτυξη (`pnpm dev`)        | `vardalis_gaz`        | Αυτόματο push του Payload      |
 | Tests (Vitest, Playwright)   | `vardalis_gaz_test`   | Αυτόματο push του Payload      |
 | Τοπικό container (`prod:up`) | `vardalis_gaz_prod`   | Migrations, αυτόματα στην αρχή |
+| Lighthouse (`pnpm lhci`)     | `vardalis_gaz_prod`   | Migrations, αυτόματα στην αρχή |
 | Παραγωγή                     | Ξεχωριστή, ανά πελάτη | Migrations, αυτόματα στην αρχή |

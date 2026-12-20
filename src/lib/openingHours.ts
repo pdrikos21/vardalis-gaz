@@ -52,3 +52,86 @@ export function isOpenAt(rows: OpeningHoursRow[] | null | undefined, date: Date)
     return minutes >= timeToMinutes(row.open) && minutes < timeToMinutes(row.close)
   })
 }
+
+/** Η ημέρα σε αιτιατική, για φράσεις όπως "ανοίγουμε τη Δευτέρα". */
+const DAY_ACCUSATIVE: Record<Day, string> = {
+  mon: 'τη Δευτέρα',
+  tue: 'την Τρίτη',
+  wed: 'την Τετάρτη',
+  thu: 'την Πέμπτη',
+  fri: 'την Παρασκευή',
+  sat: 'το Σάββατο',
+  sun: 'την Κυριακή',
+}
+
+/** Πότε ανοίγει ξανά: σήμερα, αύριο ή αργότερα μέσα στην εβδομάδα. */
+export interface NextOpening {
+  day: Day
+  time: string
+  when: 'today' | 'tomorrow' | 'later'
+}
+
+export type OpenStatus =
+  { open: true; closesAt: string } | { open: false; next: NextOpening | null }
+
+/** Η γραμμή ωραρίου μιας ημέρας, αν είναι ανοιχτά εκείνη την ημέρα. */
+function hoursFor(rows: OpeningHoursRow[], day: Day): { open: string; close: string } | null {
+  const row = rows.find((r) => !r.closed && r.open && r.close && r.days?.includes(day))
+  return row?.open && row.close ? { open: row.open, close: row.close } : null
+}
+
+/**
+ * Η κατάσταση "Ανοιχτά τώρα" για μια στιγμή (σε ώρα Ελλάδας): αν είναι
+ * ανοιχτά, μέχρι πότε, και αν όχι, πότε ανοίγει ξανά (έως 7 ημέρες μπροστά).
+ * null = δεν έχει οριστεί ωράριο, οπότε το site δεν δείχνει τίποτα.
+ */
+export function openStatus(
+  rows: OpeningHoursRow[] | null | undefined,
+  date: Date,
+): OpenStatus | null {
+  const list = rows ?? []
+  if (!list.some((r) => r.days?.length)) return null
+
+  const { day, minutes } = athensClock(date)
+  const today = DAYS.indexOf(day)
+
+  // Σήμερα και οι επόμενες 7 ημέρες (η 7η είναι ξανά η σημερινή, την άλλη εβδομάδα).
+  for (let offset = 0; offset <= 7; offset++) {
+    const candidate = DAYS[(today + offset) % 7]
+    const hours = hoursFor(list, candidate)
+    if (!hours) continue
+
+    if (offset === 0) {
+      const open = timeToMinutes(hours.open)
+      const close = timeToMinutes(hours.close)
+      if (minutes >= open && minutes < close) return { open: true, closesAt: hours.close }
+      if (minutes < open) {
+        return { open: false, next: { day: candidate, time: hours.open, when: 'today' } }
+      }
+      // Έκλεισε για σήμερα: ψάχνουμε τις επόμενες ημέρες.
+      continue
+    }
+    const when = offset === 1 ? 'tomorrow' : 'later'
+    return { open: false, next: { day: candidate, time: hours.open, when } }
+  }
+  return { open: false, next: null }
+}
+
+/**
+ * Το κείμενο της κατάστασης, σε δύο κομμάτια: σύντομο (χωρά παντού, και
+ * στο κινητό) και λεπτομέρεια (δίπλα του, όπου υπάρχει χώρος).
+ *   { short: 'Ανοιχτά τώρα', detail: 'έως 17:00' }
+ *   { short: 'Κλειστά', detail: 'ανοίγουμε αύριο στις 08:00' }
+ */
+export function describeOpenStatus(status: OpenStatus): { short: string; detail?: string } {
+  if (status.open) return { short: 'Ανοιχτά τώρα', detail: `έως ${status.closesAt}` }
+  const { next } = status
+  if (!next) return { short: 'Κλειστά' }
+  const when =
+    next.when === 'today'
+      ? ''
+      : next.when === 'tomorrow'
+        ? 'αύριο '
+        : `${DAY_ACCUSATIVE[next.day]} `
+  return { short: 'Κλειστά', detail: `ανοίγουμε ${when}στις ${next.time}` }
+}

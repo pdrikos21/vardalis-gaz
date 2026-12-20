@@ -2,6 +2,7 @@ import type { GlobalConfig } from 'payload'
 
 import { anyone } from '../access/anyone'
 import { isAdmin } from '../access/isAdmin'
+import { revalidateSiteChrome } from '../hooks/revalidateSiteChrome'
 import { textCheck } from '../fields/validation'
 import { isValidHref } from '../lib/validators'
 
@@ -18,6 +19,8 @@ export const SiteSettings: GlobalConfig = {
     read: anyone,
     update: isAdmin,
   },
+  // Κάθε αλλαγή φαίνεται αμέσως στο header/footer του site.
+  hooks: { afterChange: [revalidateSiteChrome] },
   fields: [
     {
       type: 'tabs',

@@ -2,6 +2,7 @@ import type { GlobalConfig } from 'payload'
 
 import { anyone } from '../access/anyone'
 import { isAdmin } from '../access/isAdmin'
+import { revalidateSiteChrome } from '../hooks/revalidateSiteChrome'
 import { textCheck } from '../fields/validation'
 import { DAY_LABELS, DAY_OPTIONS, type OpeningHoursRow } from '../lib/openingHours'
 import {
@@ -65,6 +66,8 @@ export const Contact: GlobalConfig = {
     read: anyone,
     update: isAdmin,
   },
+  // Κάθε αλλαγή φαίνεται αμέσως στο header/footer του site.
+  hooks: { afterChange: [revalidateSiteChrome] },
   fields: [
     {
       type: 'tabs',

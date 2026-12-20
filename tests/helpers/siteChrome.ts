@@ -1,6 +1,7 @@
 /**
- * Δεδομένα δοκιμής για το header (E2E): μενού με υπομενού, τηλέφωνα, ωράριο
- * και ανακοίνωση, γραμμένα απευθείας στα globals της βάσης δοκιμών.
+ * Δεδομένα δοκιμής για το header και το footer (E2E): μενού με υπομενού,
+ * τηλέφωνα, email, διεύθυνση, ωράριο, social, στοιχεία εταιρείας και
+ * ανακοίνωση, γραμμένα απευθείας στα globals της βάσης δοκιμών.
  * Το resetSiteChrome τα αδειάζει ξανά, ώστε να μη μένουν για άλλα tests.
  */
 import { getPayload } from 'payload'
@@ -12,6 +13,9 @@ export const testChrome = {
   phone: '210 123 4567',
   emergency: '690 123 4567',
   cta: 'Ζητήστε προσφορά',
+  email: 'info@vardalis.test',
+  // Έγκυρος ΑΦΜ δοκιμής (σωστό ψηφίο ελέγχου).
+  vatNumber: '090000045',
 }
 
 export async function seedSiteChrome(): Promise<void> {
@@ -19,7 +23,10 @@ export async function seedSiteChrome(): Promise<void> {
 
   await payload.updateGlobal({
     slug: 'site-settings',
-    data: { announcement: { enabled: true, text: testChrome.announcement, url: '/prosfores' } },
+    data: {
+      tagline: 'Energy solutions',
+      announcement: { enabled: true, text: testChrome.announcement, url: '/prosfores' },
+    },
   })
   await payload.updateGlobal({
     slug: 'contact',
@@ -31,6 +38,24 @@ export async function seedSiteChrome(): Promise<void> {
         { days: ['sat'], open: '09:00', close: '14:00' },
         { days: ['sun'], closed: true },
       ],
+      hoursNote: 'Αργίες: κλειστά',
+      emails: [{ label: 'Πληροφορίες', email: testChrome.email }],
+      address: {
+        street: 'Θηβών 100',
+        city: 'Νίκαια',
+        postalCode: '184 50',
+        latitude: 37.9661,
+        longitude: 23.6476,
+        mapUrl: 'https://maps.google.com/?q=Nikaia',
+      },
+      social: [{ platform: 'facebook', url: 'https://www.facebook.com/vardalisgaz.test' }],
+      company: {
+        legalName: 'ΒΑΡΔΑΛΗΣ ΑΕΡΙΟ ΜΟΝΟΠΡΟΣΩΠΗ Ι.Κ.Ε.',
+        vatNumber: testChrome.vatNumber,
+        taxOffice: 'Νίκαιας',
+        gemi: '123456789000',
+        licenses: 'Άδεια εγκαταστάτη αερίων καυσίμων 1ης ειδικότητας',
+      },
     },
   })
   await payload.updateGlobal({
@@ -50,6 +75,22 @@ export async function seedSiteChrome(): Promise<void> {
         { label: 'Επικοινωνία', type: 'custom', url: '/epikoinonia' },
       ],
       cta: { enabled: true, label: testChrome.cta, type: 'custom', url: '/prosfora' },
+      footerColumns: [
+        {
+          title: 'Υπηρεσίες',
+          links: [
+            { label: 'Φυσικό αέριο', type: 'custom', url: '/ypiresies/fysiko-aerio' },
+            { label: 'Συντήρηση λέβητα', type: 'custom', url: '/ypiresies/syntirisi-lebita' },
+          ],
+        },
+        {
+          title: 'Εταιρεία',
+          links: [
+            { label: 'Έργα', type: 'custom', url: '/erga' },
+            { label: 'Επικοινωνία', type: 'custom', url: '/epikoinonia' },
+          ],
+        },
+      ],
     },
   })
 }
@@ -59,16 +100,33 @@ export async function resetSiteChrome(): Promise<void> {
 
   await payload.updateGlobal({
     slug: 'site-settings',
-    data: { announcement: { enabled: false, text: null, url: null } },
+    data: { tagline: 'Energy solutions', announcement: { enabled: false, text: null, url: null } },
   })
   await payload.updateGlobal({
     slug: 'contact',
-    data: { phones: [], emergencyPhone: null, openingHours: [] },
+    data: {
+      phones: [],
+      emergencyPhone: null,
+      openingHours: [],
+      hoursNote: null,
+      emails: [],
+      social: [],
+      address: {
+        street: null,
+        city: null,
+        postalCode: null,
+        latitude: null,
+        longitude: null,
+        mapUrl: null,
+      },
+      company: { legalName: null, vatNumber: null, taxOffice: null, gemi: null, licenses: null },
+    },
   })
   await payload.updateGlobal({
     slug: 'navigation',
     data: {
       header: [],
+      footerColumns: [],
       // Το κουμπί χρειάζεται κείμενο και διεύθυνση ακόμα κι όταν είναι κρυφό.
       cta: { enabled: false, label: testChrome.cta, type: 'custom', url: '/prosfora' },
     },

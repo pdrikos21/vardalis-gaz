@@ -113,7 +113,8 @@ describe('Globals', () => {
       const message = await rejectionMessage(
         payload.updateGlobal({
           slug: 'site-settings',
-          data: { announcement: { enabled: true } },
+          // text: '' ρητά: το test δεν εξαρτάται από κείμενο που άφησε άλλο test στη βάση.
+          data: { announcement: { enabled: true, text: '' } },
           overrideAccess: false,
           user: admin,
         }),

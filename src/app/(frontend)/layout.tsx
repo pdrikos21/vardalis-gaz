@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from 'next'
 import React from 'react'
 
+import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteHeader } from '@/components/site/SiteHeader'
 import { colors } from '@/design/tokens'
+import { env } from '@/lib/env'
 import { getSiteChrome } from '@/lib/get-site-chrome'
+import { jsonLdScript, localBusinessJsonLd } from '@/lib/structured-data'
 
 import { commissionerGreek, commissionerLatin } from './fonts'
 import './styles.css'
@@ -32,7 +35,8 @@ export const viewport: Viewport = {
  * Το κοινό "κέλυφος" όλων των δημόσιων σελίδων.
  * - lang="el": σωστή προφορά από αναγνώστες οθόνης και σωστό SEO για ελληνικά.
  * - Οι κλάσεις των γραμματοσειρών ορίζουν τις μεταβλητές --font-commissioner-*.
- * - Header από το CMS (μενού, τηλέφωνα, ωράριο, ανακοίνωση).
+ * - Header και footer από το CMS (μενού, τηλέφωνα, ωράριο, στοιχεία εταιρείας).
+ * - Δομημένα δεδομένα schema.org για τη Google (lib/structured-data.ts).
  * - "Μετάβαση στο περιεχόμενο": ο πρώτος σύνδεσμος της σελίδας, ορατός μόνο
  *   όταν πάρει focus με το Tab. Όποιος πλοηγείται με πληκτρολόγιο προσπερνά
  *   το μενού με ένα πάτημα (WCAG 2.4.1).
@@ -54,6 +58,14 @@ export default async function FrontendLayout({ children }: { children: React.Rea
         <main id="main" tabIndex={-1} className="focus:outline-none">
           {children}
         </main>
+        <SiteFooter chrome={chrome} />
+        <script
+          type="application/ld+json"
+          // Ασφαλές: το jsonLdScript "απενεργοποιεί" κάθε "<" του κειμένου.
+          dangerouslySetInnerHTML={{
+            __html: jsonLdScript(localBusinessJsonLd(chrome, env.SITE_URL)),
+          }}
+        />
       </body>
     </html>
   )

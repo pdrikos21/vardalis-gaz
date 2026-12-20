@@ -37,6 +37,41 @@ function lhciDatabaseUrl() {
 const databaseUrl = lhciDatabaseUrl()
 if (databaseUrl) process.env.DATABASE_URL = databaseUrl
 
+// ---- Όρια για τις σελίδες που βλέπουν οι επισκέπτες ----
+const publicPageAssertions = {
+  // ---- Στόχοι του blueprint (ενότητα 6) ----
+  'categories:performance': ['error', { minScore: 0.95 }],
+  'categories:accessibility': ['error', { minScore: 0.95 }],
+  'categories:best-practices': ['error', { minScore: 0.95 }],
+  'categories:seo': ['error', { minScore: 1 }],
+
+  // ---- Core Web Vitals (εργαστηριακές μετρήσεις) ----
+  // LCP: πότε εμφανίζεται το μεγαλύτερο στοιχείο (στόχος <= 2,5 s).
+  'largest-contentful-paint': ['error', { maxNumericValue: 2500 }],
+  // CLS: πόσο "πηδάει" η σελίδα όσο φορτώνει (στόχος <= 0,1).
+  'cumulative-layout-shift': ['error', { maxNumericValue: 0.1 }],
+  // TBT: πόσο "κολλάει" η σελίδα. Στο εργαστήριο είναι ο δείκτης που
+  // προβλέπει το INP (στόχος INP <= 200 ms).
+  'total-blocking-time': ['error', { maxNumericValue: 200 }],
+
+  // ---- Performance budgets (μέγεθος αρχείων που κατεβαίνουν) ----
+  // JavaScript: το βαρύτερο κομμάτι για τα κινητά. 250 KB (συμπιεσμένα).
+  'resource-summary:script:size': ['error', { maxNumericValue: 250000 }],
+  // Συνολικό βάρος σελίδας: 1 MB.
+  'resource-summary:total:size': ['error', { maxNumericValue: 1000000 }],
+}
+
+// ---- Όρια για τον οδηγό σχεδίασης (/styleguide) ----
+// Εσωτερική σελίδα (noindex) που δείχνει ΟΛΑ τα στοιχεία μαζί: είναι πολύ
+// βαρύτερη από κάθε πραγματική σελίδα. Μετριέται κυρίως για την
+// προσβασιμότητα (ίδιο αυστηρό όριο). Η ταχύτητά της έχει πιο χαλαρά όρια,
+// ώστε να μη "κοκκινίζει" το CI για μια σελίδα που δεν βλέπει κανείς.
+const styleguideAssertions = {
+  ...publicPageAssertions,
+  'categories:performance': ['error', { minScore: 0.9 }],
+  'total-blocking-time': ['error', { maxNumericValue: 400 }],
+}
+
 module.exports = {
   ci: {
     collect: {
@@ -58,28 +93,11 @@ module.exports = {
       },
     },
     assert: {
-      assertions: {
-        // ---- Στόχοι του blueprint (ενότητα 6) ----
-        'categories:performance': ['error', { minScore: 0.95 }],
-        'categories:accessibility': ['error', { minScore: 0.95 }],
-        'categories:best-practices': ['error', { minScore: 0.95 }],
-        'categories:seo': ['error', { minScore: 1 }],
-
-        // ---- Core Web Vitals (εργαστηριακές μετρήσεις) ----
-        // LCP: πότε εμφανίζεται το μεγαλύτερο στοιχείο (στόχος <= 2,5 s).
-        'largest-contentful-paint': ['error', { maxNumericValue: 2500 }],
-        // CLS: πόσο "πηδάει" η σελίδα όσο φορτώνει (στόχος <= 0,1).
-        'cumulative-layout-shift': ['error', { maxNumericValue: 0.1 }],
-        // TBT: πόσο "κολλάει" η σελίδα. Στο εργαστήριο είναι ο δείκτης που
-        // προβλέπει το INP (στόχος INP <= 200 ms).
-        'total-blocking-time': ['error', { maxNumericValue: 200 }],
-
-        // ---- Performance budgets (μέγεθος αρχείων που κατεβαίνουν) ----
-        // JavaScript: το βαρύτερο κομμάτι για τα κινητά. 250 KB (συμπιεσμένα).
-        'resource-summary:script:size': ['error', { maxNumericValue: 250000 }],
-        // Συνολικό βάρος σελίδας: 1 MB.
-        'resource-summary:total:size': ['error', { maxNumericValue: 1000000 }],
-      },
+      // Κάθε σελίδα με τα δικά της όρια: κάθε διεύθυνση ταιριάζει σε ΕΝΑ από τα δύο.
+      assertMatrix: [
+        { matchingUrlPattern: '/styleguide$', assertions: styleguideAssertions },
+        { matchingUrlPattern: '^(?!.*/styleguide$)', assertions: publicPageAssertions },
+      ],
     },
     upload: {
       // Οι αναφορές (HTML/JSON) γράφονται στον φάκελο .lighthouseci/ και ΟΧΙ

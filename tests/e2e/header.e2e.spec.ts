@@ -64,7 +64,9 @@ test.describe('Header', () => {
     const nav = page.getByRole('navigation', { name: 'Κύριο μενού' })
     await expect(nav.getByRole('link', { name: 'Έργα' })).toBeVisible()
     await expect(page.getByRole('link', { name: testChrome.cta })).toBeVisible()
-    await expect(page.getByRole('link', { name: testChrome.phone })).toHaveAttribute(
+    // Το τηλέφωνο υπάρχει και στο footer: ψάχνουμε μόνο μέσα στο header.
+    const banner = page.getByRole('banner')
+    await expect(banner.getByRole('link', { name: testChrome.phone })).toHaveAttribute(
       'href',
       'tel:+302101234567',
     )

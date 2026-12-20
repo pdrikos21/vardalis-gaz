@@ -135,3 +135,40 @@ export function describeOpenStatus(status: OpenStatus): { short: string; detail?
         : `${DAY_ACCUSATIVE[next.day]} `
   return { short: 'Κλειστά', detail: `ανοίγουμε ${when}στις ${next.time}` }
 }
+
+/**
+ * Οι ημέρες μιας γραμμής ωραρίου σε φυσικά ελληνικά: τρεις ή περισσότερες
+ * συνεχόμενες ημέρες γίνονται διάστημα ("Δευτέρα έως Παρασκευή"), οι
+ * υπόλοιπες γράφονται μία μία ("Σάββατο, Κυριακή").
+ */
+export function formatDays(days: readonly Day[]): string {
+  const sorted = DAYS.filter((day) => days.includes(day))
+  const runs: Day[][] = []
+  for (const day of sorted) {
+    const last = runs[runs.length - 1]
+    const previous = last?.[last.length - 1]
+    if (previous && DAYS.indexOf(day) === DAYS.indexOf(previous) + 1) last.push(day)
+    else runs.push([day])
+  }
+  return runs
+    .map((run) =>
+      run.length >= 3
+        ? `${DAY_LABELS[run[0]]} έως ${DAY_LABELS[run[run.length - 1]]}`
+        : run.map((day) => DAY_LABELS[day]).join(', '),
+    )
+    .join(', ')
+}
+
+/**
+ * Το ωράριο για εμφάνιση (footer, σελίδα επικοινωνίας), μία γραμμή ανά
+ * γραμμή του CMS, π.χ. { days: 'Δευτέρα έως Παρασκευή', hours: '08:00 - 17:00' }.
+ */
+export function formatOpeningHours(
+  rows: OpeningHoursRow[] | null | undefined,
+): Array<{ days: string; hours: string }> {
+  return (rows ?? []).flatMap((row) => {
+    if (!row.days?.length) return []
+    const hours = row.closed || !row.open || !row.close ? 'Κλειστά' : `${row.open} - ${row.close}`
+    return [{ days: formatDays(row.days), hours }]
+  })
+}

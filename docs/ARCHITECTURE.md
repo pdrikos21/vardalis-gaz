@@ -34,7 +34,7 @@
         (payload)/       Admin και API του Payload (παράγεται, δεν αλλάζει)
       access/            Κανόνες πρόσβασης (ποιος βλέπει / αλλάζει τι)
       collections/       Συλλογές του CMS (Υπηρεσίες, Έργα, Media, ...)
-      components/site/   Header του site (μενού, κινητό, ωράριο)
+      components/site/   Header και footer του site (μενού, κινητό, ωράριο)
       components/ui/     Δομικά στοιχεία: κουμπιά, κάρτες, ενότητες, πεδία, εικονίδια
       design/            Design tokens (χρώματα, τυπογραφία) και έλεγχος αντίθεσης
       fields/            Επαναχρησιμοποιήσιμα πεδία (slug, link)
@@ -256,9 +256,9 @@ token γίνεται κλάση (`bg-pipe`, `text-steel`, `rounded-card`, `shado
 στοιχείο της ταυτότητας. Όλα φαίνονται μαζί στη σελίδα `/styleguide`, που
 είναι κρυφή (noindex) και μετριέται και από το Lighthouse.
 
-## 11. Header και δεδομένα του CMS
+## 11. Header, footer και δεδομένα του CMS
 
-Το header (`src/components/site`) διαβάζει τα τρία globals (Ρυθμίσεις site,
+Το header και το footer (`src/components/site`) διαβάζουν τα τρία globals (Ρυθμίσεις site,
 Επικοινωνία & ωράριο, Μενού) με το `getSiteChrome()` του
 `src/lib/get-site-chrome.ts`.
 
@@ -274,6 +274,13 @@ token γίνεται κλάση (`bg-pipe`, `text-steel`, `rounded-card`, `shado
   ανοίξει, για να μη βαραίνει την πρώτη φόρτωση.
 - Lighthouse: ο production server της μέτρησης συνδέεται στη
   `vardalis_gaz_prod` (ή στο `LHCI_DATABASE_URL`), ποτέ στη βάση ανάπτυξης.
+- Footer: επικοινωνία, ωράριο σε φυσικά ελληνικά ("Δευτέρα έως Παρασκευή"),
+  στήλες συνδέσμων, νομικά στοιχεία (επωνυμία, ΑΦΜ, ΔΟΥ, ΓΕΜΗ, άδειες) και
+  social. Ό,τι λείπει από το CMS απλώς δεν εμφανίζεται.
+- Δομημένα δεδομένα schema.org (`src/lib/structured-data.ts`): η επιχείρηση
+  ως `HVACBusiness` και `Plumber`, με τηλέφωνο, διεύθυνση, ωράριο, ΑΦΜ,
+  γραμμή βλαβών και social. Η Google τα δείχνει στα αποτελέσματα και στους
+  Χάρτες. Έλεγχος: https://search.google.com/test/rich-results
 
 ## 12. Περιβάλλοντα και βάσεις
 

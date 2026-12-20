@@ -24,4 +24,25 @@ test.describe('Δημόσιο website', () => {
     )
     expect(overflows).toBe(false)
   })
+
+  test('οι γραμματοσειρές φορτώνουν ΜΟΝΟ από τον δικό μας server', async ({ page, baseURL }) => {
+    // Καταγραφή κάθε αιτήματος της σελίδας: κανένα δεν πρέπει να πάει σε τρίτους
+    // (π.χ. Google Fonts), για ταχύτητα και GDPR.
+    const hosts = new Set<string>()
+    page.on('request', (request) => hosts.add(new URL(request.url()).host))
+    await page.goto('/')
+
+    const families = await page.evaluate(async () => {
+      await document.fonts.ready
+      return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family)
+    })
+    expect(families.join(' ')).toMatch(/commissioner/i)
+    expect([...hosts]).toEqual([new URL(baseURL!).host])
+
+    // Ο τίτλος έχει τις πεπλατυσμένες απολήξεις (άξονας FLAR) της ταυτότητας.
+    const axes = await page
+      .locator('h1')
+      .evaluate((h1) => getComputedStyle(h1).fontVariationSettings)
+    expect(axes).toContain('"FLAR" 100')
+  })
 })

@@ -1,5 +1,5 @@
 /**
- * Προσωρινή αρχική σελίδα ("υπό κατασκευή").
+ * Προσωρινή αρχική σελίδα ("υπό κατασκευή"), πλέον με τα design tokens.
  *
  * Είναι εντελώς στατική: δεν ρωτά τη βάση, οπότε το Next.js τη φτιάχνει
  * μία φορά στο build (static generation) και σερβίρεται ακαριαία.
@@ -7,12 +7,15 @@
  */
 export default function HomePage() {
   return (
-    <section className="placeholder" aria-labelledby="placeholder-title">
-      <p className="placeholder__brand">Vardalis Gaz</p>
-      <h1 id="placeholder-title" className="placeholder__title">
+    <section
+      aria-labelledby="placeholder-title"
+      className="mx-auto flex min-h-svh max-w-(--container-page) flex-col justify-center px-5 py-16 sm:px-8"
+    >
+      <p className="mb-6 text-lg font-semibold text-pipe">Vardalis Gaz</p>
+      <h1 id="placeholder-title" className="max-w-[16ch] text-night">
         Ο νέος μας ιστότοπος είναι υπό κατασκευή
       </h1>
-      <p className="placeholder__text">
+      <p className="mt-6 max-w-(--container-measure) text-lg text-steel">
         Εγκαταστάσεις φυσικού αερίου, θέρμανσης και υδραυλικών. Σύντομα κοντά σας.
       </p>
     </section>

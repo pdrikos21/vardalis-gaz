@@ -1,74 +1,107 @@
 /*
- * Προσωρινά styles του δημόσιου website.
- * Στο Κύμα 3 (Design System) αντικαθίστανται από Tailwind CSS και design tokens.
- * Τα χρώματα είναι η παλέτα του blueprint.
+ * Βάση του CSS του δημόσιου website.
+ *
+ * - Tailwind CSS v4: οι κλάσεις (bg-pipe, text-night, ...) βγαίνουν από τα
+ *   design tokens (theme.css, που παράγεται από το src/design/tokens.ts).
+ * - Εδώ ΜΟΝΟ τα βασικά για όλη τη σελίδα: τυπογραφία, links, focus,
+ *   επιλογή κειμένου, μειωμένη κίνηση. Τα components στυλάρονται με κλάσεις.
  */
-:root {
-  --vg-blue: #103d77; /* κύριο μπλε του λογότυπου */
-  --vg-green: #80b62e; /* πράσινο της φλόγας */
-  --vg-navy: #0c192c; /* σκούρο φόντο */
-  --vg-light: #f4f6f8; /* ανοιχτό γκρι */
-  --vg-white: #ffffff;
+@import 'tailwindcss';
+@import './theme.css';
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-night);
+    font-family: var(--font-sans);
+    font-variation-settings: var(--font-body-axes);
+    font-size: 100%;
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    text-size-adjust: 100%;
+    /* Χρώμα του focus ring: μπλε σε ανοιχτό φόντο (αλλάζει στο .on-night). */
+    --focus-color: var(--color-pipe);
+  }
+
+  body {
+    font-size: var(--text-base);
+  }
+
+  /* Τίτλοι: flair στις απολήξεις, ελαφρώς πιο σφιχτό διάστιχο. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-variation-settings: var(--font-heading-axes);
+    font-weight: var(--font-weight-heading);
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: var(--text-h1);
+    line-height: var(--text-h1--line-height);
+  }
+  h2 {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+  }
+  h3 {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+  }
+  h4 {
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+  }
+
+  /* Χωρίς "ορφανές" λέξεις στο τέλος των παραγράφων. */
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Links: υπογραμμισμένα (όχι μόνο με χρώμα, για όσους δεν ξεχωρίζουν χρώματα). */
+  a {
+    color: var(--color-pipe);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* Εμφανές focus για πληκτρολόγιο, ΜΟΝΟ όταν πλοηγείται κανείς με πλήκτρα. */
+  :focus-visible {
+    outline: 2px solid var(--focus-color);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: var(--color-meter);
+    color: var(--color-night);
+  }
+
+  /* Όποιος έχει ζητήσει λιγότερη κίνηση από το λειτουργικό, δεν βλέπει κινήσεις. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
-/* Πιο προβλέψιμα μεγέθη: το padding μετράει μέσα στο πλάτος. */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-  min-height: 100%;
-}
-
-body {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  background: var(--vg-navy);
-  color: var(--vg-white);
-  /* Ομαλή απόδοση γραμματοσειρών */
-  -webkit-font-smoothing: antialiased;
-}
-
-main {
-  min-height: 100vh;
-  min-height: 100dvh; /* σωστό ύψος σε κινητά με κινούμενη μπάρα browser */
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-}
-
-.placeholder {
-  max-width: 40rem;
-  text-align: center;
-}
-
-.placeholder__brand {
-  margin: 0 0 1rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--vg-green);
-}
-
-.placeholder__title {
-  margin: 0 0 1rem;
-  /* Ρευστό μέγεθος: 1.75rem στο κινητό έως 2.75rem στο desktop */
-  font-size: clamp(1.75rem, 1.2rem + 2.5vw, 2.75rem);
-  line-height: 1.2;
-}
-
-.placeholder__text {
-  margin: 0;
-  font-size: 1.0625rem;
-  line-height: 1.6;
-  color: var(--vg-light);
+@layer components {
+  /* Σκούρες ενότητες (π.χ. footer): λευκό κείμενο, κίτρινο focus ring. */
+  .on-night {
+    background-color: var(--color-night);
+    color: var(--color-white);
+    --focus-color: var(--color-gasline);
+  }
+  .on-night a {
+    color: var(--color-white);
+  }
 }

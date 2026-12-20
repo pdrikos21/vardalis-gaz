@@ -62,6 +62,8 @@ export const contrastPairs: { use: string; fg: ColorName; bg: ColorName; min: nu
   { use: 'περίγραμμα πεδίου', fg: 'rule-strong', bg: 'white', min: 3 },
   { use: 'focus ring σε φόντο', fg: 'pipe', bg: 'paper', min: 3 },
   { use: 'focus ring σε σκούρο', fg: 'gasline', bg: 'night', min: 3 },
+  { use: 'δευτερεύον κείμενο σε επιφάνεια', fg: 'steel', bg: 'white', min: 4.5 },
+  { use: 'λευκό σε σκούρο πράσινο (hover)', fg: 'white', bg: 'meter-deep', min: 4.5 },
 ]
 
 /**

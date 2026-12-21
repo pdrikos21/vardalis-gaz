@@ -27,6 +27,7 @@ import {
 } from '@/lib/wizard'
 
 import { FocusOnChange } from './FocusOnChange'
+import { TrackHit } from './VisitTracker'
 
 type WizardPanelProps = {
   state: WizardState
@@ -168,6 +169,8 @@ function WizardResultView({
         data-testid="wizard-result"
         className="rounded-card border-l-4 border-gasline bg-white p-6 sm:p-8"
       >
+        {/* Μέτρηση: ο οδηγός έφτασε στο επείγον ("Μυρίζει αέριο"). */}
+        <TrackHit type="wizard" label={result.id} />
         <Heading id={STEP_HEADING_ID} tabIndex={-1} className="scroll-mt-32 outline-none">
           {result.title}
         </Heading>
@@ -203,6 +206,8 @@ function WizardResultView({
 
   return (
     <div data-testid="wizard-result">
+      {/* Μέτρηση: ο οδηγός έφτασε σε αποτέλεσμα (ποιο). */}
+      <TrackHit type="wizard" label={result.id} />
       <p className="flex items-center gap-2 text-sm font-semibold text-meter-deep">
         <Icon name="check" size={18} />
         Αυτό σας ταιριάζει

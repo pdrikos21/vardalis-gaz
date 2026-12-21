@@ -4,6 +4,7 @@ import * as migration_20261221_091609_blocks from './20261221_091609_blocks';
 import * as migration_20261221_094157_people from './20261221_094157_people';
 import * as migration_20261221_105351_inquiries from './20261221_105351_inquiries';
 import * as migration_20261221_112328_wizard from './20261221_112328_wizard';
+import * as migration_20261221_123121_visits from './20261221_123121_visits';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261221_112328_wizard.up,
     down: migration_20261221_112328_wizard.down,
-    name: '20261221_112328_wizard'
+    name: '20261221_112328_wizard',
+  },
+  {
+    up: migration_20261221_123121_visits.up,
+    down: migration_20261221_123121_visits.down,
+    name: '20261221_123121_visits'
   },
 ];

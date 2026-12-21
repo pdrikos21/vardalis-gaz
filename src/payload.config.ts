@@ -22,6 +22,7 @@ import { Suppliers } from './collections/Suppliers'
 import { TeamMembers } from './collections/TeamMembers'
 import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
+import { Visits } from './collections/Visits'
 import { Contact } from './globals/Contact'
 import { Navigation } from './globals/Navigation'
 import { SiteSettings } from './globals/SiteSettings'
@@ -45,8 +46,12 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
     components: {
-      // Στην αρχική του admin, πρώτο απ' όλα: τα νέα αιτήματα πελατών.
-      beforeDashboard: ['/components/admin/InquiriesDashboard#InquiriesDashboard'],
+      // Στην αρχική του admin, πρώτο απ' όλα: τα νέα αιτήματα πελατών, και
+      // από κάτω οι επισκέψεις των τελευταίων 30 ημερών.
+      beforeDashboard: [
+        '/components/admin/InquiriesDashboard#InquiriesDashboard',
+        '/components/admin/VisitsDashboard#VisitsDashboard',
+      ],
     },
     meta: {
       // Κείμενο στον τίτλο της καρτέλας του browser, π.χ. "Dashboard | Vardalis Gaz CMS".
@@ -76,6 +81,8 @@ export default buildConfig({
     Media,
     Redirects,
     Users,
+    // Κρυφή από το μενού: οι αριθμοί φαίνονται στο πλαίσιο "Επισκέψεις".
+    Visits,
   ],
 
   // Globals: ρυθμίσεις που υπάρχουν μία φορά για όλο το site (ομάδα "Ρυθμίσεις").

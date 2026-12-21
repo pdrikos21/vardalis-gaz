@@ -4,6 +4,7 @@ import React from 'react'
 import { PreviewBar } from '@/components/site/PreviewBar'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteHeader } from '@/components/site/SiteHeader'
+import { VisitTracker } from '@/components/site/VisitTracker'
 import { colors } from '@/design/tokens'
 import { getPreviewUser } from '@/lib/draft'
 import { env } from '@/lib/env'
@@ -69,6 +70,7 @@ export const viewport: Viewport = {
  *   το μενού με ένα πάτημα (WCAG 2.4.1).
  * - Σε προεπισκόπηση (συνδεδεμένος συντάκτης, από το Live Preview): η μπάρα
  *   "Προεπισκόπηση" και η αυτόματη ανανέωση σε κάθε αποθήκευση.
+ * - Μετρήσεις επισκεψιμότητας χωρίς cookies (VisitTracker, κύμα 6.2).
  */
 export default async function FrontendLayout({ children }: { children: React.ReactNode }) {
   const [chrome, previewUser] = await Promise.all([getSiteChrome(), getPreviewUser()])
@@ -89,6 +91,7 @@ export default async function FrontendLayout({ children }: { children: React.Rea
         </main>
         <SiteFooter chrome={chrome} />
         {previewUser ? <PreviewBar /> : null}
+        <VisitTracker />
         <script
           type="application/ld+json"
           // Ασφαλές: το jsonLdScript "απενεργοποιεί" κάθε "<" του κειμένου.

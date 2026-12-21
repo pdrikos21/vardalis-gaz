@@ -22,8 +22,8 @@ import { Icon } from './Icon'
 type FieldProps = {
   label: string
   name: string
-  /** Είδος πεδίου. multiline = πολλές γραμμές (μήνυμα). */
-  type?: 'text' | 'email' | 'tel' | 'multiline'
+  /** Είδος πεδίου. multiline = πολλές γραμμές (μήνυμα), select = λίστα επιλογών. */
+  type?: 'text' | 'email' | 'tel' | 'multiline' | 'select'
   required?: boolean
   /** Βοηθητικό κείμενο κάτω από την ετικέτα (π.χ. "Θα σας καλέσουμε εμείς"). */
   hint?: string
@@ -35,6 +35,10 @@ type FieldProps = {
   placeholder?: string
   /** Γραμμές για multiline. */
   rows?: number
+  /** Μέγιστο μήκος (ο browser δεν αφήνει να γραφτούν περισσότερα). */
+  maxLength?: number
+  /** Οι επιλογές του select. Το placeholder γίνεται η πρώτη, κενή επιλογή. */
+  options?: Array<{ label: string; value: string }>
   className?: string
 }
 
@@ -55,6 +59,8 @@ export function Field({
   defaultValue,
   placeholder,
   rows = 5,
+  maxLength,
+  options = [],
   className,
 }: FieldProps) {
   const id = `field-${useId().replace(/:/g, '')}`
@@ -74,7 +80,6 @@ export function Field({
     name,
     required,
     defaultValue,
-    placeholder,
     autoComplete,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': describedBy,
@@ -95,9 +100,24 @@ export function Field({
       ) : null}
 
       {type === 'multiline' ? (
-        <textarea rows={rows} {...shared} />
+        <textarea rows={rows} maxLength={maxLength} placeholder={placeholder} {...shared} />
+      ) : type === 'select' ? (
+        <select {...shared}>
+          <option value="">{placeholder ?? 'Επιλέξτε...'}</option>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
       ) : (
-        <input type={type} inputMode={inputModes[type]} {...shared} />
+        <input
+          type={type}
+          inputMode={inputModes[type]}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          {...shared}
+        />
       )}
 
       {error ? (

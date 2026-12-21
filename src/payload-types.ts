@@ -67,6 +67,7 @@ export interface Config {
   };
   blocks: {};
   collections: {
+    inquiries: Inquiry;
     pages: Page;
     services: Service;
     'service-categories': ServiceCategory;
@@ -84,6 +85,7 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
+    inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     services: ServicesSelect<false> | ServicesSelect<true>;
     'service-categories': ServiceCategoriesSelect<false> | ServiceCategoriesSelect<true>;
@@ -139,6 +141,159 @@ export interface UserAuthOperations {
   unlock: {
     email: string;
     password: string;
+  };
+}
+/**
+ * Ό,τι στέλνουν οι επισκέπτες από τη φόρμα επικοινωνίας. Αλλάξτε την "Κατάσταση" όσο προχωρά το αίτημα.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inquiries".
+ */
+export interface Inquiry {
+  id: number;
+  kind: 'quote' | 'question' | 'repair';
+  service?: (number | null) | Service;
+  name: string;
+  phone: string;
+  email?: string | null;
+  area?: string | null;
+  message: string;
+  /**
+   * Μόνο για την εταιρεία, π.χ. "Ραντεβού Τρίτη 10:00". Ο πελάτης δεν τις βλέπει.
+   */
+  notes?: string | null;
+  status: 'new' | 'in-progress' | 'done' | 'spam';
+  /**
+   * Αν στάλθηκαν η ειδοποίηση στην εταιρεία και η επιβεβαίωση στον πελάτη.
+   */
+  emailStatus?: ('pending' | 'sent' | 'partial' | 'failed' | 'skipped') | null;
+  page?: string | null;
+  ipHash?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services".
+ */
+export interface Service {
+  id: number;
+  _order?: string | null;
+  title: string;
+  /**
+   * Συμπληρώνεται αυτόματα από τον τίτλο (σε λατινικούς χαρακτήρες). Αλλαγή μόνο αν χρειάζεται.
+   */
+  slug?: string | null;
+  category: number | ServiceCategory;
+  /**
+   * Εμφανίζεται στις κάρτες υπηρεσιών και στα αποτελέσματα Google. Έως 200 χαρακτήρες.
+   */
+  excerpt: string;
+  image?: (number | null) | Media;
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "service-categories".
+ */
+export interface ServiceCategory {
+  id: number;
+  _order?: string | null;
+  title: string;
+  /**
+   * Συμπληρώνεται αυτόματα από τον τίτλο (σε λατινικούς χαρακτήρες). Αλλαγή μόνο αν χρειάζεται.
+   */
+  slug?: string | null;
+  /**
+   * Κενό για κύρια κατηγορία. Επιλογή γονικής για υποκατηγορία.
+   */
+  parent?: (number | null) | ServiceCategory;
+  description?: string | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Περιγραφή της εικόνας με λίγα λόγια, π.χ. "Εγκατάσταση λέβητα φυσικού αερίου σε διαμέρισμα".
+   */
+  alt: string;
+  caption?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    og?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
   };
 }
 /**
@@ -239,130 +394,6 @@ export interface HeroBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'hero';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  /**
-   * Περιγραφή της εικόνας με λίγα λόγια, π.χ. "Εγκατάσταση λέβητα φυσικού αερίου σε διαμέρισμα".
-   */
-  alt: string;
-  caption?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    og?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "services".
- */
-export interface Service {
-  id: number;
-  _order?: string | null;
-  title: string;
-  /**
-   * Συμπληρώνεται αυτόματα από τον τίτλο (σε λατινικούς χαρακτήρες). Αλλαγή μόνο αν χρειάζεται.
-   */
-  slug?: string | null;
-  category: number | ServiceCategory;
-  /**
-   * Εμφανίζεται στις κάρτες υπηρεσιών και στα αποτελέσματα Google. Έως 200 χαρακτήρες.
-   */
-  excerpt: string;
-  image?: (number | null) | Media;
-  content?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  meta?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-  };
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "service-categories".
- */
-export interface ServiceCategory {
-  id: number;
-  _order?: string | null;
-  title: string;
-  /**
-   * Συμπληρώνεται αυτόματα από τον τίτλο (σε λατινικούς χαρακτήρες). Αλλαγή μόνο αν χρειάζεται.
-   */
-  slug?: string | null;
-  /**
-   * Κενό για κύρια κατηγορία. Επιλογή γονικής για υποκατηγορία.
-   */
-  parent?: (number | null) | ServiceCategory;
-  description?: string | null;
-  meta?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-  };
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -902,6 +933,10 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
+        relationTo: 'inquiries';
+        value: number | Inquiry;
+      } | null)
+    | ({
         relationTo: 'pages';
         value: number | Page;
       } | null)
@@ -982,6 +1017,26 @@ export interface PayloadMigration {
   batch?: number | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "inquiries_select".
+ */
+export interface InquiriesSelect<T extends boolean = true> {
+  kind?: T;
+  service?: T;
+  name?: T;
+  phone?: T;
+  email?: T;
+  area?: T;
+  message?: T;
+  notes?: T;
+  status?: T;
+  emailStatus?: T;
+  page?: T;
+  ipHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

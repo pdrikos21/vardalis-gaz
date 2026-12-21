@@ -87,10 +87,11 @@ module.exports = {
       startServerCommand: `node scripts/prepare-standalone.mjs && cross-env PORT=${PORT} HOSTNAME=127.0.0.1 node .next/standalone/server.js`,
       startServerReadyPattern: 'Ready',
       startServerReadyTimeout: 60000,
-      // Σελίδες που μετράμε: αρχική, λίστες υπηρεσιών και έργων, οδηγός σχεδίασης.
+      // Σελίδες που μετράμε: αρχική, λίστες υπηρεσιών και έργων, επικοινωνία
+      // (η φόρμα: η σελίδα με το περισσότερο JavaScript), οδηγός σχεδίασης.
       // Ο οδηγός σχεδίασης δείχνει ΟΛΑ τα δομικά στοιχεία: έτσι ο έλεγχος
       // προσβασιμότητας καλύπτει κάθε κουμπί, κάρτα και πεδίο.
-      url: ['/', '/ypiresies', '/erga', '/styleguide'].map(
+      url: ['/', '/ypiresies', '/erga', '/epikoinonia', '/styleguide'].map(
         (path) => `http://127.0.0.1:${PORT}${path}`,
       ),
       // 3 μετρήσεις ανά σελίδα: κρατιέται η διάμεση, για σταθερά αποτελέσματα.

@@ -31,6 +31,7 @@ export const RESERVED_PAGE_SLUGS = [
   'ypiresies',
   'katigories',
   'erga',
+  'epikoinonia',
   'styleguide',
   'sitemap',
   'robots',

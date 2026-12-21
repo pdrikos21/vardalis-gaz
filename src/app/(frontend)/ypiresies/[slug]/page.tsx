@@ -33,6 +33,7 @@ import {
   redirectOrNotFound,
 } from '@/lib/get-content'
 import { getSiteChrome } from '@/lib/get-site-chrome'
+import { inquiryHref } from '@/lib/inquiry'
 import { toImage } from '@/lib/media'
 import { pageMetadata } from '@/lib/metadata'
 import { pathFor } from '@/lib/routes'
@@ -76,7 +77,7 @@ export default async function ServicePage({ params }: Props) {
     .slice(0, 3)
   const image = toImage(service.image)
   const content = service.content as SerializedEditorState | null | undefined
-  const { phone, cta, emergency } = chrome
+  const { phone, emergency } = chrome
 
   return (
     <>
@@ -101,20 +102,17 @@ export default async function ServicePage({ params }: Props) {
           ) : undefined
         }
       >
-        {phone || cta ? (
-          <div className="flex flex-wrap gap-3">
-            {phone ? (
-              <ButtonLink href={phone.href} size="lg" icon="phone">
-                {phone.display}
-              </ButtonLink>
-            ) : null}
-            {cta ? (
-              <ButtonLink href={cta.href} variant="secondary" size="lg">
-                {cta.label}
-              </ButtonLink>
-            ) : null}
-          </div>
-        ) : null}
+        <div className="flex flex-wrap gap-3">
+          {phone ? (
+            <ButtonLink href={phone.href} size="lg" icon="phone">
+              {phone.display}
+            </ButtonLink>
+          ) : null}
+          {/* Η φόρμα ανοίγει ήδη με "Αίτηση προσφοράς" και αυτή την υπηρεσία. */}
+          <ButtonLink href={inquiryHref('quote', slug)} variant="secondary" size="lg">
+            Ζητήστε προσφορά
+          </ButtonLink>
+        </div>
       </PageHeader>
 
       {content?.root?.children?.length ? (

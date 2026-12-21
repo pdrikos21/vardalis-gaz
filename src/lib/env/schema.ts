@@ -26,6 +26,9 @@ export const R2_KEYS = [
   'R2_BUCKET',
 ] as const
 
+/** Τα στοιχεία σύνδεσης SMTP: ή όλα μαζί, ή κανένα (το SMTP_PORT έχει προεπιλογή). */
+export const SMTP_KEYS = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'EMAIL_FROM'] as const
+
 export const envSchema = z
   .object({
     // Σύνδεση με την PostgreSQL, π.χ. postgres://user:pass@127.0.0.1:5433/db
@@ -80,6 +83,29 @@ export const envSchema = z
         .url({ protocol: /^https?$/, error: 'Το R2_ENDPOINT πρέπει να είναι διεύθυνση http(s)' })
         .optional(),
     ),
+
+    // Αποστολή email (SMTP), π.χ. οι ειδοποιήσεις για νέα αιτήματα πελατών.
+    // ΟΛΑ προαιρετικά: αν λείπουν, τα email δεν φεύγουν αλλά γράφονται στην
+    // κονσόλα του server (ανάπτυξη, tests). Ο κωδικός μπαίνει ΜΟΝΟ στο .env.
+    SMTP_HOST: optionalText,
+    // 587 (STARTTLS, η συνηθισμένη) ή 465 (SSL). Χωρίς τιμή: 587.
+    SMTP_PORT: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce
+        .number({ error: 'Το SMTP_PORT είναι αριθμός θύρας, π.χ. 587' })
+        .int()
+        .min(1)
+        .max(65535)
+        .optional(),
+    ),
+    SMTP_USER: optionalText,
+    SMTP_PASS: optionalText,
+    // Ο αποστολέας των email, π.χ. no-reply@vardalisgaz.gr. Πρέπει να ανήκει
+    // στο domain του SMTP, αλλιώς τα email πάνε στα spam.
+    EMAIL_FROM: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.email({ error: 'Το EMAIL_FROM πρέπει να είναι διεύθυνση email' }).optional(),
+    ),
   })
   // Μισή ρύθμιση του R2 είναι σχεδόν σίγουρα λάθος (π.χ. ξεχάστηκε ένα κλειδί):
   // σταματάμε με καθαρό μήνυμα, αντί να αποτύχει αργότερα το ανέβασμα εικόνων.
@@ -90,6 +116,16 @@ export const envSchema = z
         code: 'custom',
         path: [missing[0]],
         message: `Για το Cloudflare R2 χρειάζονται και τα 4 κλειδιά. Λείπουν: ${missing.join(', ')}`,
+      })
+    }
+
+    // Το ίδιο για το SMTP: ή όλα τα στοιχεία σύνδεσης, ή κανένα.
+    const smtpMissing = SMTP_KEYS.filter((key) => !env[key])
+    if (smtpMissing.length > 0 && smtpMissing.length < SMTP_KEYS.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [smtpMissing[0]],
+        message: `Για την αποστολή email χρειάζονται τα ${SMTP_KEYS.join(', ')}. Λείπουν: ${smtpMissing.join(', ')}`,
       })
     }
   })

@@ -11,6 +11,7 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
+import { Inquiries } from './collections/Inquiries'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Projects } from './collections/Projects'
@@ -24,6 +25,7 @@ import { Users } from './collections/Users'
 import { Contact } from './globals/Contact'
 import { Navigation } from './globals/Navigation'
 import { SiteSettings } from './globals/SiteSettings'
+import { emailAdapter } from './lib/email'
 import { env } from './lib/env'
 import { LIVE_PREVIEW_BREAKPOINTS, livePreviewUrl } from './lib/live-preview'
 import { PREVIEW_COLLECTIONS } from './lib/preview'
@@ -57,7 +59,9 @@ export default buildConfig({
 
   // Οι συλλογές (πίνακες) του CMS, με τη σειρά που εμφανίζονται στο μενού
   // του admin. Οι ομάδες ("Περιεχόμενο", "Διαχείριση") ορίζονται σε κάθε συλλογή.
+  // Πρώτα τα Αιτήματα πελατών: είναι ό,τι ανοίγει η εταιρεία κάθε μέρα.
   collections: [
+    Inquiries,
     Pages,
     Services,
     ServiceCategories,
@@ -72,6 +76,9 @@ export default buildConfig({
 
   // Globals: ρυθμίσεις που υπάρχουν μία φορά για όλο το site (ομάδα "Ρυθμίσεις").
   globals: [SiteSettings, Contact, Navigation],
+
+  // Αποστολή email (SMTP από το .env). Χωρίς SMTP: τα email στην κονσόλα.
+  email: emailAdapter(env),
 
   // Rich text editor (Lexical) για κείμενα σελίδων και περιγραφές έργων.
   editor: lexicalEditor(),

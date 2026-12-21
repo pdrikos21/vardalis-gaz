@@ -5,6 +5,7 @@
  */
 import { BeforeAfterBlock } from './before-after'
 import { CallToActionBlock } from './call-to-action'
+import { ContactFormBlock } from './contact-form'
 import { ContentBlock } from './content'
 import { FaqBlock } from './faq'
 import { HeroBlock } from './hero'
@@ -17,6 +18,7 @@ import { TeamBlock } from './team'
 import { TestimonialsBlock } from './testimonials'
 import { TimelineBlock } from './timeline'
 import { VideoBlock } from './video'
+import { WizardBlock } from './wizard'
 
 export const PAGE_BLOCKS = [
   HeroBlock,
@@ -32,5 +34,7 @@ export const PAGE_BLOCKS = [
   ServiceAreaBlock,
   SuppliersBlock,
   FaqBlock,
+  WizardBlock,
+  ContactFormBlock,
   CallToActionBlock,
 ]

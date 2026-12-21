@@ -4,6 +4,7 @@ import { authenticated } from '../access/authenticated'
 import { publishedOrAuthenticated } from '../access/publishedOrAuthenticated'
 import { slugField } from '../fields/slug'
 import { redirectOnSlugChange, rememberPublishedSlug } from '../hooks/redirectOnSlugChange'
+import { WIZARD_RESULT_OPTIONS } from '../lib/wizard'
 
 /**
  * Υπηρεσίες της εταιρείας (π.χ. "Εγκατάσταση φυσικού αερίου").
@@ -54,6 +55,20 @@ export const Services: CollectionConfig = {
       relationTo: 'service-categories',
       required: true,
       admin: { position: 'sidebar' },
+    },
+    {
+      // Ο οδηγός "Τι χρειάζομαι;" (src/lib/wizard.ts) προτείνει αυτή την
+      // υπηρεσία στα αποτελέσματα που επιλέγονται εδώ.
+      name: 'wizardResults',
+      label: 'Οδηγός "Τι χρειάζομαι;"',
+      type: 'select',
+      hasMany: true,
+      options: WIZARD_RESULT_OPTIONS,
+      admin: {
+        position: 'sidebar',
+        description:
+          'Σε ποια αποτελέσματα του οδηγού προτείνεται αυτή η υπηρεσία. Π.χ. η "Συντήρηση λέβητα" στο "Ετήσια συντήρηση λέβητα".',
+      },
     },
     {
       name: 'excerpt',

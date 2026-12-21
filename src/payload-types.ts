@@ -186,6 +186,25 @@ export interface Service {
   slug?: string | null;
   category: number | ServiceCategory;
   /**
+   * Σε ποια αποτελέσματα του οδηγού προτείνεται αυτή η υπηρεσία. Π.χ. η "Συντήρηση λέβητα" στο "Ετήσια συντήρηση λέβητα".
+   */
+  wizardResults?:
+    | (
+        | 'aerio-diamerisma'
+        | 'aerio-polykatoikia'
+        | 'aerio-monokatoikia'
+        | 'aerio-epaggelmatikos'
+        | 'syntirisi'
+        | 'vlavi-thermansis'
+        | 'metatropi'
+        | 'antikatastasi'
+        | 'nea-thermansi'
+        | 'vlavi-ydravlikon'
+        | 'anakainisi'
+        | 'zesto-nero'
+      )[]
+    | null;
+  /**
    * Εμφανίζεται στις κάρτες υπηρεσιών και στα αποτελέσματα Google. Έως 200 χαρακτήρες.
    */
   excerpt: string;
@@ -327,6 +346,8 @@ export interface Page {
     | ServiceAreaBlock
     | SuppliersBlock
     | FaqBlock
+    | WizardBlock
+    | ContactFormBlock
     | CallToActionBlock
   )[];
   meta?: {
@@ -755,6 +776,31 @@ export interface FaqBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "WizardBlock".
+ */
+export interface WizardBlock {
+  title: string;
+  intro?: string | null;
+  tone: 'paper' | 'white';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'wizard';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ContactFormBlock".
+ */
+export interface ContactFormBlock {
+  title: string;
+  intro?: string | null;
+  kind: 'quote' | 'question' | 'repair';
+  tone: 'paper' | 'white';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'contactForm';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "CallToActionBlock".
  */
 export interface CallToActionBlock {
@@ -1061,6 +1107,8 @@ export interface PagesSelect<T extends boolean = true> {
         serviceArea?: T | ServiceAreaBlockSelect<T>;
         suppliers?: T | SuppliersBlockSelect<T>;
         faq?: T | FaqBlockSelect<T>;
+        wizard?: T | WizardBlockSelect<T>;
+        contactForm?: T | ContactFormBlockSelect<T>;
         cta?: T | CallToActionBlockSelect<T>;
       };
   meta?:
@@ -1280,6 +1328,29 @@ export interface FaqBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "WizardBlock_select".
+ */
+export interface WizardBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ContactFormBlock_select".
+ */
+export interface ContactFormBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  kind?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "CallToActionBlock_select".
  */
 export interface CallToActionBlockSelect<T extends boolean = true> {
@@ -1310,6 +1381,7 @@ export interface ServicesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   category?: T;
+  wizardResults?: T;
   excerpt?: T;
   image?: T;
   content?: T;

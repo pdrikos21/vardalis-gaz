@@ -10,8 +10,15 @@ import type { Field } from 'payload'
 
 import { linkFields } from '../fields/link'
 
-/** Το φόντο μιας ενότητας: ίδιες επιλογές με το design system (Section). */
-export function toneField(defaultValue: 'paper' | 'white' | 'night' = 'paper'): Field {
+/**
+ * Το φόντο μιας ενότητας: ίδιες επιλογές με το design system (Section).
+ * Με night: false, μόνο ανοιχτά φόντα (π.χ. για φόρμες και τον οδηγό, που
+ * είναι σχεδιασμένα για ανοιχτό φόντο).
+ */
+export function toneField(
+  defaultValue: 'paper' | 'white' | 'night' = 'paper',
+  { night = true }: { night?: boolean } = {},
+): Field {
   return {
     name: 'tone',
     label: 'Φόντο',
@@ -21,7 +28,7 @@ export function toneField(defaultValue: 'paper' | 'white' | 'night' = 'paper'): 
     options: [
       { label: 'Ανοιχτό (χαρτί)', value: 'paper' },
       { label: 'Λευκό', value: 'white' },
-      { label: 'Σκούρο (νύχτα)', value: 'night' },
+      ...(night ? [{ label: 'Σκούρο (νύχτα)', value: 'night' }] : []),
     ],
     admin: { width: '50%' },
   }

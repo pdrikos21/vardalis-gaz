@@ -20,6 +20,7 @@ import { faqJsonLd, type Crumb } from '@/lib/structured-data'
 
 import { BeforeAfterSection } from './BeforeAfterSection'
 import { CallToActionSection } from './CallToActionSection'
+import { ContactFormSection } from './ContactFormSection'
 import { ContentSection } from './ContentSection'
 import { FaqSection } from './FaqSection'
 import { HeroSection } from './HeroSection'
@@ -32,18 +33,22 @@ import { TeamSection } from './TeamSection'
 import { TestimonialsSection } from './TestimonialsSection'
 import { TimelineSection } from './TimelineSection'
 import { VideoSection } from './VideoSection'
+import { WizardSection } from './WizardSection'
 
 export function RenderBlocks({
   blocks,
   chrome,
   title,
   crumbs,
+  path = '/',
 }: {
   blocks: PageBlock[]
   chrome: SiteChrome
   /** Ο τίτλος της σελίδας (για την κεφαλίδα, αν δεν ξεκινά με Hero). */
   title: string
   crumbs?: Crumb[]
+  /** Η διαδρομή της σελίδας, π.χ. "/etaireia" (η φόρμα τη γράφει στο αίτημα). */
+  path?: string
 }) {
   const startsWithHero = blocks[0]?.blockType === 'hero'
   const faq = collectFaq(blocks)
@@ -93,6 +98,18 @@ export function RenderBlocks({
             return <SuppliersSection key={key} block={block} ruled={ruled} />
           case 'faq':
             return <FaqSection key={key} block={block} ruled={ruled} />
+          case 'wizard':
+            return <WizardSection key={key} block={block} chrome={chrome} ruled={ruled} />
+          case 'contactForm':
+            return (
+              <ContactFormSection
+                key={key}
+                block={block}
+                chrome={chrome}
+                path={path}
+                ruled={ruled}
+              />
+            )
           case 'cta':
             return <CallToActionSection key={key} block={block} chrome={chrome} ruled={ruled} />
           default:

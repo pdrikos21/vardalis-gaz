@@ -54,6 +54,7 @@ export default async function CmsPage({ params, searchParams }: Props) {
       chrome={chrome}
       title={page.title}
       crumbs={[HOME_CRUMB, { label: page.title, href: pathFor('pages', slug) }]}
+      path={pathFor('pages', slug)}
     />
   )
 }

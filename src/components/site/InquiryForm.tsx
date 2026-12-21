@@ -42,6 +42,8 @@ type InquiryFormProps = {
   services: Array<{ slug: string; title: string }>
   defaultKind?: InquiryKind
   defaultService?: string | null
+  /** Αρχικό κείμενο του μηνύματος (π.χ. οι απαντήσεις του οδηγού). */
+  defaultMessage?: string
   /** Η γραμμή βλαβών, για την επιλογή "Βλάβη". */
   emergency?: PhoneLink | null
   /** Η σελίδα όπου βρίσκεται η φόρμα (γράφεται στο αίτημα). */
@@ -63,6 +65,7 @@ export function InquiryForm({
   services,
   defaultKind = 'quote',
   defaultService = null,
+  defaultMessage,
   emergency = null,
   page,
 }: InquiryFormProps) {
@@ -297,7 +300,7 @@ export function InquiryForm({
           rows={6}
           hint={MESSAGE_HINTS[kind]}
           maxLength={INQUIRY_LIMITS.message.max}
-          defaultValue={values.message}
+          defaultValue={values.message ?? defaultMessage}
           error={errors.message}
         />
       </div>

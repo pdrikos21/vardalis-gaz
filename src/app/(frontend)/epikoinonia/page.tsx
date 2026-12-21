@@ -4,6 +4,8 @@
  *
  * Η φόρμα προσυμπληρώνεται από τη διεύθυνση, π.χ. το κουμπί "Ζητήστε
  * προσφορά" μιας υπηρεσίας ανοίγει το /epikoinonia?eidos=prosfora&ypiresia=lebites.
+ * Από τον οδηγό "Τι χρειάζομαι;" (&odigos=...) το μήνυμα ξεκινά με τις
+ * απαντήσεις του επισκέπτη, ώστε να μη χρειαστεί να τις ξαναγράψει.
  */
 import type { Metadata } from 'next'
 import React from 'react'
@@ -20,6 +22,7 @@ import { CONTACT_PATH, kindFromParam } from '@/lib/inquiry'
 import { pageMetadata } from '@/lib/metadata'
 import { formatOpeningHours } from '@/lib/openingHours'
 import { createFormToken } from '@/lib/spam'
+import { resolveWizard, WIZARD_PARAM, wizardSummary } from '@/lib/wizard'
 
 import { sendInquiry } from './actions'
 
@@ -49,7 +52,10 @@ export default async function ContactPage({ searchParams }: { searchParams: Sear
     listServices(),
     searchParams,
   ])
-  const kind = kindFromParam(first(params.eidos)) ?? 'quote'
+  // Οι απαντήσεις του οδηγού: ΜΟΝΟ αν η διαδρομή είναι ολόκληρη και σωστή.
+  const wizard = resolveWizard(first(params[WIZARD_PARAM]))
+  const fromWizard = wizard.status === 'result' && !wizard.result.urgent ? wizard : null
+  const kind = kindFromParam(first(params.eidos)) ?? fromWizard?.result.kind ?? ('quote' as const)
   // Μόνο υπαρκτή υπηρεσία προσυμπληρώνεται (όχι ό,τι γράψει κανείς στη διεύθυνση).
   const serviceSlug = first(params.ypiresia)
   const service = services.find((item) => item.slug === serviceSlug)?.slug ?? null
@@ -91,6 +97,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Sear
             services={services.map((item) => ({ slug: item.slug, title: item.title }))}
             defaultKind={kind}
             defaultService={service}
+            defaultMessage={fromWizard ? `${wizardSummary(fromWizard.trail)}\n\n` : undefined}
             emergency={emergency}
             page={CONTACT_PATH}
           />

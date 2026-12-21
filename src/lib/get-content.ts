@@ -249,6 +249,24 @@ export const listServicesWithProjects = cache(async (): Promise<ServiceItem[]> =
   return services.filter((service) => used.has(service.id))
 })
 
+/**
+ * Οι δημοσιευμένες υπηρεσίες για ένα αποτέλεσμα του οδηγού "Τι χρειάζομαι;"
+ * (πεδίο "Οδηγός" της υπηρεσίας), με τη σειρά του CMS.
+ */
+export const listWizardServices = cache(async (resultId: string): Promise<ServiceItem[]> => {
+  const payload = await payloadInstance()
+  const { docs } = await payload.find({
+    collection: 'services',
+    where: { wizardResults: { in: [resultId] } },
+    depth: 0,
+    limit: 6,
+    sort: '_order',
+    select: { title: true, slug: true, excerpt: true, category: true },
+    ...PUBLIC,
+  })
+  return docs.filter((doc) => doc.slug).map(toServiceItem)
+})
+
 /** Ένας προμηθευτής για το block "Προμηθευτές". */
 export interface SupplierItem {
   id: number

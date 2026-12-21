@@ -18,6 +18,7 @@ import { cache } from 'react'
 import type { Page, Project, Service, ServiceCategory } from '@/payload-types'
 
 import { relationId, type CategoryItem, type ServiceItem } from './catalog'
+import { getPreviewUser } from './draft'
 import { toImage, type ImageData } from './media'
 import { redirectCandidates, redirectTarget, type RedirectDoc } from './redirects'
 import type { SitemapDoc } from './sitemap'
@@ -27,6 +28,16 @@ const PUBLIC = { overrideAccess: false, draft: false } as const
 
 /** Όριο ασφαλείας για τις λίστες (ένα site εταιρείας έχει δεκάδες, όχι χιλιάδες). */
 const MAX_ITEMS = 500
+
+/**
+ * Για τη σελίδα ενός εγγράφου (σελίδα, υπηρεσία, έργο): σε προεπισκόπηση,
+ * ο συνδεδεμένος χρήστης βλέπει και το πρόχειρο. Αλλιώς ό,τι ο επισκέπτης.
+ * Οι λίστες (κάρτες, μενού, sitemap) μένουν ΠΑΝΤΑ με τα δημοσιευμένα.
+ */
+async function readDocument() {
+  const user = await getPreviewUser()
+  return user ? ({ overrideAccess: false, draft: true, user } as const) : PUBLIC
+}
 
 const payloadInstance = async () => {
   await connection()
@@ -90,7 +101,8 @@ export const getPage = cache(async (slug: string): Promise<Page | null> => {
     where: { slug: { equals: slug } },
     depth: 1,
     limit: 1,
-    ...PUBLIC,
+    // Σε προεπισκόπηση: και το πρόχειρο της σελίδας.
+    ...(await readDocument()),
   })
   return docs[0] ?? null
 })
@@ -103,7 +115,8 @@ export const getPageById = cache(async (id: number): Promise<Page | null> => {
     where: { id: { equals: id } },
     depth: 1,
     limit: 1,
-    ...PUBLIC,
+    // Σε προεπισκόπηση: και το πρόχειρο της αρχικής σελίδας.
+    ...(await readDocument()),
   })
   return docs[0] ?? null
 })
@@ -116,7 +129,8 @@ export const getService = cache(async (slug: string): Promise<Service | null> =>
     where: { slug: { equals: slug } },
     depth: 2,
     limit: 1,
-    ...PUBLIC,
+    // Σε προεπισκόπηση: και το πρόχειρο της υπηρεσίας.
+    ...(await readDocument()),
   })
   return docs[0] ?? null
 })
@@ -142,7 +156,8 @@ export const getProject = cache(async (slug: string): Promise<Project | null> =>
     where: { slug: { equals: slug } },
     depth: 1,
     limit: 1,
-    ...PUBLIC,
+    // Σε προεπισκόπηση: και το πρόχειρο του έργου.
+    ...(await readDocument()),
   })
   return docs[0] ?? null
 })

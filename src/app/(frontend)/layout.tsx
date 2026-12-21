@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from 'next'
 import React from 'react'
 
+import { PreviewBar } from '@/components/site/PreviewBar'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteHeader } from '@/components/site/SiteHeader'
 import { colors } from '@/design/tokens'
+import { getPreviewUser } from '@/lib/draft'
 import { env } from '@/lib/env'
 import { getSiteChrome } from '@/lib/get-site-chrome'
 import { jsonLdScript, localBusinessJsonLd } from '@/lib/structured-data'
@@ -65,9 +67,11 @@ export const viewport: Viewport = {
  * - "Μετάβαση στο περιεχόμενο": ο πρώτος σύνδεσμος της σελίδας, ορατός μόνο
  *   όταν πάρει focus με το Tab. Όποιος πλοηγείται με πληκτρολόγιο προσπερνά
  *   το μενού με ένα πάτημα (WCAG 2.4.1).
+ * - Σε προεπισκόπηση (συνδεδεμένος συντάκτης, από το Live Preview): η μπάρα
+ *   "Προεπισκόπηση" και η αυτόματη ανανέωση σε κάθε αποθήκευση.
  */
 export default async function FrontendLayout({ children }: { children: React.ReactNode }) {
-  const chrome = await getSiteChrome()
+  const [chrome, previewUser] = await Promise.all([getSiteChrome(), getPreviewUser()])
 
   return (
     <html lang="el" className={`${commissionerLatin.variable} ${commissionerGreek.variable}`}>
@@ -84,6 +88,7 @@ export default async function FrontendLayout({ children }: { children: React.Rea
           {children}
         </main>
         <SiteFooter chrome={chrome} />
+        {previewUser ? <PreviewBar /> : null}
         <script
           type="application/ld+json"
           // Ασφαλές: το jsonLdScript "απενεργοποιεί" κάθε "<" του κειμένου.

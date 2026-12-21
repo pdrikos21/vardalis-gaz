@@ -35,6 +35,7 @@ export const RESERVED_PAGE_SLUGS = [
   'sitemap',
   'robots',
   'icon',
+  'preview',
 ] as const
 
 /** Η διαδρομή ενός εγγράφου, π.χ. pathFor('services', 'lebites') -> "/ypiresies/lebites". */

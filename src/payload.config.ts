@@ -25,6 +25,8 @@ import { Contact } from './globals/Contact'
 import { Navigation } from './globals/Navigation'
 import { SiteSettings } from './globals/SiteSettings'
 import { env } from './lib/env'
+import { LIVE_PREVIEW_BREAKPOINTS, livePreviewUrl } from './lib/live-preview'
+import { PREVIEW_COLLECTIONS } from './lib/preview'
 import { migrations } from './migrations'
 import { seo } from './plugins/seo'
 import { storage } from './plugins/storage'
@@ -43,6 +45,13 @@ export default buildConfig({
     meta: {
       // Κείμενο στον τίτλο της καρτέλας του browser, π.χ. "Dashboard | Vardalis Gaz CMS".
       titleSuffix: ' | Vardalis Gaz CMS',
+    },
+    // Live Preview: δίπλα στη φόρμα, η σελίδα όπως θα είναι (και με τα
+    // πρόχειρα), που ανανεώνεται σε κάθε αποθήκευση. Σε κινητό, tablet ή desktop.
+    livePreview: {
+      url: livePreviewUrl,
+      collections: [...PREVIEW_COLLECTIONS],
+      breakpoints: LIVE_PREVIEW_BREAKPOINTS,
     },
   },
 

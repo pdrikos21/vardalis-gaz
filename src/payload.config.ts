@@ -24,7 +24,9 @@ import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
 import { Visits } from './collections/Visits'
 import { Contact } from './globals/Contact'
+import { Legal } from './globals/Legal'
 import { Navigation } from './globals/Navigation'
+import { withContentCache } from './hooks/revalidateContent'
 import { SiteSettings } from './globals/SiteSettings'
 import { emailAdapter } from './lib/email'
 import { env } from './lib/env'
@@ -71,22 +73,26 @@ export default buildConfig({
   // Πρώτα τα Αιτήματα πελατών: είναι ό,τι ανοίγει η εταιρεία κάθε μέρα.
   collections: [
     Inquiries,
-    Pages,
-    Services,
-    ServiceCategories,
-    Projects,
-    Suppliers,
-    Testimonials,
-    TeamMembers,
-    Media,
-    Redirects,
+    // Το περιεχόμενο του site: κάθε αποθήκευση ή διαγραφή ανανεώνει αμέσως
+    // την cache των σελίδων που το δείχνουν (hooks/revalidateContent.ts).
+    ...withContentCache([
+      Pages,
+      Services,
+      ServiceCategories,
+      Projects,
+      Suppliers,
+      Testimonials,
+      TeamMembers,
+      Media,
+      Redirects,
+    ]),
     Users,
     // Κρυφή από το μενού: οι αριθμοί φαίνονται στο πλαίσιο "Επισκέψεις".
     Visits,
   ],
 
   // Globals: ρυθμίσεις που υπάρχουν μία φορά για όλο το site (ομάδα "Ρυθμίσεις").
-  globals: [SiteSettings, Contact, Navigation],
+  globals: [SiteSettings, Contact, Navigation, Legal],
 
   // Αποστολή email (SMTP από το .env). Χωρίς SMTP: τα email στην κονσόλα.
   email: emailAdapter(env),

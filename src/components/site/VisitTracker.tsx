@@ -9,6 +9,8 @@
  *    site ήρθε ο επισκέπτης (π.χ. google.com).
  *  - Ένας ακροατής σε όλη τη σελίδα πιάνει τα πατήματα σε τηλέφωνα (tel:)
  *    και email (mailto:), όπου κι αν βρίσκονται (header, footer, blocks).
+ *  - Η προβολή στέλνεται όταν "ησυχάσει" η σελίδα (requestIdleCallback):
+ *    ποτέ την ώρα που ο browser ζωγραφίζει και ζωντανεύει τη σελίδα.
  *  - Η αποστολή γίνεται με sendBeacon: ο browser τη στέλνει στο παρασκήνιο,
  *    ακόμα κι αν ο επισκέπτης φεύγει από τη σελίδα (π.χ. ανοίγει η κλήση).
  *    Δεν καθυστερεί τίποτα και δεν περιμένει απάντηση.
@@ -28,6 +30,18 @@ let firstPageview = true
 // πάτημα, ή το διπλό τρέξιμο των effects σε development). Κρατάμε ΟΛΕΣ τις
 // πρόσφατες: μια σελίδα στέλνει συχνά δύο μαζί (προβολή και οδηγός).
 const recentHits = new Map<string, number>()
+
+/**
+ * Εκτελεί κάτι όταν ο browser δεν έχει άλλη δουλειά (το πολύ σε 2
+ * δευτερόλεπτα). Ο Safari δεν έχει requestIdleCallback: εκεί, λίγο αργότερα.
+ */
+function whenIdle(task: () => void): void {
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(task, { timeout: 2_000 })
+  } else {
+    setTimeout(task, 200)
+  }
+}
 
 function trackingAllowed(): boolean {
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean }
@@ -57,11 +71,11 @@ export function sendHit(type: HitType, label = '', path = window.location.pathna
 export function VisitTracker() {
   const pathname = usePathname()
 
-  // Μία προβολή για κάθε σελίδα.
+  // Μία προβολή για κάθε σελίδα, όταν ησυχάσει ο browser.
   useEffect(() => {
     const label = firstPageview ? referrerHost(document.referrer, window.location.hostname) : ''
     firstPageview = false
-    sendHit('pageview', label, pathname)
+    whenIdle(() => sendHit('pageview', label, pathname))
   }, [pathname])
 
   // Πατήματα σε τηλέφωνα και email, σε όλη τη σελίδα (capture: πριν από
@@ -84,7 +98,7 @@ export function VisitTracker() {
 /** Στέλνει μία μέτρηση όταν εμφανιστεί (π.χ. το αποτέλεσμα του οδηγού). */
 export function TrackHit({ type, label }: { type: HitType; label: string }) {
   useEffect(() => {
-    sendHit(type, label)
+    whenIdle(() => sendHit(type, label))
   }, [type, label])
   return null
 }

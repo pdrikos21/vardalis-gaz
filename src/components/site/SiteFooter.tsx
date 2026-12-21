@@ -18,6 +18,7 @@ import Link from 'next/link'
 import React from 'react'
 
 import { ButtonLink, Container, Dimension, Icon } from '@/components/ui'
+import { LEGAL_DOCS } from '@/lib/legal'
 import { isInternalHref, type ResolvedLink } from '@/lib/links'
 import { formatOpeningHours } from '@/lib/openingHours'
 import type { SiteChrome } from '@/lib/site-chrome'
@@ -204,6 +205,16 @@ export function SiteFooter({ chrome }: { chrome: SiteChrome }) {
             <p>
               &copy; {year} {company.legalName ?? chrome.siteName}
             </p>
+            {/* Πολιτική απορρήτου και Όροι χρήσης: σε κάθε σελίδα (κύμα 6.3). */}
+            <ul aria-label="Νομικά" className="flex flex-wrap gap-x-4 gap-y-1">
+              {Object.values(LEGAL_DOCS).map((item) => (
+                <li key={item.path}>
+                  <Link href={item.path} className="font-semibold">
+                    {item.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
             {legal.length > 0 ? (
               <p className="flex flex-wrap gap-x-4 gap-y-1">
                 {legal.map((item) => (

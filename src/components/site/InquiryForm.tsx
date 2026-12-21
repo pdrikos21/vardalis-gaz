@@ -17,6 +17,7 @@
  * Προστασία από spam χωρίς CAPTCHA (src/lib/spam.ts): ένα κρυφό πεδίο-παγίδα
  * και ένα υπογεγραμμένο "εισιτήριο" χρόνου. Ο επισκέπτης δεν βλέπει τίποτα.
  */
+import Link from 'next/link'
 import React, { useActionState, useEffect, useRef, useState } from 'react'
 
 import { Button, ButtonLink, Field, Icon } from '@/components/ui'
@@ -29,6 +30,7 @@ import {
   type InquiryKind,
   type InquiryState,
 } from '@/lib/inquiry'
+import { LEGAL_DOCS } from '@/lib/legal'
 import type { PhoneLink } from '@/lib/site-chrome'
 
 type InquiryAction = (state: InquiryState, formData: FormData) => Promise<InquiryState>
@@ -310,7 +312,8 @@ export function InquiryForm({
           {pending ? 'Αποστολή...' : 'Αποστολή'}
         </Button>
         <p className="text-sm text-steel">
-          Χρησιμοποιούμε τα στοιχεία σας μόνο για να απαντήσουμε στο αίτημά σας.
+          Χρησιμοποιούμε τα στοιχεία σας μόνο για να απαντήσουμε στο αίτημά σας. Δείτε την{' '}
+          <Link href={LEGAL_DOCS.privacy.path}>Πολιτική απορρήτου</Link>.
         </p>
       </div>
     </form>

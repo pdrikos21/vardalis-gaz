@@ -227,6 +227,8 @@ describe('sitemap.xml και robots.txt', () => {
       `${SITE}/erga`,
       `${SITE}/epikoinonia`,
       `${SITE}/ti-xreiazomai`,
+      `${SITE}/politiki-aporritou`,
+      `${SITE}/oroi-xrisis`,
       `${SITE}/ypiresies/syntirisi`,
       `${SITE}/erga/nikaia`,
     ])

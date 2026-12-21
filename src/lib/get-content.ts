@@ -5,19 +5,32 @@
  * - ΠΑΝΤΑ με τα δικαιώματα ΕΠΙΣΚΕΠΤΗ (overrideAccess: false) και χωρίς
  *   πρόχειρα (draft: false): ένα πρόχειρο δεν φτάνει ποτέ στο δημόσιο site,
  *   ούτε μέσα από ένα link ή μια σχέση.
+ * - Σε production κάθε δημόσια ανάγνωση μένει στην cache του Next.js, με
+ *   ετικέτες για τις συλλογές από τις οποίες εξαρτάται (publicRead). Μια
+ *   αλλαγή στο CMS ακυρώνει μόνο ό,τι επηρεάζει (lib/content-cache.ts).
+ *   Η προεπισκόπηση (πρόχειρα) διαβάζει ΠΑΝΤΑ απευθείας από τη βάση.
  * - Το cache() του React: αν η ίδια ανάγνωση χρειαστεί δύο φορές στο ίδιο
- *   αίτημα (π.χ. για τα metadata ΚΑΙ για τη σελίδα), η βάση ρωτιέται μία.
+ *   αίτημα (π.χ. για τα metadata ΚΑΙ για τη σελίδα), εκτελείται μία φορά.
  * - Οι σελίδες αποδίδονται σε κάθε αίτημα (connection()), όχι στο build.
  */
 import config from '@payload-config'
+import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
+import { unstable_cache } from 'next/cache'
 import { notFound, permanentRedirect, redirect } from 'next/navigation'
 import { connection } from 'next/server'
-import { getPayload, type Where } from 'payload'
+import { getPayload, type Payload, type Where } from 'payload'
 import { cache } from 'react'
 
 import type { Page, Project, Service, ServiceCategory } from '@/payload-types'
 
 import { relationId, type CategoryItem, type ServiceItem } from './catalog'
+import {
+  CONTENT_REVALIDATE_SECONDS,
+  contentCacheEnabled,
+  contentTag,
+  type ContentSource,
+} from './content-cache'
+import { LEGAL_DEFAULT_UPDATED, type LegalKind } from './legal'
 import { getPreviewUser } from './draft'
 import { toImage, type ImageData } from './media'
 import { redirectCandidates, redirectTarget, type RedirectDoc } from './redirects'
@@ -29,20 +42,67 @@ const PUBLIC = { overrideAccess: false, draft: false } as const
 /** Όριο ασφαλείας για τις λίστες (ένα site εταιρείας έχει δεκάδες, όχι χιλιάδες). */
 const MAX_ITEMS = 500
 
+/** Οι ρυθμίσεις ανάγνωσης της προεπισκόπησης (πρόχειρα, συνδεδεμένος χρήστης). */
+type PreviewRead = {
+  overrideAccess: false
+  draft: true
+  user: NonNullable<Awaited<ReturnType<typeof getPreviewUser>>>
+}
+type ReadOptions = typeof PUBLIC | PreviewRead
+
 /**
  * Για τη σελίδα ενός εγγράφου (σελίδα, υπηρεσία, έργο): σε προεπισκόπηση,
- * ο συνδεδεμένος χρήστης βλέπει και το πρόχειρο. Αλλιώς ό,τι ο επισκέπτης.
- * Οι λίστες (κάρτες, μενού, sitemap) μένουν ΠΑΝΤΑ με τα δημοσιευμένα.
+ * ο συνδεδεμένος χρήστης βλέπει και το πρόχειρο. Αλλιώς null (ό,τι ο
+ * επισκέπτης, από την cache). Οι λίστες (κάρτες, μενού, sitemap) μένουν
+ * ΠΑΝΤΑ με τα δημοσιευμένα.
  */
-async function readDocument() {
+async function previewRead(): Promise<PreviewRead | null> {
   const user = await getPreviewUser()
-  return user ? ({ overrideAccess: false, draft: true, user } as const) : PUBLIC
+  return user ? { overrideAccess: false, draft: true, user } : null
 }
 
 const payloadInstance = async () => {
   await connection()
   return getPayload({ config })
 }
+
+/** Τα registered ονόματα των αναγνώσεων (το καθένα μία φορά: κλειδί της cache). */
+const READ_NAMES = new Set<string>()
+
+/**
+ * Μια δημόσια ανάγνωση με cache σε production. Το name είναι μέρος του
+ * κλειδιού της cache (μαζί με τα ορίσματα) και το sources λέει από ποιες
+ * συλλογές εξαρτάται το αποτέλεσμα: μια αλλαγή σε οποιαδήποτε από αυτές
+ * το ανανεώνει αμέσως (hooks/revalidateContent.ts).
+ */
+export function publicRead<A extends unknown[], R>(
+  name: string,
+  sources: ContentSource[],
+  loader: (payload: Payload, ...args: A) => Promise<R>,
+): (...args: A) => Promise<R> {
+  if (READ_NAMES.has(name)) throw new Error(`Διπλό όνομα ανάγνωσης: ${name}`)
+  READ_NAMES.add(name)
+  const run = async (...args: A) => loader(await getPayload({ config }), ...args)
+  const cached = unstable_cache(run, ['content', name], {
+    tags: sources.map(contentTag),
+    revalidate: CONTENT_REVALIDATE_SECONDS,
+  })
+  return async (...args: A) => {
+    // Απόδοση σε κάθε αίτημα: δεν τρέχει στο build (εκεί δεν υπάρχει βάση).
+    await connection()
+    return contentCacheEnabled() ? cached(...args) : run(...args)
+  }
+}
+
+/** Οι εξαρτήσεις όσων δείχνουν εικόνες, links και σχετικά έγγραφα. */
+const PAGE_SOURCES: ContentSource[] = [
+  'pages',
+  'media',
+  'services',
+  'service-categories',
+  'projects',
+]
+const PROJECT_SOURCES: ContentSource[] = ['projects', 'services', 'media']
 
 export function toCategoryItem(doc: ServiceCategory): CategoryItem {
   return {
@@ -65,115 +125,138 @@ function toServiceItem(doc: Pick<Service, 'id' | 'title' | 'slug' | 'excerpt' | 
 }
 
 /** Όλες οι κατηγορίες, με τη σειρά του CMS (drag-and-drop). */
-export const listCategories = cache(async (): Promise<CategoryItem[]> => {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'service-categories',
-    depth: 0,
-    limit: MAX_ITEMS,
-    pagination: false,
-    sort: '_order',
-    ...PUBLIC,
-  })
-  return docs.filter((doc) => doc.slug).map(toCategoryItem)
-})
+export const listCategories = cache(
+  publicRead('listCategories', ['service-categories'], async (payload): Promise<CategoryItem[]> => {
+    const { docs } = await payload.find({
+      collection: 'service-categories',
+      depth: 0,
+      limit: MAX_ITEMS,
+      pagination: false,
+      sort: '_order',
+      ...PUBLIC,
+    })
+    return docs.filter((doc) => doc.slug).map(toCategoryItem)
+  }),
+)
 
 /** Όλες οι δημοσιευμένες υπηρεσίες, με τη σειρά του CMS. */
-export const listServices = cache(async (): Promise<ServiceItem[]> => {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'services',
-    depth: 0,
-    limit: MAX_ITEMS,
-    pagination: false,
-    sort: '_order',
-    select: { title: true, slug: true, excerpt: true, category: true },
-    ...PUBLIC,
-  })
-  return docs.filter((doc) => doc.slug).map(toServiceItem)
-})
+export const listServices = cache(
+  publicRead('listServices', ['services'], async (payload): Promise<ServiceItem[]> => {
+    const { docs } = await payload.find({
+      collection: 'services',
+      depth: 0,
+      limit: MAX_ITEMS,
+      pagination: false,
+      sort: '_order',
+      select: { title: true, slug: true, excerpt: true, category: true },
+      ...PUBLIC,
+    })
+    return docs.filter((doc) => doc.slug).map(toServiceItem)
+  }),
+)
 
-/** Μία σελίδα του Page Builder από το slug της (depth 1: εικόνες, links). */
+/** Μία σελίδα του Page Builder (depth 1: εικόνες, links). */
+function findPage(payload: Payload, where: Where, options: ReadOptions): Promise<Page | null> {
+  return payload
+    .find({ collection: 'pages', where, depth: 1, limit: 1, ...options })
+    .then(({ docs }) => docs[0] ?? null)
+}
+
+const publicPage = publicRead('getPage', PAGE_SOURCES, (payload, slug: string) =>
+  findPage(payload, { slug: { equals: slug } }, PUBLIC),
+)
+const publicPageById = publicRead('getPageById', PAGE_SOURCES, (payload, id: number) =>
+  findPage(payload, { id: { equals: id } }, PUBLIC),
+)
+
+/** Μία σελίδα του Page Builder από το slug της. */
 export const getPage = cache(async (slug: string): Promise<Page | null> => {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'pages',
-    where: { slug: { equals: slug } },
-    depth: 1,
-    limit: 1,
-    // Σε προεπισκόπηση: και το πρόχειρο της σελίδας.
-    ...(await readDocument()),
-  })
-  return docs[0] ?? null
+  // Σε προεπισκόπηση: και το πρόχειρο της σελίδας (χωρίς cache).
+  const preview = await previewRead()
+  return preview
+    ? findPage(await payloadInstance(), { slug: { equals: slug } }, preview)
+    : publicPage(slug)
 })
 
 /** Η σελίδα με αυτό το id (η αρχική, από τις Ρυθμίσεις site), αν είναι δημοσιευμένη. */
 export const getPageById = cache(async (id: number): Promise<Page | null> => {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'pages',
-    where: { id: { equals: id } },
-    depth: 1,
-    limit: 1,
-    // Σε προεπισκόπηση: και το πρόχειρο της αρχικής σελίδας.
-    ...(await readDocument()),
-  })
-  return docs[0] ?? null
+  // Σε προεπισκόπηση: και το πρόχειρο της αρχικής σελίδας (χωρίς cache).
+  const preview = await previewRead()
+  return preview
+    ? findPage(await payloadInstance(), { id: { equals: id } }, preview)
+    : publicPageById(id)
 })
 
-/** Μία υπηρεσία από το slug της (depth 2: κατηγορία και η γονική της, εικόνες). */
+/** Μία υπηρεσία (depth 2: κατηγορία και η γονική της, εικόνες). */
+function findService(payload: Payload, slug: string, options: ReadOptions) {
+  return payload
+    .find({
+      collection: 'services',
+      where: { slug: { equals: slug } },
+      depth: 2,
+      limit: 1,
+      ...options,
+    })
+    .then(({ docs }) => docs[0] ?? null)
+}
+
+const publicService = publicRead(
+  'getService',
+  ['services', 'service-categories', 'media'],
+  (payload, slug: string) => findService(payload, slug, PUBLIC),
+)
+
+/** Μία υπηρεσία από το slug της. */
 export const getService = cache(async (slug: string): Promise<Service | null> => {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'services',
-    where: { slug: { equals: slug } },
-    depth: 2,
-    limit: 1,
-    // Σε προεπισκόπηση: και το πρόχειρο της υπηρεσίας.
-    ...(await readDocument()),
-  })
-  return docs[0] ?? null
+  // Σε προεπισκόπηση: και το πρόχειρο της υπηρεσίας (χωρίς cache).
+  const preview = await previewRead()
+  return preview ? findService(await payloadInstance(), slug, preview) : publicService(slug)
 })
 
 /** Μία κατηγορία από το slug της (depth 1: η εικόνα της καρτέλας SEO). */
-export const getCategory = cache(async (slug: string): Promise<ServiceCategory | null> => {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'service-categories',
-    where: { slug: { equals: slug } },
-    depth: 1,
-    limit: 1,
-    ...PUBLIC,
-  })
-  return docs[0] ?? null
-})
+export const getCategory = cache(
+  publicRead(
+    'getCategory',
+    ['service-categories', 'media'],
+    async (payload, slug: string): Promise<ServiceCategory | null> => {
+      const { docs } = await payload.find({
+        collection: 'service-categories',
+        where: { slug: { equals: slug } },
+        depth: 1,
+        limit: 1,
+        ...PUBLIC,
+      })
+      return docs[0] ?? null
+    },
+  ),
+)
 
-/** Ένα έργο από το slug του (depth 1: φωτογραφίες και υπηρεσίες). */
+/** Ένα έργο (depth 1: φωτογραφίες και υπηρεσίες). */
+function findProject(payload: Payload, where: Where, options: ReadOptions) {
+  return payload
+    .find({ collection: 'projects', where, depth: 1, limit: 1, ...options })
+    .then(({ docs }) => docs[0] ?? null)
+}
+
+const publicProject = publicRead('getProject', PROJECT_SOURCES, (payload, slug: string) =>
+  findProject(payload, { slug: { equals: slug } }, PUBLIC),
+)
+
+/** Ένα έργο από το slug του. */
 export const getProject = cache(async (slug: string): Promise<Project | null> => {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'projects',
-    where: { slug: { equals: slug } },
-    depth: 1,
-    limit: 1,
-    // Σε προεπισκόπηση: και το πρόχειρο του έργου.
-    ...(await readDocument()),
-  })
-  return docs[0] ?? null
+  // Σε προεπισκόπηση: και το πρόχειρο του έργου (χωρίς cache).
+  const preview = await previewRead()
+  return preview
+    ? findProject(await payloadInstance(), { slug: { equals: slug } }, preview)
+    : publicProject(slug)
 })
 
 /** Ένα έργο από το id του (block "Πριν και μετά"), αν είναι δημοσιευμένο. */
-export const getProjectById = cache(async (id: number): Promise<Project | null> => {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'projects',
-    where: { id: { equals: id } },
-    depth: 1,
-    limit: 1,
-    ...PUBLIC,
-  })
-  return docs[0] ?? null
-})
+export const getProjectById = cache(
+  publicRead('getProjectById', PROJECT_SOURCES, (payload, id: number) =>
+    findProject(payload, { id: { equals: id } }, PUBLIC),
+  ),
+)
 
 /** Τα στοιχεία ενός έργου για τις κάρτες. */
 export type ProjectCardData = Pick<
@@ -197,55 +280,63 @@ const PROJECT_CARD_SELECT = {
  * Με featured: μόνο όσα έχουν "Προβολή στην αρχική". Με ids: μόνο αυτά
  * (η σειρά του συντάκτη εφαρμόζεται μετά, με το orderByIds).
  */
-export async function listProjects({
-  serviceId,
-  exclude,
-  featured,
-  ids,
-  page = 1,
-  limit = 12,
-}: {
+export interface ProjectQuery {
   serviceId?: number
   exclude?: number
   featured?: boolean
   ids?: number[]
   page?: number
   limit?: number
-} = {}) {
-  const payload = await payloadInstance()
-  const conditions: Where[] = [
-    ...(serviceId ? [{ services: { contains: serviceId } }] : []),
-    ...(exclude ? [{ id: { not_equals: exclude } }] : []),
-    ...(featured ? [{ featured: { equals: true } }] : []),
-    ...(ids ? [{ id: { in: ids } }] : []),
-  ]
-  return payload.find({
-    collection: 'projects',
-    where: conditions.length > 0 ? { and: conditions } : undefined,
-    depth: 1,
-    page,
-    limit,
-    sort: ['-completedAt', '-createdAt'],
-    select: PROJECT_CARD_SELECT,
-    ...PUBLIC,
-  })
+}
+
+const publicProjects = publicRead(
+  'listProjects',
+  PROJECT_SOURCES,
+  async (payload, { serviceId, exclude, featured, ids, page = 1, limit = 12 }: ProjectQuery) => {
+    const conditions: Where[] = [
+      ...(serviceId ? [{ services: { contains: serviceId } }] : []),
+      ...(exclude ? [{ id: { not_equals: exclude } }] : []),
+      ...(featured ? [{ featured: { equals: true } }] : []),
+      ...(ids ? [{ id: { in: ids } }] : []),
+    ]
+    return payload.find({
+      collection: 'projects',
+      where: conditions.length > 0 ? { and: conditions } : undefined,
+      depth: 1,
+      page,
+      limit,
+      sort: ['-completedAt', '-createdAt'],
+      select: PROJECT_CARD_SELECT,
+      ...PUBLIC,
+    })
+  },
+)
+
+export function listProjects(query: ProjectQuery = {}) {
+  return publicProjects(query)
 }
 
 /** Οι υπηρεσίες που έχουν τουλάχιστον ένα δημοσιευμένο έργο (για τα φίλτρα). */
-export const listServicesWithProjects = cache(async (): Promise<ServiceItem[]> => {
-  const payload = await payloadInstance()
-  const [services, projects] = await Promise.all([
-    listServices(),
-    payload.find({
+const publicProjectServiceIds = publicRead(
+  'projectServiceIds',
+  ['projects'],
+  async (payload): Promise<number[]> => {
+    const projects = await payload.find({
       collection: 'projects',
       depth: 0,
       limit: MAX_ITEMS,
       pagination: false,
       select: { services: true },
       ...PUBLIC,
-    }),
-  ])
-  const used = new Set(projects.docs.flatMap((doc) => (doc.services ?? []).map(relationId)))
+    })
+    const ids = projects.docs.flatMap((doc) => (doc.services ?? []).map(relationId))
+    return [...new Set(ids)].filter((id): id is number => id !== null)
+  },
+)
+
+export const listServicesWithProjects = cache(async (): Promise<ServiceItem[]> => {
+  const [services, ids] = await Promise.all([listServices(), publicProjectServiceIds()])
+  const used = new Set(ids)
   return services.filter((service) => used.has(service.id))
 })
 
@@ -253,19 +344,24 @@ export const listServicesWithProjects = cache(async (): Promise<ServiceItem[]> =
  * Οι δημοσιευμένες υπηρεσίες για ένα αποτέλεσμα του οδηγού "Τι χρειάζομαι;"
  * (πεδίο "Οδηγός" της υπηρεσίας), με τη σειρά του CMS.
  */
-export const listWizardServices = cache(async (resultId: string): Promise<ServiceItem[]> => {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'services',
-    where: { wizardResults: { in: [resultId] } },
-    depth: 0,
-    limit: 6,
-    sort: '_order',
-    select: { title: true, slug: true, excerpt: true, category: true },
-    ...PUBLIC,
-  })
-  return docs.filter((doc) => doc.slug).map(toServiceItem)
-})
+export const listWizardServices = cache(
+  publicRead(
+    'listWizardServices',
+    ['services'],
+    async (payload, resultId: string): Promise<ServiceItem[]> => {
+      const { docs } = await payload.find({
+        collection: 'services',
+        where: { wizardResults: { in: [resultId] } },
+        depth: 0,
+        limit: 6,
+        sort: '_order',
+        select: { title: true, slug: true, excerpt: true, category: true },
+        ...PUBLIC,
+      })
+      return docs.filter((doc) => doc.slug).map(toServiceItem)
+    },
+  ),
+)
 
 /** Ένας προμηθευτής για το block "Προμηθευτές". */
 export interface SupplierItem {
@@ -276,25 +372,26 @@ export interface SupplierItem {
 }
 
 /** Οι ορατοί προμηθευτές ("Εμφανίζεται στο site"), με τη σειρά του CMS. */
-export const listSuppliers = cache(async (): Promise<SupplierItem[]> => {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'suppliers',
-    depth: 1,
-    limit: MAX_ITEMS,
-    pagination: false,
-    sort: '_order',
-    select: { name: true, website: true, logo: true },
-    ...PUBLIC,
-  })
-  return docs.map((doc) => ({
-    id: doc.id,
-    name: doc.name,
-    website: doc.website?.trim() || null,
-    // Το αρχικό αρχείο: τα κομμένα μεγέθη (4:3) θα έκοβαν το λογότυπο.
-    logo: toImage(doc.logo),
-  }))
-})
+export const listSuppliers = cache(
+  publicRead('listSuppliers', ['suppliers', 'media'], async (payload): Promise<SupplierItem[]> => {
+    const { docs } = await payload.find({
+      collection: 'suppliers',
+      depth: 1,
+      limit: MAX_ITEMS,
+      pagination: false,
+      sort: '_order',
+      select: { name: true, website: true, logo: true },
+      ...PUBLIC,
+    })
+    return docs.map((doc) => ({
+      id: doc.id,
+      name: doc.name,
+      website: doc.website?.trim() || null,
+      // Το αρχικό αρχείο: τα κομμένα μεγέθη (4:3) θα έκοβαν το λογότυπο.
+      logo: toImage(doc.logo),
+    }))
+  }),
+)
 
 /** Μια μαρτυρία πελάτη για το block "Μαρτυρίες". */
 export interface TestimonialItem {
@@ -310,31 +407,38 @@ export interface TestimonialItem {
  * Οι μαρτυρίες που εμφανίζονται στο site, με τη σειρά του CMS. Με ids: μόνο
  * αυτές (η σειρά του συντάκτη εφαρμόζεται μετά, με το orderByIds).
  */
-export async function listTestimonials({
-  ids,
-  limit = MAX_ITEMS,
-}: { ids?: number[]; limit?: number } = {}): Promise<TestimonialItem[]> {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'testimonials',
-    where: ids ? { id: { in: ids } } : undefined,
-    depth: 1,
-    limit,
-    sort: '_order',
-    select: { name: true, area: true, quote: true, service: true },
-    ...PUBLIC,
-  })
-  return docs.map((doc) => {
-    // Μόνο δημοσιευμένη υπηρεσία: μια πρόχειρη έρχεται ως σκέτο id.
-    const service = typeof doc.service === 'object' && doc.service?.slug ? doc.service : null
-    return {
-      id: doc.id,
-      name: doc.name,
-      area: doc.area?.trim() || null,
-      quote: doc.quote,
-      service: service ? { title: service.title, slug: service.slug ?? '' } : null,
-    }
-  })
+const publicTestimonials = publicRead(
+  'listTestimonials',
+  ['testimonials', 'services'],
+  async (
+    payload,
+    { ids, limit = MAX_ITEMS }: { ids?: number[]; limit?: number },
+  ): Promise<TestimonialItem[]> => {
+    const { docs } = await payload.find({
+      collection: 'testimonials',
+      where: ids ? { id: { in: ids } } : undefined,
+      depth: 1,
+      limit,
+      sort: '_order',
+      select: { name: true, area: true, quote: true, service: true },
+      ...PUBLIC,
+    })
+    return docs.map((doc) => {
+      // Μόνο δημοσιευμένη υπηρεσία: μια πρόχειρη έρχεται ως σκέτο id.
+      const service = typeof doc.service === 'object' && doc.service?.slug ? doc.service : null
+      return {
+        id: doc.id,
+        name: doc.name,
+        area: doc.area?.trim() || null,
+        quote: doc.quote,
+        service: service ? { title: service.title, slug: service.slug ?? '' } : null,
+      }
+    })
+  },
+)
+
+export function listTestimonials(query: { ids?: number[]; limit?: number } = {}) {
+  return publicTestimonials(query)
 }
 
 /** Ένα μέλος της ομάδας για το block "Ομάδα". */
@@ -347,57 +451,77 @@ export interface TeamMemberItem {
 }
 
 /** Τα μέλη της ομάδας που εμφανίζονται στο site, με τη σειρά του CMS. */
-export const listTeam = cache(async (): Promise<TeamMemberItem[]> => {
-  const payload = await payloadInstance()
-  const { docs } = await payload.find({
-    collection: 'team-members',
-    depth: 1,
-    limit: MAX_ITEMS,
-    pagination: false,
-    sort: '_order',
-    select: { name: true, role: true, bio: true, photo: true },
-    ...PUBLIC,
-  })
-  return docs.map((doc) => ({
-    id: doc.id,
-    name: doc.name,
-    role: doc.role,
-    bio: doc.bio?.trim() || null,
-    photo: toImage(doc.photo),
-  }))
-})
+export const listTeam = cache(
+  publicRead('listTeam', ['team-members', 'media'], async (payload): Promise<TeamMemberItem[]> => {
+    const { docs } = await payload.find({
+      collection: 'team-members',
+      depth: 1,
+      limit: MAX_ITEMS,
+      pagination: false,
+      sort: '_order',
+      select: { name: true, role: true, bio: true, photo: true },
+      ...PUBLIC,
+    })
+    return docs.map((doc) => ({
+      id: doc.id,
+      name: doc.name,
+      role: doc.role,
+      bio: doc.bio?.trim() || null,
+      photo: toImage(doc.photo),
+    }))
+  }),
+)
+
+/**
+ * Ένα από τα "Νομικά κείμενα" (Πολιτική απορρήτου, Όροι χρήσης), όπως το
+ * βλέπει ο επισκέπτης. Αν η εταιρεία δεν έχει γράψει δικό της, το έτοιμο
+ * κείμενο (το συμπληρώνει το CMS, βλ. globals/Legal.ts).
+ */
+export const getLegalDocument = cache(
+  publicRead('getLegalDocument', ['legal', 'media'], async (payload, kind: LegalKind) => {
+    const legal = await payload.findGlobal({ slug: 'legal', depth: 1, ...PUBLIC })
+    const section = legal[kind]
+    return {
+      content: (section?.content ?? null) as SerializedEditorState | null,
+      updatedOn: section?.updatedOn ?? LEGAL_DEFAULT_UPDATED,
+    }
+  }),
+)
 
 /**
  * Όλες οι δημόσιες σελίδες του CMS, για το sitemap.xml. Η αρχική σελίδα του
  * Page Builder (homePageId) παραλείπεται: είναι ήδη το "/".
  */
-export async function listSitemapDocs(homePageId: number | null = null): Promise<SitemapDoc[]> {
-  const payload = await payloadInstance()
-  const read = { depth: 0, limit: MAX_ITEMS, pagination: false, ...PUBLIC } as const
-  const select = { slug: true, updatedAt: true } as const
-  const [pages, services, categories, projects] = await Promise.all([
-    payload.find({ collection: 'pages', select, ...read }),
-    payload.find({ collection: 'services', select, ...read }),
-    payload.find({ collection: 'service-categories', select, ...read }),
-    payload.find({ collection: 'projects', select, ...read }),
-  ])
-  const docs = (
-    collection: SitemapDoc['collection'],
-    list: Array<{ slug?: string | null; updatedAt: string }>,
-  ) =>
-    list.flatMap((doc) =>
-      doc.slug ? [{ collection, slug: doc.slug, updatedAt: doc.updatedAt }] : [],
-    )
-  return [
-    ...docs(
-      'pages',
-      pages.docs.filter((page) => page.id !== homePageId),
-    ),
-    ...docs('service-categories', categories.docs),
-    ...docs('services', services.docs),
-    ...docs('projects', projects.docs),
-  ]
-}
+export const listSitemapDocs = publicRead(
+  'listSitemapDocs',
+  ['pages', 'services', 'service-categories', 'projects'],
+  async (payload, homePageId: number | null = null): Promise<SitemapDoc[]> => {
+    const read = { depth: 0, limit: MAX_ITEMS, pagination: false, ...PUBLIC } as const
+    const select = { slug: true, updatedAt: true } as const
+    const [pages, services, categories, projects] = await Promise.all([
+      payload.find({ collection: 'pages', select, ...read }),
+      payload.find({ collection: 'services', select, ...read }),
+      payload.find({ collection: 'service-categories', select, ...read }),
+      payload.find({ collection: 'projects', select, ...read }),
+    ])
+    const docs = (
+      collection: SitemapDoc['collection'],
+      list: Array<{ slug?: string | null; updatedAt: string }>,
+    ) =>
+      list.flatMap((doc) =>
+        doc.slug ? [{ collection, slug: doc.slug, updatedAt: doc.updatedAt }] : [],
+      )
+    return [
+      ...docs(
+        'pages',
+        pages.docs.filter((page) => page.id !== homePageId),
+      ),
+      ...docs('service-categories', categories.docs),
+      ...docs('services', services.docs),
+      ...docs('projects', projects.docs),
+    ]
+  },
+)
 
 /**
  * Για μια διεύθυνση που δεν βρέθηκε: αν υπάρχει ανακατεύθυνση στο CMS (παλιό
@@ -407,11 +531,11 @@ export async function listSitemapDocs(homePageId: number | null = null): Promise
  * Το Next.js στέλνει 308 (μόνιμη) ή 307 (προσωρινή): οι σύγχρονες εκδοχές
  * του 301 και 302, που η Google αντιμετωπίζει ακριβώς το ίδιο.
  */
-export async function redirectOrNotFound(pathname: string, search = ''): Promise<never> {
-  let target: { href: string; permanent: boolean } | null = null
-  try {
-    const payload = await payloadInstance()
-    const candidates = redirectCandidates(pathname, search)
+/** Οι ανακατευθύνσεις για κάποιες διευθύνσεις (depth 1: η σελίδα προορισμού). */
+const findRedirects = publicRead(
+  'findRedirects',
+  ['redirects', 'pages', 'services', 'service-categories', 'projects'],
+  async (payload, candidates: string[]) => {
     const { docs } = await payload.find({
       collection: 'redirects',
       where: { from: { in: candidates } },
@@ -419,6 +543,15 @@ export async function redirectOrNotFound(pathname: string, search = ''): Promise
       limit: candidates.length,
       ...PUBLIC,
     })
+    return docs
+  },
+)
+
+export async function redirectOrNotFound(pathname: string, search = ''): Promise<never> {
+  let target: { href: string; permanent: boolean } | null = null
+  try {
+    const candidates = redirectCandidates(pathname, search)
+    const docs = await findRedirects(candidates)
     // Προτεραιότητα με τη σειρά των υποψηφίων (πρώτα η ακριβής, με το query).
     for (const candidate of candidates) {
       const doc = docs.find((item) => item.from === candidate)

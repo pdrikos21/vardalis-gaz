@@ -13,7 +13,15 @@ import type { MetadataRoute } from 'next'
 import { absoluteUrl, pathFor, type RoutedCollection } from './routes'
 
 /** Οι σταθερές σελίδες του site (χωρίς έγγραφο στο CMS). */
-export const STATIC_PATHS = ['/', '/ypiresies', '/erga', '/epikoinonia', '/ti-xreiazomai'] as const
+export const STATIC_PATHS = [
+  '/',
+  '/ypiresies',
+  '/erga',
+  '/epikoinonia',
+  '/ti-xreiazomai',
+  '/politiki-aporritou',
+  '/oroi-xrisis',
+] as const
 
 export interface SitemapDoc {
   collection: RoutedCollection

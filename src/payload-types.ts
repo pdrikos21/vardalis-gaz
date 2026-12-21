@@ -111,11 +111,13 @@ export interface Config {
     'site-settings': SiteSetting;
     contact: Contact;
     navigation: Navigation;
+    legal: Legal;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     contact: ContactSelect<false> | ContactSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
+    legal: LegalSelect<false> | LegalSelect<true>;
   };
   locale: null;
   widgets: {
@@ -1906,6 +1908,65 @@ export interface Navigation {
   createdAt?: string | null;
 }
 /**
+ * Έτοιμο πρότυπο κείμενο για το site. Πριν από το ανέβασμα online, ελέγξτε το με τον νομικό ή τον λογιστή σας.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "legal".
+ */
+export interface Legal {
+  id: number;
+  privacy?: {
+    /**
+     * Συμπληρώνονται αυτόματα: {επωνυμία}: η επωνυμία της εταιρείας, {διεύθυνση}: η διεύθυνση της εταιρείας, {email}: το email επικοινωνίας, {τηλέφωνο}: το τηλέφωνο επικοινωνίας, {διατήρηση}: πόσο κρατιούνται τα αιτήματα (π.χ. "24 μήνες"), {διατήρηση-spam}: πόσο κρατιούνται τα spam (π.χ. "30 ημέρες"), {διατήρηση-μετρήσεων}: πόσο κρατιούνται οι μετρήσεις επισκεψιμότητας.
+     */
+    content?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Αλλάξτε την όταν αλλάζει ουσιαστικά το κείμενο. Φαίνεται στη σελίδα.
+     */
+    updatedOn?: string | null;
+  };
+  terms?: {
+    /**
+     * Συμπληρώνονται αυτόματα: {επωνυμία}: η επωνυμία της εταιρείας, {διεύθυνση}: η διεύθυνση της εταιρείας, {email}: το email επικοινωνίας, {τηλέφωνο}: το τηλέφωνο επικοινωνίας, {διατήρηση}: πόσο κρατιούνται τα αιτήματα (π.χ. "24 μήνες"), {διατήρηση-spam}: πόσο κρατιούνται τα spam (π.χ. "30 ημέρες"), {διατήρηση-μετρήσεων}: πόσο κρατιούνται οι μετρήσεις επισκεψιμότητας.
+     */
+    content?: {
+      root: {
+        type: string;
+        children: {
+          type: any;
+          version: number;
+          [k: string]: unknown;
+        }[];
+        direction: ('ltr' | 'rtl') | null;
+        format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+        indent: number;
+        version: number;
+      };
+      [k: string]: unknown;
+    } | null;
+    /**
+     * Αλλάξτε την όταν αλλάζει ουσιαστικά το κείμενο. Φαίνεται στη σελίδα.
+     */
+    updatedOn?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -2043,6 +2104,27 @@ export interface NavigationSelect<T extends boolean = true> {
               id?: T;
             };
         id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "legal_select".
+ */
+export interface LegalSelect<T extends boolean = true> {
+  privacy?:
+    | T
+    | {
+        content?: T;
+        updatedOn?: T;
+      };
+  terms?:
+    | T
+    | {
+        content?: T;
+        updatedOn?: T;
       };
   updatedAt?: T;
   createdAt?: T;

@@ -263,6 +263,77 @@ export const listSuppliers = cache(async (): Promise<SupplierItem[]> => {
   }))
 })
 
+/** Μια μαρτυρία πελάτη για το block "Μαρτυρίες". */
+export interface TestimonialItem {
+  id: number
+  name: string
+  area: string | null
+  quote: string
+  /** Η υπηρεσία που έγινε, αν είναι δημοσιευμένη (σύνδεσμος). */
+  service: { title: string; slug: string } | null
+}
+
+/**
+ * Οι μαρτυρίες που εμφανίζονται στο site, με τη σειρά του CMS. Με ids: μόνο
+ * αυτές (η σειρά του συντάκτη εφαρμόζεται μετά, με το orderByIds).
+ */
+export async function listTestimonials({
+  ids,
+  limit = MAX_ITEMS,
+}: { ids?: number[]; limit?: number } = {}): Promise<TestimonialItem[]> {
+  const payload = await payloadInstance()
+  const { docs } = await payload.find({
+    collection: 'testimonials',
+    where: ids ? { id: { in: ids } } : undefined,
+    depth: 1,
+    limit,
+    sort: '_order',
+    select: { name: true, area: true, quote: true, service: true },
+    ...PUBLIC,
+  })
+  return docs.map((doc) => {
+    // Μόνο δημοσιευμένη υπηρεσία: μια πρόχειρη έρχεται ως σκέτο id.
+    const service = typeof doc.service === 'object' && doc.service?.slug ? doc.service : null
+    return {
+      id: doc.id,
+      name: doc.name,
+      area: doc.area?.trim() || null,
+      quote: doc.quote,
+      service: service ? { title: service.title, slug: service.slug ?? '' } : null,
+    }
+  })
+}
+
+/** Ένα μέλος της ομάδας για το block "Ομάδα". */
+export interface TeamMemberItem {
+  id: number
+  name: string
+  role: string
+  bio: string | null
+  photo: ImageData | null
+}
+
+/** Τα μέλη της ομάδας που εμφανίζονται στο site, με τη σειρά του CMS. */
+export const listTeam = cache(async (): Promise<TeamMemberItem[]> => {
+  const payload = await payloadInstance()
+  const { docs } = await payload.find({
+    collection: 'team-members',
+    depth: 1,
+    limit: MAX_ITEMS,
+    pagination: false,
+    sort: '_order',
+    select: { name: true, role: true, bio: true, photo: true },
+    ...PUBLIC,
+  })
+  return docs.map((doc) => ({
+    id: doc.id,
+    name: doc.name,
+    role: doc.role,
+    bio: doc.bio?.trim() || null,
+    photo: toImage(doc.photo),
+  }))
+})
+
 /**
  * Όλες οι δημόσιες σελίδες του CMS, για το sitemap.xml. Η αρχική σελίδα του
  * Page Builder (homePageId) παραλείπεται: είναι ήδη το "/".

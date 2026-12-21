@@ -18,6 +18,8 @@ import { Redirects } from './collections/Redirects'
 import { ServiceCategories } from './collections/ServiceCategories'
 import { Services } from './collections/Services'
 import { Suppliers } from './collections/Suppliers'
+import { TeamMembers } from './collections/TeamMembers'
+import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
 import { Contact } from './globals/Contact'
 import { Navigation } from './globals/Navigation'
@@ -46,7 +48,18 @@ export default buildConfig({
 
   // Οι συλλογές (πίνακες) του CMS, με τη σειρά που εμφανίζονται στο μενού
   // του admin. Οι ομάδες ("Περιεχόμενο", "Διαχείριση") ορίζονται σε κάθε συλλογή.
-  collections: [Pages, Services, ServiceCategories, Projects, Suppliers, Media, Redirects, Users],
+  collections: [
+    Pages,
+    Services,
+    ServiceCategories,
+    Projects,
+    Suppliers,
+    Testimonials,
+    TeamMembers,
+    Media,
+    Redirects,
+    Users,
+  ],
 
   // Globals: ρυθμίσεις που υπάρχουν μία φορά για όλο το site (ομάδα "Ρυθμίσεις").
   globals: [SiteSettings, Contact, Navigation],

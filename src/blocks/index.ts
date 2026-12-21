@@ -9,10 +9,14 @@ import { ContentBlock } from './content'
 import { FaqBlock } from './faq'
 import { HeroBlock } from './hero'
 import { ProjectGridBlock } from './project-grid'
+import { ServiceAreaBlock } from './service-area'
 import { ServiceGridBlock } from './service-grid'
 import { StatsBlock } from './stats'
 import { SuppliersBlock } from './suppliers'
+import { TeamBlock } from './team'
+import { TestimonialsBlock } from './testimonials'
 import { TimelineBlock } from './timeline'
+import { VideoBlock } from './video'
 
 export const PAGE_BLOCKS = [
   HeroBlock,
@@ -21,7 +25,11 @@ export const PAGE_BLOCKS = [
   ProjectGridBlock,
   BeforeAfterBlock,
   StatsBlock,
+  TestimonialsBlock,
+  TeamBlock,
   TimelineBlock,
+  VideoBlock,
+  ServiceAreaBlock,
   SuppliersBlock,
   FaqBlock,
   CallToActionBlock,

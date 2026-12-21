@@ -228,3 +228,87 @@ export async function seedBlocks(): Promise<void> {
     },
   })
 }
+
+/**
+ * Σελίδα δοκιμής με τα blocks του κύματος 4.3: Μαρτυρίες, Ομάδα, Video και
+ * Περιοχές εξυπηρέτησης (ο χάρτης παίρνει τις συντεταγμένες από τα
+ * δεδομένα δοκιμής της Επικοινωνίας, helpers/siteChrome.ts).
+ */
+export const testPeople = {
+  page: { title: 'Η ομάδα E2E', slug: 'omada-e2e' },
+  testimonials: [
+    {
+      name: 'Μαρία Κ. E2E',
+      area: 'Νίκαια',
+      quote: 'Ήρθαν στην ώρα τους και άφησαν το λεβητοστάσιο πεντακάθαρο.',
+    },
+    { name: 'Γιώργος Π. E2E', area: 'Κορυδαλλός', quote: 'Μας εξήγησαν τα πάντα πριν ξεκινήσουν.' },
+  ],
+  /** Χωρίς συγκατάθεση: δεν πρέπει να φαίνεται ποτέ. */
+  noConsent: { name: 'Χωρίς συγκατάθεση E2E', quote: 'Δεν πρέπει να φαίνεται.' },
+  team: [
+    {
+      name: 'Νίκος Βαρδαλής E2E',
+      role: 'Αδειούχος εγκαταστάτης αερίου',
+      bio: 'Τριάντα χρόνια στη δουλειά.',
+    },
+    { name: 'Ελένη Βαρδαλή E2E', role: 'Μελέτες και αδειοδοτήσεις', bio: null },
+  ],
+  video: { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', title: 'Μια μέρα στο εργοτάξιο' },
+  areas: ['Νίκαια', 'Κορυδαλλός', 'Πειραιάς'],
+}
+
+export async function resetPeople(): Promise<void> {
+  const payload = await getPayload({ config })
+  await payload.delete({ collection: 'pages', where: { slug: { like: '-e2e' } } })
+  await payload.delete({ collection: 'testimonials', where: { name: { like: 'E2E' } } })
+  await payload.delete({ collection: 'team-members', where: { name: { like: 'E2E' } } })
+  await payload.delete({ collection: 'media', where: { filename: { like: 'people-e2e' } } })
+}
+
+export async function seedPeople(): Promise<void> {
+  await resetPeople()
+  const payload = await getPayload({ config })
+  const { page, testimonials, noConsent, team, video, areas } = testPeople
+
+  for (const item of testimonials) {
+    await payload.create({ collection: 'testimonials', data: { ...item, consent: true } })
+  }
+  await payload.create({
+    collection: 'testimonials',
+    data: { ...noConsent, consent: false, visible: false },
+  })
+
+  // Ο πρώτος με φωτογραφία, ο δεύτερος χωρίς (δείχνει τα αρχικά του).
+  const photo = await createImage(payload, 'people-e2e-photo.jpg', '#56677d', team[0]!.name)
+  await payload.create({ collection: 'team-members', data: { ...team[0]!, photo: photo.id } })
+  await payload.create({ collection: 'team-members', data: team[1]! })
+
+  await payload.create({
+    collection: 'pages',
+    data: {
+      title: page.title,
+      slug: page.slug,
+      _status: 'published',
+      layout: [
+        {
+          blockType: 'testimonials',
+          title: 'Τι λένε οι πελάτες',
+          source: 'all',
+          limit: 3,
+          tone: 'paper',
+        },
+        { blockType: 'team', title: 'Οι άνθρωποί μας', tone: 'white' },
+        { blockType: 'video', url: video.url, videoTitle: video.title, tone: 'night' },
+        {
+          blockType: 'serviceArea',
+          title: 'Πού εξυπηρετούμε',
+          areas: areas.map((name) => ({ name })),
+          showMap: true,
+          mapZoom: 'city',
+          tone: 'paper',
+        },
+      ],
+    },
+  })
+}

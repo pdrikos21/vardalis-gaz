@@ -59,3 +59,17 @@ export function orderByIds<T extends { id: number }>(docs: T[], ids: number[]): 
   const byId = new Map(docs.map((doc) => [doc.id, doc]))
   return ids.flatMap((id) => byId.get(id) ?? [])
 }
+
+/**
+ * Τα αρχικά ενός ονόματος (για μέλος ομάδας χωρίς φωτογραφία): "Γιώργος Β."
+ * -> "ΓΒ". Τα ελληνικά κεφαλαία γράφονται χωρίς τόνο ("Άννα" -> "Α"): το
+ * κάνει σωστά το toLocaleUpperCase('el').
+ */
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toLocaleUpperCase('el'))
+    .join('')
+}

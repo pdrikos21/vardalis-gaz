@@ -24,10 +24,14 @@ import { ContentSection } from './ContentSection'
 import { FaqSection } from './FaqSection'
 import { HeroSection } from './HeroSection'
 import { ProjectGridSection } from './ProjectGridSection'
+import { ServiceAreaSection } from './ServiceAreaSection'
 import { ServiceGridSection } from './ServiceGridSection'
 import { StatsSection } from './StatsSection'
 import { SuppliersSection } from './SuppliersSection'
+import { TeamSection } from './TeamSection'
+import { TestimonialsSection } from './TestimonialsSection'
 import { TimelineSection } from './TimelineSection'
+import { VideoSection } from './VideoSection'
 
 export function RenderBlocks({
   blocks,
@@ -75,8 +79,16 @@ export function RenderBlocks({
             return <BeforeAfterSection key={key} block={block} ruled={ruled} />
           case 'stats':
             return <StatsSection key={key} block={block} ruled={ruled} />
+          case 'testimonials':
+            return <TestimonialsSection key={key} block={block} ruled={ruled} />
+          case 'team':
+            return <TeamSection key={key} block={block} ruled={ruled} />
           case 'timeline':
             return <TimelineSection key={key} block={block} ruled={ruled} />
+          case 'video':
+            return <VideoSection key={key} block={block} ruled={ruled} />
+          case 'serviceArea':
+            return <ServiceAreaSection key={key} block={block} chrome={chrome} ruled={ruled} />
           case 'suppliers':
             return <SuppliersSection key={key} block={block} ruled={ruled} />
           case 'faq':

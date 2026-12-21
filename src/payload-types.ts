@@ -72,6 +72,8 @@ export interface Config {
     'service-categories': ServiceCategory;
     projects: Project;
     suppliers: Supplier;
+    testimonials: Testimonial;
+    'team-members': TeamMember;
     media: Media;
     redirects: Redirect;
     users: User;
@@ -87,6 +89,8 @@ export interface Config {
     'service-categories': ServiceCategoriesSelect<false> | ServiceCategoriesSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     suppliers: SuppliersSelect<false> | SuppliersSelect<true>;
+    testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
+    'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -161,7 +165,11 @@ export interface Page {
     | ProjectGridBlock
     | BeforeAfterBlock
     | StatsBlock
+    | TestimonialsBlock
+    | TeamBlock
     | TimelineBlock
+    | VideoBlock
+    | ServiceAreaBlock
     | SuppliersBlock
     | FaqBlock
     | CallToActionBlock
@@ -539,6 +547,70 @@ export interface StatsBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonialsBlock".
+ */
+export interface TestimonialsBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  source?: ('all' | 'manual') | null;
+  /**
+   * Με τη σειρά που θα εμφανιστούν. Έως 9.
+   */
+  testimonials?: (number | Testimonial)[] | null;
+  limit?: number | null;
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'testimonials';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials".
+ */
+export interface Testimonial {
+  id: number;
+  _order?: string | null;
+  /**
+   * Μόνο όνομα και αρχικό επωνύμου, π.χ. "Μαρία Κ.".
+   */
+  name: string;
+  /**
+   * Μόνο η περιοχή, π.χ. "Νίκαια".
+   */
+  area?: string | null;
+  /**
+   * Με τα λόγια του πελάτη. Έως 500 χαρακτήρες.
+   */
+  quote: string;
+  /**
+   * Προαιρετικό: η υπηρεσία που έγινε (σύνδεσμος κάτω από τη μαρτυρία).
+   */
+  service?: (number | null) | Service;
+  consent?: boolean | null;
+  visible?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TeamBlock".
+ */
+export interface TeamBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'team';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TimelineBlock".
  */
 export interface TimelineBlock {
@@ -560,6 +632,57 @@ export interface TimelineBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'timeline';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VideoBlock".
+ */
+export interface VideoBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  /**
+   * Από τη γραμμή διευθύνσεων του browser, π.χ. https://www.youtube.com/watch?v=... ή https://vimeo.com/...
+   */
+  url: string;
+  /**
+   * Για το κουμπί "Αναπαραγωγή" και τους αναγνώστες οθόνης.
+   */
+  videoTitle: string;
+  /**
+   * Προαιρετικό: φαίνεται πριν την αναπαραγωγή. Χωρίς εικόνα: σκούρο φόντο με τον τίτλο.
+   */
+  poster?: (number | null) | Media;
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'video';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ServiceAreaBlock".
+ */
+export interface ServiceAreaBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  areas: {
+    name: string;
+    id?: string | null;
+  }[];
+  /**
+   * Χρειάζεται γεωγρ. πλάτος και μήκος στο "Επικοινωνία & ωράριο". Αλλιώς δεν εμφανίζεται.
+   */
+  showMap?: boolean | null;
+  mapZoom?: ('neighborhood' | 'city' | 'region') | null;
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'serviceArea';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -658,6 +781,27 @@ export interface Supplier {
   website?: string | null;
   categories?: (number | ServiceCategory)[] | null;
   services?: (number | Service)[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members".
+ */
+export interface TeamMember {
+  id: number;
+  _order?: string | null;
+  name: string;
+  /**
+   * π.χ. "Αδειούχος εγκαταστάτης αερίου"
+   */
+  role: string;
+  /**
+   * Πορτρέτο, κάθετο (π.χ. 800x1000). Χωρίς φωτογραφία: τα αρχικά.
+   */
+  photo?: (number | null) | Media;
+  bio?: string | null;
+  visible?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -778,6 +922,14 @@ export interface PayloadLockedDocument {
         value: number | Supplier;
       } | null)
     | ({
+        relationTo: 'testimonials';
+        value: number | Testimonial;
+      } | null)
+    | ({
+        relationTo: 'team-members';
+        value: number | TeamMember;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
@@ -847,7 +999,11 @@ export interface PagesSelect<T extends boolean = true> {
         projectGrid?: T | ProjectGridBlockSelect<T>;
         beforeAfter?: T | BeforeAfterBlockSelect<T>;
         stats?: T | StatsBlockSelect<T>;
+        testimonials?: T | TestimonialsBlockSelect<T>;
+        team?: T | TeamBlockSelect<T>;
         timeline?: T | TimelineBlockSelect<T>;
+        video?: T | VideoBlockSelect<T>;
+        serviceArea?: T | ServiceAreaBlockSelect<T>;
         suppliers?: T | SuppliersBlockSelect<T>;
         faq?: T | FaqBlockSelect<T>;
         cta?: T | CallToActionBlockSelect<T>;
@@ -963,6 +1119,31 @@ export interface StatsBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonialsBlock_select".
+ */
+export interface TestimonialsBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  source?: T;
+  testimonials?: T;
+  limit?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TeamBlock_select".
+ */
+export interface TeamBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TimelineBlock_select".
  */
 export interface TimelineBlockSelect<T extends boolean = true> {
@@ -976,6 +1157,39 @@ export interface TimelineBlockSelect<T extends boolean = true> {
         text?: T;
         id?: T;
       };
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VideoBlock_select".
+ */
+export interface VideoBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  url?: T;
+  videoTitle?: T;
+  poster?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ServiceAreaBlock_select".
+ */
+export interface ServiceAreaBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  areas?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
+  showMap?: T;
+  mapZoom?: T;
   tone?: T;
   id?: T;
   blockName?: T;
@@ -1125,6 +1339,35 @@ export interface SuppliersSelect<T extends boolean = true> {
   website?: T;
   categories?: T;
   services?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials_select".
+ */
+export interface TestimonialsSelect<T extends boolean = true> {
+  _order?: T;
+  name?: T;
+  area?: T;
+  quote?: T;
+  service?: T;
+  consent?: T;
+  visible?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members_select".
+ */
+export interface TeamMembersSelect<T extends boolean = true> {
+  _order?: T;
+  name?: T;
+  role?: T;
+  photo?: T;
+  bio?: T;
+  visible?: T;
   updatedAt?: T;
   createdAt?: T;
 }

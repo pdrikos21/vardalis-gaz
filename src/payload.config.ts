@@ -44,6 +44,10 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    components: {
+      // Στην αρχική του admin, πρώτο απ' όλα: τα νέα αιτήματα πελατών.
+      beforeDashboard: ['/components/admin/InquiriesDashboard#InquiriesDashboard'],
+    },
     meta: {
       // Κείμενο στον τίτλο της καρτέλας του browser, π.χ. "Dashboard | Vardalis Gaz CMS".
       titleSuffix: ' | Vardalis Gaz CMS',

@@ -14,6 +14,7 @@ import { getPayload } from 'payload'
 
 import { env } from '@/lib/env'
 import type { InquiryState } from '@/lib/inquiry'
+import { purgeOldInquiries } from '@/lib/inquiry-admin'
 import { clientIp, createFormToken, MIN_FILL_MS } from '@/lib/spam'
 import { deliverInquiryEmails, submitInquiry } from '@/lib/submit-inquiry'
 
@@ -39,7 +40,12 @@ export async function sendInquiry(
 
   switch (result.status) {
     case 'ok':
-      after(() => deliverInquiryEmails(payload, result.id, { siteUrl: env.SITE_URL }))
+      // Μετά την απάντηση: τα email, και η διαγραφή αιτημάτων που πέρασαν το
+      // όριο διατήρησης (GDPR). Έτσι δεν χρειάζεται χρονοπρογραμματιστής.
+      after(async () => {
+        await deliverInquiryEmails(payload, result.id, { siteUrl: env.SITE_URL })
+        await purgeOldInquiries(payload)
+      })
       return {
         status: 'success',
         token,

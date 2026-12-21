@@ -2,30 +2,16 @@ import type { CollectionConfig } from 'payload'
 
 import { authenticated } from '../access/authenticated'
 import { isAdmin } from '../access/isAdmin'
-import { INQUIRY_KIND_LABELS, INQUIRY_KINDS, INQUIRY_LIMITS } from '../lib/inquiry'
-
-/** Η πορεία ενός αιτήματος μέσα στην εταιρεία. */
-export const INQUIRY_STATUSES = ['new', 'in-progress', 'done', 'spam'] as const
-export type InquiryStatus = (typeof INQUIRY_STATUSES)[number]
-
-const STATUS_LABELS: Record<InquiryStatus, string> = {
-  new: 'Νέο',
-  'in-progress': 'Σε εξέλιξη',
-  done: 'Ολοκληρώθηκε',
-  spam: 'Spam',
-}
-
-/** Τι έγινε με τα email του αιτήματος (το γράφει ο server, όχι ο χρήστης). */
-export const EMAIL_STATUSES = ['pending', 'sent', 'partial', 'failed', 'skipped'] as const
-export type EmailStatus = (typeof EMAIL_STATUSES)[number]
-
-const EMAIL_STATUS_LABELS: Record<EmailStatus, string> = {
-  pending: 'Σε αναμονή',
-  sent: 'Στάλθηκαν',
-  partial: 'Στάλθηκε μόνο ένα από τα δύο',
-  failed: 'Απέτυχαν',
-  skipped: 'Δεν στάλθηκαν (spam ή χωρίς email στο CMS)',
-}
+import { exportInquiries } from '../endpoints/export-inquiries'
+import {
+  EMAIL_STATUS_LABELS,
+  EMAIL_STATUSES,
+  INQUIRY_KIND_LABELS,
+  INQUIRY_KINDS,
+  INQUIRY_LIMITS,
+  INQUIRY_STATUS_LABELS,
+  INQUIRY_STATUSES,
+} from '../lib/inquiry'
 
 /**
  * Αιτήματα πελατών από τη φόρμα του site (προσφορά, ερώτηση, βλάβη).
@@ -51,11 +37,14 @@ export const Inquiries: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'kind', 'phone', 'status', 'createdAt'],
     description:
-      'Ό,τι στέλνουν οι επισκέπτες από τη φόρμα επικοινωνίας. Αλλάξτε την "Κατάσταση" όσο προχωρά το αίτημα.',
+      'Ό,τι στέλνουν οι επισκέπτες από τη φόρμα επικοινωνίας. Αλλάξτε την "Κατάσταση" όσο προχωρά το αίτημα. Τα αιτήματα σβήνονται αυτόματα μετά από 24 μήνες (τα spam μετά από 30 ημέρες).',
     listSearchableFields: ['name', 'phone', 'email', 'area', 'message'],
   },
   // Τα νεότερα πρώτα.
   defaultSort: '-createdAt',
+  // GET /api/inquiries/export: τα αιτήματα σε αρχείο CSV (ανοίγει στο Excel),
+  // μόνο για συνδεδεμένους. Με ?status=new μόνο τα νέα.
+  endpoints: [{ path: '/export', method: 'get', handler: exportInquiries }],
   access: {
     read: authenticated,
     // Ένα τηλεφωνικό αίτημα μπορεί να το καταχωρίσει και ο συντάκτης.
@@ -149,7 +138,7 @@ export const Inquiries: CollectionConfig = {
       required: true,
       defaultValue: 'new',
       index: true,
-      options: INQUIRY_STATUSES.map((value) => ({ label: STATUS_LABELS[value], value })),
+      options: INQUIRY_STATUSES.map((value) => ({ label: INQUIRY_STATUS_LABELS[value], value })),
       admin: { position: 'sidebar' },
     },
     {

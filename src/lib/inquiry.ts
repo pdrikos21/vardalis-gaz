@@ -18,6 +18,29 @@ export const INQUIRY_KIND_LABELS: Record<InquiryKind, string> = {
   repair: 'Βλάβη ή επισκευή',
 }
 
+/** Η πορεία ενός αιτήματος μέσα στην εταιρεία. */
+export const INQUIRY_STATUSES = ['new', 'in-progress', 'done', 'spam'] as const
+export type InquiryStatus = (typeof INQUIRY_STATUSES)[number]
+
+export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
+  new: 'Νέο',
+  'in-progress': 'Σε εξέλιξη',
+  done: 'Ολοκληρώθηκε',
+  spam: 'Spam',
+}
+
+/** Τι έγινε με τα email του αιτήματος (το γράφει ο server, όχι ο χρήστης). */
+export const EMAIL_STATUSES = ['pending', 'sent', 'partial', 'failed', 'skipped'] as const
+export type EmailStatus = (typeof EMAIL_STATUSES)[number]
+
+export const EMAIL_STATUS_LABELS: Record<EmailStatus, string> = {
+  pending: 'Σε αναμονή',
+  sent: 'Στάλθηκαν',
+  partial: 'Στάλθηκε μόνο ένα από τα δύο',
+  failed: 'Απέτυχαν',
+  skipped: 'Δεν στάλθηκαν (spam ή χωρίς email στο CMS)',
+}
+
 /** Μικρή εξήγηση κάτω από κάθε επιλογή της φόρμας. */
 export const INQUIRY_KIND_HINTS: Record<InquiryKind, string> = {
   quote: 'Νέα εγκατάσταση, αντικατάσταση ή έργο',

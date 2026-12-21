@@ -18,6 +18,7 @@ import { cache } from 'react'
 import type { Page, Project, Service, ServiceCategory } from '@/payload-types'
 
 import { relationId, type CategoryItem, type ServiceItem } from './catalog'
+import { toImage, type ImageData } from './media'
 import { redirectCandidates, redirectTarget, type RedirectDoc } from './redirects'
 import type { SitemapDoc } from './sitemap'
 
@@ -146,6 +147,19 @@ export const getProject = cache(async (slug: string): Promise<Project | null> =>
   return docs[0] ?? null
 })
 
+/** Ένα έργο από το id του (block "Πριν και μετά"), αν είναι δημοσιευμένο. */
+export const getProjectById = cache(async (id: number): Promise<Project | null> => {
+  const payload = await payloadInstance()
+  const { docs } = await payload.find({
+    collection: 'projects',
+    where: { id: { equals: id } },
+    depth: 1,
+    limit: 1,
+    ...PUBLIC,
+  })
+  return docs[0] ?? null
+})
+
 /** Τα στοιχεία ενός έργου για τις κάρτες. */
 export type ProjectCardData = Pick<
   Project,
@@ -165,15 +179,21 @@ const PROJECT_CARD_SELECT = {
 /**
  * Έργα για τις λίστες, νεότερα πρώτα. Με serviceId: μόνο όσα έγιναν με αυτή
  * την υπηρεσία. Με exclude: χωρίς ένα έργο (το τρέχον, στα "σχετικά").
+ * Με featured: μόνο όσα έχουν "Προβολή στην αρχική". Με ids: μόνο αυτά
+ * (η σειρά του συντάκτη εφαρμόζεται μετά, με το orderByIds).
  */
 export async function listProjects({
   serviceId,
   exclude,
+  featured,
+  ids,
   page = 1,
   limit = 12,
 }: {
   serviceId?: number
   exclude?: number
+  featured?: boolean
+  ids?: number[]
   page?: number
   limit?: number
 } = {}) {
@@ -181,6 +201,8 @@ export async function listProjects({
   const conditions: Where[] = [
     ...(serviceId ? [{ services: { contains: serviceId } }] : []),
     ...(exclude ? [{ id: { not_equals: exclude } }] : []),
+    ...(featured ? [{ featured: { equals: true } }] : []),
+    ...(ids ? [{ id: { in: ids } }] : []),
   ]
   return payload.find({
     collection: 'projects',
@@ -210,6 +232,35 @@ export const listServicesWithProjects = cache(async (): Promise<ServiceItem[]> =
   ])
   const used = new Set(projects.docs.flatMap((doc) => (doc.services ?? []).map(relationId)))
   return services.filter((service) => used.has(service.id))
+})
+
+/** Ένας προμηθευτής για το block "Προμηθευτές". */
+export interface SupplierItem {
+  id: number
+  name: string
+  website: string | null
+  logo: ImageData | null
+}
+
+/** Οι ορατοί προμηθευτές ("Εμφανίζεται στο site"), με τη σειρά του CMS. */
+export const listSuppliers = cache(async (): Promise<SupplierItem[]> => {
+  const payload = await payloadInstance()
+  const { docs } = await payload.find({
+    collection: 'suppliers',
+    depth: 1,
+    limit: MAX_ITEMS,
+    pagination: false,
+    sort: '_order',
+    select: { name: true, website: true, logo: true },
+    ...PUBLIC,
+  })
+  return docs.map((doc) => ({
+    id: doc.id,
+    name: doc.name,
+    website: doc.website?.trim() || null,
+    // Το αρχικό αρχείο: τα κομμένα μεγέθη (4:3) θα έκοβαν το λογότυπο.
+    logo: toImage(doc.logo),
+  }))
 })
 
 /**

@@ -16,3 +16,46 @@ export function blockTone(block: PageBlock): 'paper' | 'white' | 'night' {
   if (block.blockType === 'hero') return block.variant === 'night' ? 'night' : 'white'
   return block.tone ?? 'paper'
 }
+
+/**
+ * Η απάντηση μιας συχνής ερώτησης σε παραγράφους: κενή γραμμή ανάμεσα =
+ * νέα παράγραφος (όπως λέει και η οδηγία στο CMS).
+ */
+export function faqParagraphs(answer: string): string[] {
+  return answer
+    .replace(/\r\n/g, '\n')
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+}
+
+/** Μια συχνή ερώτηση, έτοιμη για εμφάνιση και για τη Google. */
+export interface FaqItem {
+  question: string
+  answer: string
+}
+
+/**
+ * Όλες οι συχνές ερωτήσεις μιας σελίδας, από όλα τα blocks "Συχνές
+ * ερωτήσεις": η Google θέλει ΕΝΑ FAQPage ανά σελίδα.
+ */
+export function collectFaq(blocks: PageBlock[]): FaqItem[] {
+  return blocks.flatMap((block) =>
+    block.blockType === 'faq'
+      ? (block.items ?? []).flatMap((item) => {
+          const question = item.question?.trim()
+          const answer = item.answer?.trim()
+          return question && answer ? [{ question, answer }] : []
+        })
+      : [],
+  )
+}
+
+/**
+ * Έγγραφα με τη σειρά των ids που διάλεξε ο συντάκτης. Όσα ids δεν
+ * βρέθηκαν (π.χ. έργο που έγινε πρόχειρο) απλώς λείπουν.
+ */
+export function orderByIds<T extends { id: number }>(docs: T[], ids: number[]): T[] {
+  const byId = new Map(docs.map((doc) => [doc.id, doc]))
+  return ids.flatMap((id) => byId.get(id) ?? [])
+}

@@ -60,7 +60,7 @@ function richText(heading: string, paragraph: string) {
 }
 
 /** Μια εικόνα δοκιμής (μονόχρωμη), ανεβασμένη στη βιβλιοθήκη πολυμέσων. */
-async function createImage(payload: Payload, name: string, color: string, alt: string) {
+export async function createImage(payload: Payload, name: string, color: string, alt: string) {
   const data = await sharp({ create: { width: 1200, height: 900, channels: 3, background: color } })
     .jpeg()
     .toBuffer()

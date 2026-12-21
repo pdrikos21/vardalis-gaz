@@ -11,7 +11,7 @@ import { getPayload } from 'payload'
 
 import config from '../../src/payload.config.js'
 
-import { resetContent, seedContent } from './content'
+import { createImage, resetContent, seedContent, testContent } from './content'
 
 export const testBuilder = {
   home: {
@@ -127,6 +127,104 @@ export async function seedBuilder(): Promise<void> {
       slug: about.slug,
       _status: 'published',
       layout: [{ blockType: 'content', tone: 'paper', content: paragraph(about.text) }],
+    },
+  })
+}
+
+/**
+ * Σελίδα δοκιμής με τα blocks του κύματος 4.2: Πριν και μετά (από το έργο
+ * δοκιμής), Έργα, Προμηθευτές, Συχνές ερωτήσεις και Χρονολόγιο.
+ */
+export const testBlocks = {
+  page: { title: 'Δοκιμή blocks E2E', slug: 'blocks-e2e' },
+  suppliers: [
+    { name: 'Λεβητοποιία E2E', website: 'https://www.example.com/' },
+    { name: 'Σωληνώσεις E2E', website: null },
+  ],
+  hidden: 'Κρυφός προμηθευτής E2E',
+  faq: [
+    {
+      question: 'Κάθε πότε χρειάζεται συντήρηση ο λέβητας;',
+      answer:
+        'Μία φορά τον χρόνο, πριν τον χειμώνα.\n\nΗ συντήρηση περιλαμβάνει και μέτρηση καυσαερίων.',
+    },
+    { question: 'Αναλαμβάνετε και την αδειοδότηση;', answer: 'Ναι, από τη μελέτη ως τη σύνδεση.' },
+  ],
+  timeline: [
+    { year: '1998', title: 'Η αρχή', text: 'Το πρώτο συνεργείο στη Νίκαια.' },
+    { year: '2010', title: 'Φυσικό αέριο', text: null },
+    { year: '2026', title: 'Νέες εγκαταστάσεις', text: 'Ψηφιακά εργαλεία μελέτης.' },
+  ],
+}
+
+export async function resetBlocks(): Promise<void> {
+  const payload = await getPayload({ config })
+  await payload.delete({ collection: 'pages', where: { slug: { like: '-e2e' } } })
+  await payload.delete({ collection: 'suppliers', where: { name: { like: 'E2E' } } })
+  await resetContent()
+}
+
+export async function seedBlocks(): Promise<void> {
+  await resetBlocks()
+  await seedContent()
+  const payload = await getPayload({ config })
+  const { page, suppliers, hidden, faq, timeline } = testBlocks
+
+  const project = await payload.find({
+    collection: 'projects',
+    where: { slug: { equals: testContent.project.slug } },
+    limit: 1,
+  })
+  const projectId = project.docs[0]?.id
+  if (!projectId) throw new Error('Λείπει το έργο δοκιμής (seedContent).')
+
+  // Λογότυπα: το όνομα αρχείου περιέχει "pages-e2e", άρα τα σβήνει το resetContent.
+  const logos = await Promise.all(
+    [...suppliers, { name: hidden }].map((supplier, index) =>
+      createImage(payload, `pages-e2e-logo-${index}.jpg`, '#103d77', supplier.name),
+    ),
+  )
+  for (const [index, supplier] of suppliers.entries()) {
+    await payload.create({
+      collection: 'suppliers',
+      data: {
+        name: supplier.name,
+        website: supplier.website,
+        logo: logos[index]!.id,
+        visible: true,
+      },
+    })
+  }
+  await payload.create({
+    collection: 'suppliers',
+    data: { name: hidden, logo: logos[suppliers.length]!.id, visible: false },
+  })
+
+  await payload.create({
+    collection: 'pages',
+    data: {
+      title: page.title,
+      slug: page.slug,
+      _status: 'published',
+      layout: [
+        { blockType: 'hero', variant: 'simple', heading: page.title },
+        {
+          blockType: 'beforeAfter',
+          title: 'Πριν και μετά',
+          project: projectId,
+          tone: 'white',
+        },
+        {
+          blockType: 'projectGrid',
+          title: 'Πρόσφατα έργα',
+          source: 'latest',
+          limit: 3,
+          tone: 'paper',
+        },
+        { blockType: 'timeline', title: 'Η ιστορία μας', items: timeline, tone: 'white' },
+        { blockType: 'suppliers', title: 'Συνεργάτες', tone: 'paper' },
+        { blockType: 'faq', title: 'Συχνές ερωτήσεις', items: faq, tone: 'white' },
+      ],
     },
   })
 }

@@ -153,6 +153,24 @@ export function serviceJsonLd(
 }
 
 /**
+ * Συχνές ερωτήσεις για τη Google (FAQPage): ερώτηση και απάντηση, σε απλό
+ * κείμενο. Ένα ανά σελίδα, με όλες τις ερωτήσεις της.
+ */
+export function faqJsonLd(
+  items: Array<{ question: string; answer: string }>,
+): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
+    })),
+  }
+}
+
+/**
  * Το JSON για μέσα σε <script type="application/ld+json">. Το "<" γίνεται
  * \u003c, ώστε κείμενο από το CMS να μην μπορεί ποτέ να κλείσει το script
  * (π.χ. "</script>") και να εκτελέσει κώδικα στη σελίδα.

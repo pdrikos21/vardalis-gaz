@@ -3,7 +3,7 @@
  *  - Κεφαλίδα: διαδρομή, τίτλος, σύντομη περιγραφή, περιοχή, ημερομηνία
  *    ολοκλήρωσης, υπηρεσίες (links) και η κύρια φωτογραφία.
  *  - Τεχνική περιγραφή από το CMS.
- *  - "Πριν και μετά" και gallery με λεζάντες.
+ *  - "Πριν και μετά" (slider σύγκρισης) και gallery με λεζάντες.
  *  - Περισσότερα έργα και κλείσιμο με επικοινωνία.
  *
  * Αν το slug δεν υπάρχει (ή είναι πρόχειρο): ανακατεύθυνση (αν το slug
@@ -15,6 +15,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 
+import { BeforeAfterSlider } from '@/components/site/BeforeAfterSlider'
 import { ContactCta } from '@/components/site/ContactCta'
 import { PageHeader } from '@/components/site/PageHeader'
 import { ProjectCard } from '@/components/site/ProjectCard'
@@ -44,19 +45,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   })
 }
 
-/** Φωτογραφία με λεζάντα, σε πλαίσιο 4:3 (gallery, πριν/μετά). */
-function Photo({
-  image,
-  caption,
-  label,
-}: {
-  image: ImageData
-  caption?: string | null
-  label?: string
-}) {
+/** Φωτογραφία με λεζάντα, σε πλαίσιο 4:3 (gallery). */
+function Photo({ image, caption }: { image: ImageData; caption?: string | null }) {
   return (
     <figure>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-paper">
+      <div className="aspect-[4/3] overflow-hidden rounded-card bg-paper">
         <Image
           src={image.url}
           width={image.width}
@@ -65,11 +58,6 @@ function Photo({
           sizes="(min-width: 1024px) 24rem, (min-width: 640px) 50vw, 100vw"
           className="size-full object-cover"
         />
-        {label ? (
-          <span className="absolute top-3 left-3 rounded-control bg-night px-3 py-1 text-sm font-semibold text-white">
-            {label}
-          </span>
-        ) : null}
       </div>
       {caption ? <figcaption className="mt-2 text-sm text-steel">{caption}</figcaption> : null}
     </figure>
@@ -180,9 +168,8 @@ export default async function ProjectPage({ params }: Props) {
 
       {before && after ? (
         <Section title="Πριν και μετά" ruled={hasContent}>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Photo image={before} label="Πριν" />
-            <Photo image={after} label="Μετά" />
+          <div className="max-w-4xl">
+            <BeforeAfterSlider before={before} after={after} />
           </div>
         </Section>
       ) : null}

@@ -154,7 +154,18 @@ export interface Page {
   /**
    * Πρόσθεσε ενότητες και άλλαξε τη σειρά τους με μεταφορά (drag-and-drop).
    */
-  layout: (HeroBlock | ContentBlock | ServiceGridBlock | StatsBlock | CallToActionBlock)[];
+  layout: (
+    | HeroBlock
+    | ContentBlock
+    | ServiceGridBlock
+    | ProjectGridBlock
+    | BeforeAfterBlock
+    | StatsBlock
+    | TimelineBlock
+    | SuppliersBlock
+    | FaqBlock
+    | CallToActionBlock
+  )[];
   meta?: {
     title?: string | null;
     description?: string | null;
@@ -460,6 +471,47 @@ export interface ServiceGridBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ProjectGridBlock".
+ */
+export interface ProjectGridBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  source?: ('latest' | 'featured' | 'manual') | null;
+  /**
+   * Με τη σειρά που θα εμφανιστούν. Έως 6.
+   */
+  projects?: (number | Project)[] | null;
+  limit?: number | null;
+  showAllLink?: boolean | null;
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'projectGrid';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BeforeAfterBlock".
+ */
+export interface BeforeAfterBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  /**
+   * Μόνο έργα με συμπληρωμένες φωτογραφίες "Πριν / Μετά".
+   */
+  project: number | Project;
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'beforeAfter';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "StatsBlock".
  */
 export interface StatsBlock {
@@ -484,6 +536,68 @@ export interface StatsBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'stats';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TimelineBlock".
+ */
+export interface TimelineBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  items: {
+    /**
+     * π.χ. 1998 ή 2010-2015
+     */
+    year: string;
+    title: string;
+    text?: string | null;
+    id?: string | null;
+  }[];
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'timeline';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SuppliersBlock".
+ */
+export interface SuppliersBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'suppliers';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FaqBlock".
+ */
+export interface FaqBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  items: {
+    question: string;
+    /**
+     * Κενή γραμμή ανάμεσα = νέα παράγραφος. Έως 1200 χαρακτήρες.
+     */
+    answer: string;
+    id?: string | null;
+  }[];
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'faq';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -730,7 +844,12 @@ export interface PagesSelect<T extends boolean = true> {
         hero?: T | HeroBlockSelect<T>;
         content?: T | ContentBlockSelect<T>;
         serviceGrid?: T | ServiceGridBlockSelect<T>;
+        projectGrid?: T | ProjectGridBlockSelect<T>;
+        beforeAfter?: T | BeforeAfterBlockSelect<T>;
         stats?: T | StatsBlockSelect<T>;
+        timeline?: T | TimelineBlockSelect<T>;
+        suppliers?: T | SuppliersBlockSelect<T>;
+        faq?: T | FaqBlockSelect<T>;
         cta?: T | CallToActionBlockSelect<T>;
       };
   meta?:
@@ -798,6 +917,33 @@ export interface ServiceGridBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ProjectGridBlock_select".
+ */
+export interface ProjectGridBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  source?: T;
+  projects?: T;
+  limit?: T;
+  showAllLink?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "BeforeAfterBlock_select".
+ */
+export interface BeforeAfterBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  project?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "StatsBlock_select".
  */
 export interface StatsBlockSelect<T extends boolean = true> {
@@ -809,6 +955,54 @@ export interface StatsBlockSelect<T extends boolean = true> {
         value?: T;
         suffix?: T;
         label?: T;
+        id?: T;
+      };
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TimelineBlock_select".
+ */
+export interface TimelineBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  items?:
+    | T
+    | {
+        year?: T;
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SuppliersBlock_select".
+ */
+export interface SuppliersBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FaqBlock_select".
+ */
+export interface FaqBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  items?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
         id?: T;
       };
   tone?: T;

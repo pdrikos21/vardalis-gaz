@@ -8,6 +8,7 @@ import type { MetadataRoute } from 'next'
 
 import { env } from '@/lib/env'
 import { listSitemapDocs } from '@/lib/get-content'
+import { getSiteChrome } from '@/lib/get-site-chrome'
 import { buildSitemap, type SitemapDoc } from '@/lib/sitemap'
 
 export const dynamic = 'force-dynamic'
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic'
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let docs: SitemapDoc[] = []
   try {
-    docs = await listSitemapDocs()
+    docs = await listSitemapDocs((await getSiteChrome()).homePageId)
   } catch (error) {
     console.error('[sitemap] Το CMS δεν απάντησε, μόνο οι σταθερές σελίδες.', error)
   }

@@ -67,6 +67,7 @@ export interface Config {
   };
   blocks: {};
   collections: {
+    pages: Page;
     services: Service;
     'service-categories': ServiceCategory;
     projects: Project;
@@ -81,6 +82,7 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
+    pages: PagesSelect<false> | PagesSelect<true>;
     services: ServicesSelect<false> | ServicesSelect<true>;
     'service-categories': ServiceCategoriesSelect<false> | ServiceCategoriesSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
@@ -133,6 +135,141 @@ export interface UserAuthOperations {
   unlock: {
     email: string;
     password: string;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  /**
+   * Για το μενού, τη διαδρομή πλοήγησης και τη Google. Ο μεγάλος τίτλος της σελίδας είναι στο Hero.
+   */
+  title: string;
+  /**
+   * Συμπληρώνεται αυτόματα από τον τίτλο (σε λατινικούς χαρακτήρες). Αλλαγή μόνο αν χρειάζεται.
+   */
+  slug?: string | null;
+  /**
+   * Πρόσθεσε ενότητες και άλλαξε τη σειρά τους με μεταφορά (drag-and-drop).
+   */
+  layout: (HeroBlock | ContentBlock | ServiceGridBlock | StatsBlock | CallToActionBlock)[];
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HeroBlock".
+ */
+export interface HeroBlock {
+  variant: 'split' | 'night' | 'simple';
+  /**
+   * Σύντομος και συγκεκριμένος. Έως 90 χαρακτήρες.
+   */
+  heading: string;
+  lead?: string | null;
+  /**
+   * Οριζόντια φωτογραφία, ιδανικά 1600x1200 ή μεγαλύτερη.
+   */
+  image?: (number | null) | Media;
+  actions?:
+    | {
+        label: string;
+        type?: ('custom' | 'reference') | null;
+        /**
+         * Εσωτερική (/ypiresies), εξωτερική (https://...), mailto: ή tel:
+         */
+        url?: string | null;
+        reference?:
+          | ({
+              relationTo: 'pages';
+              value: number | Page;
+            } | null)
+          | ({
+              relationTo: 'services';
+              value: number | Service;
+            } | null)
+          | ({
+              relationTo: 'service-categories';
+              value: number | ServiceCategory;
+            } | null)
+          | ({
+              relationTo: 'projects';
+              value: number | Project;
+            } | null);
+        newTab?: boolean | null;
+        appearance: 'primary' | 'secondary';
+        id?: string | null;
+      }[]
+    | null;
+  showEmergency?: boolean | null;
+  /**
+   * Μια μέτρηση με νόημα, π.χ. "Από το 1998" ή "24 ώρες, 7 ημέρες".
+   */
+  measure?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'hero';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Περιγραφή της εικόνας με λίγα λόγια, π.χ. "Εγκατάσταση λέβητα φυσικού αερίου σε διαμέρισμα".
+   */
+  alt: string;
+  caption?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    og?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
   };
 }
 /**
@@ -210,57 +347,6 @@ export interface ServiceCategory {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  /**
-   * Περιγραφή της εικόνας με λίγα λόγια, π.χ. "Εγκατάσταση λέβητα φυσικού αερίου σε διαμέρισμα".
-   */
-  alt: string;
-  caption?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    og?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "projects".
  */
 export interface Project {
@@ -325,6 +411,125 @@ export interface Project {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ContentBlock".
+ */
+export interface ContentBlock {
+  title?: string | null;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'content';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ServiceGridBlock".
+ */
+export interface ServiceGridBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  source?: ('all' | 'category' | 'manual') | null;
+  category?: (number | null) | ServiceCategory;
+  /**
+   * Με τη σειρά που θα εμφανιστούν. Έως 9.
+   */
+  services?: (number | Service)[] | null;
+  limit?: number | null;
+  showAllLink?: boolean | null;
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'serviceGrid';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatsBlock".
+ */
+export interface StatsBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  items: {
+    value: number;
+    /**
+     * π.χ. +, %
+     */
+    suffix?: string | null;
+    /**
+     * π.χ. "χρόνια εμπειρίας"
+     */
+    label: string;
+    id?: string | null;
+  }[];
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'stats';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CallToActionBlock".
+ */
+export interface CallToActionBlock {
+  heading: string;
+  text?: string | null;
+  actions?:
+    | {
+        label: string;
+        type?: ('custom' | 'reference') | null;
+        /**
+         * Εσωτερική (/ypiresies), εξωτερική (https://...), mailto: ή tel:
+         */
+        url?: string | null;
+        reference?:
+          | ({
+              relationTo: 'pages';
+              value: number | Page;
+            } | null)
+          | ({
+              relationTo: 'services';
+              value: number | Service;
+            } | null)
+          | ({
+              relationTo: 'service-categories';
+              value: number | ServiceCategory;
+            } | null)
+          | ({
+              relationTo: 'projects';
+              value: number | Project;
+            } | null);
+        newTab?: boolean | null;
+        appearance: 'primary' | 'secondary';
+        id?: string | null;
+      }[]
+    | null;
+  showPhone?: boolean | null;
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'cta';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "suppliers".
  */
 export interface Supplier {
@@ -361,6 +566,10 @@ export interface Redirect {
      */
     url?: string | null;
     reference?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
       | ({
           relationTo: 'services';
           value: number | Service;
@@ -435,6 +644,10 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
         relationTo: 'services';
         value: number | Service;
       } | null)
@@ -503,6 +716,127 @@ export interface PayloadMigration {
   batch?: number | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  layout?:
+    | T
+    | {
+        hero?: T | HeroBlockSelect<T>;
+        content?: T | ContentBlockSelect<T>;
+        serviceGrid?: T | ServiceGridBlockSelect<T>;
+        stats?: T | StatsBlockSelect<T>;
+        cta?: T | CallToActionBlockSelect<T>;
+      };
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HeroBlock_select".
+ */
+export interface HeroBlockSelect<T extends boolean = true> {
+  variant?: T;
+  heading?: T;
+  lead?: T;
+  image?: T;
+  actions?:
+    | T
+    | {
+        label?: T;
+        type?: T;
+        url?: T;
+        reference?: T;
+        newTab?: T;
+        appearance?: T;
+        id?: T;
+      };
+  showEmergency?: T;
+  measure?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ContentBlock_select".
+ */
+export interface ContentBlockSelect<T extends boolean = true> {
+  title?: T;
+  content?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ServiceGridBlock_select".
+ */
+export interface ServiceGridBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  source?: T;
+  category?: T;
+  services?: T;
+  limit?: T;
+  showAllLink?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatsBlock_select".
+ */
+export interface StatsBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  items?:
+    | T
+    | {
+        value?: T;
+        suffix?: T;
+        label?: T;
+        id?: T;
+      };
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CallToActionBlock_select".
+ */
+export interface CallToActionBlockSelect<T extends boolean = true> {
+  heading?: T;
+  text?: T;
+  actions?:
+    | T
+    | {
+        label?: T;
+        type?: T;
+        url?: T;
+        reference?: T;
+        newTab?: T;
+        appearance?: T;
+        id?: T;
+      };
+  showPhone?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -746,6 +1080,10 @@ export interface SiteSetting {
   id: number;
   siteName: string;
   tagline?: string | null;
+  /**
+   * Η σελίδα του Page Builder που εμφανίζεται στο "/". Μέχρι να οριστεί (και να δημοσιευτεί), το site δείχνει "υπό κατασκευή".
+   */
+  homePage?: (number | null) | Page;
   logo?: (number | null) | Media;
   logoOnDark?: (number | null) | Media;
   seo?: {
@@ -854,6 +1192,10 @@ export interface Navigation {
         url?: string | null;
         reference?:
           | ({
+              relationTo: 'pages';
+              value: number | Page;
+            } | null)
+          | ({
               relationTo: 'services';
               value: number | Service;
             } | null)
@@ -875,6 +1217,10 @@ export interface Navigation {
                */
               url?: string | null;
               reference?:
+                | ({
+                    relationTo: 'pages';
+                    value: number | Page;
+                  } | null)
                 | ({
                     relationTo: 'services';
                     value: number | Service;
@@ -907,6 +1253,10 @@ export interface Navigation {
     url?: string | null;
     reference?:
       | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
           relationTo: 'services';
           value: number | Service;
         } | null)
@@ -932,6 +1282,10 @@ export interface Navigation {
                */
               url?: string | null;
               reference?:
+                | ({
+                    relationTo: 'pages';
+                    value: number | Page;
+                  } | null)
                 | ({
                     relationTo: 'services';
                     value: number | Service;
@@ -961,6 +1315,7 @@ export interface Navigation {
 export interface SiteSettingsSelect<T extends boolean = true> {
   siteName?: T;
   tagline?: T;
+  homePage?: T;
   logo?: T;
   logoOnDark?: T;
   seo?:

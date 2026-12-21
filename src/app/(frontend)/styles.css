@@ -106,6 +106,24 @@
   }
 
   /*
+   * "Χαρτί μηχανολογικού σχεδίου": λεπτό πλέγμα στο σκούρο Hero, με πιο
+   * έντονη γραμμή κάθε 5 τετράγωνα. Μόνο CSS: δεν κατεβαίνει καμία εικόνα.
+   */
+  .blueprint-grid {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px),
+      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size:
+      160px 160px,
+      160px 160px,
+      32px 32px,
+      32px 32px;
+    background-position: -1px -1px;
+  }
+
+  /*
    * Κείμενο από τον editor του CMS (components/site/RichText.tsx).
    * Αποστάσεις σε em: μεγαλώνουν μαζί με το κείμενο. Το πλάτος μένει στο
    * άνετο για ανάγνωση μήκος γραμμής (68 χαρακτήρες).

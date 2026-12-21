@@ -34,6 +34,11 @@ export interface PageSeoInput {
   chrome: SiteChrome
   /** Σελίδα που δεν πρέπει να εμφανίζεται στη Google (π.χ. φιλτραρισμένη λίστα). */
   noindex?: boolean
+  /**
+   * Πλήρης τίτλος αν η καρτέλα SEO είναι κενή, αντί για "τίτλος + κατάληξη"
+   * (π.χ. η αρχική: "Vardalis Gaz | Energy solutions").
+   */
+  fullTitle?: string
 }
 
 function clean(value: string | null | undefined): string | null {
@@ -44,7 +49,8 @@ function clean(value: string | null | undefined): string | null {
 export function pageMetadata(input: PageSeoInput): Metadata {
   const { chrome } = input
   // Ο τίτλος του SEO είναι ήδη πλήρης (με την κατάληξη, από το "Auto-generate").
-  const title = clean(input.meta?.title) ?? `${input.title}${chrome.seo.titleSuffix}`
+  const title =
+    clean(input.meta?.title) ?? input.fullTitle ?? `${input.title}${chrome.seo.titleSuffix}`
   const description =
     clean(input.meta?.description) ?? clean(input.description) ?? chrome.seo.defaultDescription
   const image = toOgImage(input.meta?.image) ?? toOgImage(input.image) ?? chrome.seo.ogImage

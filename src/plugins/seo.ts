@@ -26,8 +26,18 @@ export const seo = seoPlugin({
   collections: [...ROUTED_COLLECTIONS],
   uploadsCollection: 'media',
   generateTitle: async ({ doc, req }) => `${doc?.title ?? ''}${await titleSuffix(req)}`,
-  generateDescription: ({ doc }) => doc?.excerpt ?? doc?.description ?? '',
-  generateImage: ({ doc }) => imageId(doc?.image ?? doc?.coverImage) ?? '',
+  // Σελίδες του Page Builder: το εισαγωγικό κείμενο του πρώτου Hero.
+  generateDescription: ({ doc }) =>
+    doc?.excerpt ??
+    doc?.description ??
+    doc?.layout?.find((block: { blockType?: string }) => block.blockType === 'hero')?.lead ??
+    '',
+  generateImage: ({ doc }) =>
+    imageId(
+      doc?.image ??
+        doc?.coverImage ??
+        doc?.layout?.find((block: { blockType?: string }) => block.blockType === 'hero')?.image,
+    ) ?? '',
   generateURL: ({ doc, collectionSlug }) =>
     collectionSlug && isRoutedCollection(collectionSlug) && doc?.slug
       ? absoluteUrl(env.SITE_URL, pathFor(collectionSlug, doc.slug))

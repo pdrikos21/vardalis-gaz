@@ -1,16 +1,49 @@
 /**
- * Προσωρινή αρχική σελίδα ("υπό κατασκευή"), πλέον με τα design tokens.
+ * Η αρχική σελίδα (/).
  *
- * Είναι εντελώς στατική: δεν ρωτά τη βάση, οπότε το Next.js τη φτιάχνει
- * μία φορά στο build (static generation) και σερβίρεται ακαριαία.
- * Η πραγματική αρχική με το Page Builder έρχεται στα Κύματα 4 και 5.
+ * - Αν στις Ρυθμίσεις site έχει οριστεί (δημοσιευμένη) "Αρχική σελίδα" του
+ *   Page Builder, εμφανίζονται οι ενότητές της.
+ * - Αλλιώς, μια απλή σελίδα "υπό κατασκευή", ώστε το site να μην είναι
+ *   ποτέ άδειο.
  */
 import type { Metadata } from 'next'
+import React from 'react'
 
-/** Η επίσημη διεύθυνση της αρχικής (canonical): χωρίς παραμέτρους (?utm=...). */
-export const metadata: Metadata = { alternates: { canonical: '/' } }
+import { RenderBlocks } from '@/components/blocks/RenderBlocks'
+import { getPageById } from '@/lib/get-content'
+import { getSiteChrome } from '@/lib/get-site-chrome'
+import { pageMetadata } from '@/lib/metadata'
+import { heroOf } from '@/lib/pages'
+import type { SiteChrome } from '@/lib/site-chrome'
 
-export default function HomePage() {
+/** Ο τίτλος της αρχικής: "Vardalis Gaz | Energy solutions". */
+const homeTitle = (chrome: SiteChrome) =>
+  chrome.tagline ? `${chrome.siteName} | ${chrome.tagline}` : chrome.siteName
+
+async function homePage() {
+  const chrome = await getSiteChrome()
+  const page = chrome.homePageId ? await getPageById(chrome.homePageId) : null
+  return { chrome, page }
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { chrome, page } = await homePage()
+  // Η επίσημη διεύθυνση της αρχικής (canonical): χωρίς παραμέτρους (?utm=...).
+  if (!page) return { alternates: { canonical: '/' } }
+  const hero = heroOf(page)
+  return pageMetadata({
+    chrome,
+    title: page.title,
+    fullTitle: homeTitle(chrome),
+    path: '/',
+    meta: page.meta,
+    description: hero?.lead,
+    image: hero?.image,
+  })
+}
+
+/** Προσωρινή σελίδα, μέχρι να οριστεί αρχική στο CMS. */
+function ComingSoon() {
   return (
     <section
       aria-labelledby="placeholder-title"
@@ -25,4 +58,10 @@ export default function HomePage() {
       </p>
     </section>
   )
+}
+
+export default async function HomePage() {
+  const { chrome, page } = await homePage()
+  if (!page) return <ComingSoon />
+  return <RenderBlocks blocks={page.layout} chrome={chrome} title={page.title} />
 }

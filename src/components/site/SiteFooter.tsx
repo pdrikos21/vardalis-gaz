@@ -62,7 +62,8 @@ export function SiteFooter({ chrome }: { chrome: SiteChrome }) {
   ].filter(Boolean)
 
   return (
-    <footer className="on-night">
+    // Λεπτή γραμμή στην κορυφή: χωρίζει το footer από ένα σκούρο block ακριβώς από πάνω (π.χ. CTA).
+    <footer className="on-night border-t border-steel">
       <Container className="py-16 sm:py-20">
         <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-12">
           {/* Η εταιρεία */}

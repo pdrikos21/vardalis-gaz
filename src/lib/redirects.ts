@@ -96,3 +96,14 @@ export function redirectTarget(
   }
   return { href, permanent: doc.type !== '302' }
 }
+
+/** Οι παράμετροι μιας σελίδας του Next.js -> query string (για τις ανακατευθύνσεις). */
+export function toSearchString(params: Record<string, string | string[] | undefined>): string {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item !== undefined) query.append(key, item)
+    }
+  }
+  return query.toString()
+}

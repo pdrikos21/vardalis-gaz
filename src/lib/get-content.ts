@@ -15,7 +15,7 @@ import { connection } from 'next/server'
 import { getPayload, type Where } from 'payload'
 import { cache } from 'react'
 
-import type { Project, Service, ServiceCategory } from '@/payload-types'
+import type { Page, Project, Service, ServiceCategory } from '@/payload-types'
 
 import { relationId, type CategoryItem, type ServiceItem } from './catalog'
 import { redirectCandidates, redirectTarget, type RedirectDoc } from './redirects'
@@ -79,6 +79,32 @@ export const listServices = cache(async (): Promise<ServiceItem[]> => {
     ...PUBLIC,
   })
   return docs.filter((doc) => doc.slug).map(toServiceItem)
+})
+
+/** Μία σελίδα του Page Builder από το slug της (depth 1: εικόνες, links). */
+export const getPage = cache(async (slug: string): Promise<Page | null> => {
+  const payload = await payloadInstance()
+  const { docs } = await payload.find({
+    collection: 'pages',
+    where: { slug: { equals: slug } },
+    depth: 1,
+    limit: 1,
+    ...PUBLIC,
+  })
+  return docs[0] ?? null
+})
+
+/** Η σελίδα με αυτό το id (η αρχική, από τις Ρυθμίσεις site), αν είναι δημοσιευμένη. */
+export const getPageById = cache(async (id: number): Promise<Page | null> => {
+  const payload = await payloadInstance()
+  const { docs } = await payload.find({
+    collection: 'pages',
+    where: { id: { equals: id } },
+    depth: 1,
+    limit: 1,
+    ...PUBLIC,
+  })
+  return docs[0] ?? null
 })
 
 /** Μία υπηρεσία από το slug της (depth 2: κατηγορία και η γονική της, εικόνες). */
@@ -186,21 +212,32 @@ export const listServicesWithProjects = cache(async (): Promise<ServiceItem[]> =
   return services.filter((service) => used.has(service.id))
 })
 
-/** Όλες οι δημόσιες σελίδες του CMS, για το sitemap.xml. */
-export async function listSitemapDocs(): Promise<SitemapDoc[]> {
+/**
+ * Όλες οι δημόσιες σελίδες του CMS, για το sitemap.xml. Η αρχική σελίδα του
+ * Page Builder (homePageId) παραλείπεται: είναι ήδη το "/".
+ */
+export async function listSitemapDocs(homePageId: number | null = null): Promise<SitemapDoc[]> {
   const payload = await payloadInstance()
   const read = { depth: 0, limit: MAX_ITEMS, pagination: false, ...PUBLIC } as const
   const select = { slug: true, updatedAt: true } as const
-  const [services, categories, projects] = await Promise.all([
+  const [pages, services, categories, projects] = await Promise.all([
+    payload.find({ collection: 'pages', select, ...read }),
     payload.find({ collection: 'services', select, ...read }),
     payload.find({ collection: 'service-categories', select, ...read }),
     payload.find({ collection: 'projects', select, ...read }),
   ])
-  const docs = (collection: SitemapDoc['collection'], list: typeof services.docs) =>
+  const docs = (
+    collection: SitemapDoc['collection'],
+    list: Array<{ slug?: string | null; updatedAt: string }>,
+  ) =>
     list.flatMap((doc) =>
       doc.slug ? [{ collection, slug: doc.slug, updatedAt: doc.updatedAt }] : [],
     )
   return [
+    ...docs(
+      'pages',
+      pages.docs.filter((page) => page.id !== homePageId),
+    ),
     ...docs('service-categories', categories.docs),
     ...docs('services', services.docs),
     ...docs('projects', projects.docs),

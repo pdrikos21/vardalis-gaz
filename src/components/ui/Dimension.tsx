@@ -34,10 +34,21 @@ function End() {
   )
 }
 
-export function Dimension({ label, className }: { label?: React.ReactNode; className?: string }) {
+export function Dimension({
+  label,
+  className,
+  lineClassName,
+}: {
+  label?: React.ReactNode
+  className?: string
+  /** Κλάσεις για τις γραμμές (π.χ. κίνηση "σχεδίασης" στο block Αριθμοί). */
+  lineClassName?: string
+}) {
   // Η γραμμή διάστασης ενώνει τα δύο άκρα: πατά 7px μέσα στο καθένα,
   // ώστε να ξεκινά ακριβώς από τη βοηθητική γραμμή.
-  const line = 'h-px flex-1 bg-current'
+  // Οι γραμμές "μεγαλώνουν" από την τιμή προς τα άκρα (transform-origin),
+  // αν κάποιο στοιχείο τις κινήσει με scale.
+  const line = cn('h-px flex-1 bg-current', lineClassName)
 
   return (
     <div
@@ -49,11 +60,11 @@ export function Dimension({ label, className }: { label?: React.ReactNode; class
       <End />
       {label ? (
         <>
-          <span aria-hidden className={cn(line, '-ml-[7px]')} />
+          <span aria-hidden className={cn(line, '-ml-[7px] origin-right')} />
           <span className="shrink-0 px-3 text-sm font-semibold text-steel tabular-nums in-[.on-night]:text-steel-night">
             {label}
           </span>
-          <span aria-hidden className={cn(line, '-mr-[7px]')} />
+          <span aria-hidden className={cn(line, '-mr-[7px] origin-left')} />
         </>
       ) : (
         <span aria-hidden className={cn(line, '-mx-[7px]')} />

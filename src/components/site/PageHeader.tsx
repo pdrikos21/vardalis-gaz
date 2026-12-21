@@ -15,7 +15,8 @@ import type { Crumb } from '@/lib/structured-data'
 import { Breadcrumbs } from './Breadcrumbs'
 
 type PageHeaderProps = {
-  crumbs: Crumb[]
+  /** Διαδρομή πλοήγησης (χωρίς: π.χ. στην αρχική). */
+  crumbs?: Crumb[]
   title: string
   lead?: React.ReactNode
   /** Κουμπιά ή πληροφορίες κάτω από την εισαγωγή. */
@@ -30,10 +31,11 @@ export function PageHeader({ crumbs, title, lead, children, aside, measure }: Pa
   return (
     <header className="border-b border-rule bg-white">
       <Container className="pt-8 pb-12 sm:pt-10 sm:pb-16">
-        <Breadcrumbs crumbs={crumbs} />
+        {crumbs?.length ? <Breadcrumbs crumbs={crumbs} /> : null}
         <div
           className={cn(
-            'mt-8 grid gap-10 sm:mt-10',
+            'grid gap-10',
+            Boolean(crumbs?.length) && 'mt-8 sm:mt-10',
             Boolean(aside) && 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center',
           )}
         >

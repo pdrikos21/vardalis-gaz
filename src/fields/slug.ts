@@ -25,13 +25,14 @@ export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
  * Ο έλεγχος εδώ εξασφαλίζει ότι στο τέλος υπάρχει ΠΑΝΤΑ έγκυρο slug, π.χ. αν
  * ο τίτλος είχε μόνο σύμβολα και δεν βγήκε τίποτα.
  */
-const validateSlug = (value: unknown): true | string => {
+export const validateSlug = (value: unknown, reserved: readonly string[] = []): true | string => {
   if (typeof value !== 'string' || !value) {
     return 'Το slug δεν μπορεί να είναι κενό. Γράψε τίτλο με γράμματα ή αριθμούς.'
   }
-  return SLUG_PATTERN.test(value)
-    ? true
-    : 'Το slug δέχεται μόνο πεζά λατινικά, αριθμούς και παύλες.'
+  if (!SLUG_PATTERN.test(value)) return 'Το slug δέχεται μόνο πεζά λατινικά, αριθμούς και παύλες.'
+  return reserved.includes(value)
+    ? `Το "${value}" είναι ήδη διεύθυνση του site. Διάλεξε άλλο slug.`
+    : true
 }
 
 /**
@@ -39,13 +40,17 @@ const validateSlug = (value: unknown): true | string => {
  * (υπηρεσίες, έργα κ.λπ.). Μοναδικό: δύο έγγραφα δεν μπορούν να έχουν
  * την ίδια διεύθυνση.
  */
-export function slugField(sourceField = 'title'): Field {
+export function slugField(
+  sourceField = 'title',
+  { reserved = [] }: { reserved?: readonly string[] } = {},
+): Field {
   return {
     name: 'slug',
     label: 'Slug (διεύθυνση URL)',
     type: 'text',
     unique: true,
-    validate: validateSlug,
+    // reserved: slugs που απαγορεύονται (π.χ. για τις σελίδες, τα "/erga").
+    validate: (value: unknown) => validateSlug(value, reserved),
     index: true,
     admin: {
       position: 'sidebar',

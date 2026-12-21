@@ -12,6 +12,7 @@ import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
 import { Media } from './collections/Media'
+import { Pages } from './collections/Pages'
 import { Projects } from './collections/Projects'
 import { Redirects } from './collections/Redirects'
 import { ServiceCategories } from './collections/ServiceCategories'
@@ -45,7 +46,7 @@ export default buildConfig({
 
   // Οι συλλογές (πίνακες) του CMS, με τη σειρά που εμφανίζονται στο μενού
   // του admin. Οι ομάδες ("Περιεχόμενο", "Διαχείριση") ορίζονται σε κάθε συλλογή.
-  collections: [Services, ServiceCategories, Projects, Suppliers, Media, Redirects, Users],
+  collections: [Pages, Services, ServiceCategories, Projects, Suppliers, Media, Redirects, Users],
 
   // Globals: ρυθμίσεις που υπάρχουν μία φορά για όλο το site (ομάδα "Ρυθμίσεις").
   globals: [SiteSettings, Contact, Navigation],

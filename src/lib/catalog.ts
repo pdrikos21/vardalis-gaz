@@ -155,3 +155,38 @@ export function formatYear(value: string | null | undefined): string | null {
 export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`
 }
+
+/** Οι επιλογές του block "Πλέγμα υπηρεσιών". */
+export interface ServicePick {
+  source?: 'all' | 'category' | 'manual' | null
+  categoryId?: number | null
+  serviceIds?: number[]
+  limit?: number | null
+}
+
+/**
+ * Ποιες υπηρεσίες δείχνει το block "Πλέγμα υπηρεσιών". Οι υπηρεσίες
+ * έρχονται ήδη φιλτραρισμένες (μόνο δημοσιευμένες), οπότε μια επιλεγμένη
+ * υπηρεσία που έγινε πρόχειρο απλώς λείπει.
+ *  - Όλες / μιας κατηγορίας (και των υποκατηγοριών της): με τη σειρά του CMS.
+ *  - Επιλεγμένες: με τη σειρά που τις έβαλε ο συντάκτης.
+ */
+export function pickServices(
+  pick: ServicePick,
+  services: ServiceItem[],
+  categories: CategoryItem[],
+): ServiceItem[] {
+  const limit = Math.min(Math.max(pick.limit ?? 6, 1), 12)
+  if (pick.source === 'manual') {
+    const byId = new Map(services.map((service) => [service.id, service]))
+    return (pick.serviceIds ?? []).flatMap((id) => byId.get(id) ?? []).slice(0, 9)
+  }
+  if (pick.source === 'category') {
+    if (!pick.categoryId) return []
+    const ids = new Set(categoryWithDescendants(pick.categoryId, categories))
+    return services
+      .filter((service) => service.category !== null && ids.has(service.category))
+      .slice(0, limit)
+  }
+  return services.slice(0, limit)
+}

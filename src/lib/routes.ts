@@ -4,6 +4,8 @@
  * και αυτόματα redirects να συμφωνούν πάντα μεταξύ τους.
  */
 export const ROUTE_PREFIX = {
+  // Σελίδες του Page Builder: στη ρίζα του site, π.χ. "/etaireia".
+  pages: '',
   services: '/ypiresies',
   'service-categories': '/katigories',
   projects: '/erga',
@@ -17,6 +19,23 @@ export const ROUTED_COLLECTIONS = Object.keys(ROUTE_PREFIX) as RoutedCollection[
 export function isRoutedCollection(slug: string): slug is RoutedCollection {
   return slug in ROUTE_PREFIX
 }
+
+/**
+ * Slugs που ΔΕΝ μπορεί να πάρει μια σελίδα του Page Builder: είναι ήδη
+ * διαδρομές του site ή του συστήματος (θα "έκρυβαν" τη σελίδα ή το CMS).
+ */
+export const RESERVED_PAGE_SLUGS = [
+  'admin',
+  'api',
+  'next',
+  'ypiresies',
+  'katigories',
+  'erga',
+  'styleguide',
+  'sitemap',
+  'robots',
+  'icon',
+] as const
 
 /** Η διαδρομή ενός εγγράφου, π.χ. pathFor('services', 'lebites') -> "/ypiresies/lebites". */
 export function pathFor(collection: RoutedCollection, slug: string): string {

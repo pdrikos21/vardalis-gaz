@@ -9,6 +9,7 @@
  */
 import type { Contact, Media, Navigation, SiteSetting } from '@/payload-types'
 
+import { relationId } from './catalog'
 import { resolveLink, type CmsLink, type ResolvedLink } from './links'
 import type { OpeningHoursRow } from './openingHours'
 import { toTelHref } from './validators'
@@ -91,6 +92,8 @@ export interface SiteChrome {
   company: Company
   footerColumns: Array<{ title: string; links: ResolvedLink[] }>
   seo: SiteSeo
+  /** Η σελίδα του Page Builder που είναι η αρχική (id), αν έχει οριστεί. */
+  homePageId: number | null
 }
 
 /** Ό,τι δείχνει το site αν το CMS δεν απαντά (ή δεν έχει ακόμα ρυθμιστεί). */
@@ -113,6 +116,7 @@ export const DEFAULT_CHROME: SiteChrome = {
   company: { legalName: null, vatNumber: null, taxOffice: null, gemi: null, licenses: null },
   footerColumns: [],
   seo: { titleSuffix: ' | Vardalis Gaz', defaultDescription: null, ogImage: null },
+  homePageId: null,
 }
 
 /** Τα ονόματα των πλατφορμών όπως εμφανίζονται στον επισκέπτη. */
@@ -270,5 +274,6 @@ export function toSiteChrome({
       defaultDescription: text(settings?.seo?.defaultDescription),
       ogImage: toOgImage(settings?.seo?.ogImage),
     },
+    homePageId: relationId(settings?.homePage),
   }
 }

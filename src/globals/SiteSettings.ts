@@ -42,6 +42,19 @@ export const SiteSettings: GlobalConfig = {
               defaultValue: 'Energy solutions',
             },
             {
+              name: 'homePage',
+              label: 'Αρχική σελίδα',
+              type: 'relationship',
+              relationTo: 'pages',
+              // Μόνο το id: η σελίδα διαβάζεται ξεχωριστά, ώστε η cache του
+              // header/footer να μην κουβαλά όλο το περιεχόμενό της.
+              maxDepth: 0,
+              admin: {
+                description:
+                  'Η σελίδα του Page Builder που εμφανίζεται στο "/". Μέχρι να οριστεί (και να δημοσιευτεί), το site δείχνει "υπό κατασκευή".',
+              },
+            },
+            {
               type: 'row',
               fields: [
                 {

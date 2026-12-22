@@ -3,14 +3,21 @@ import type { CollectionConfig } from 'payload'
 import { isAdmin } from '../access/isAdmin'
 import { isAdminFieldLevel } from '../access/isAdminFieldLevel'
 import { isAdminOrSelf } from '../access/isAdminOrSelf'
+import { enforcePasswordPolicy } from '../hooks/passwordPolicy'
 import { preventLastAdminDelete, protectUserRoles } from '../hooks/userRoles'
 import { DEFAULT_ROLE, ROLE_OPTIONS } from '../lib/roles'
 
 /**
  * Χρήστες του CMS (όσοι μπαίνουν στο /admin).
  *
- * Με το `auth: true` το Payload προσθέτει αυτόματα email, κωδικό (hashed),
- * login/logout, reset κωδικού και κλείδωμα μετά από αποτυχημένες προσπάθειες.
+ * Με το `auth` το Payload προσθέτει αυτόματα email, κωδικό (hashed),
+ * login/logout και reset κωδικού. Προστασία του login (κύμα 7.3):
+ *  - μετά από 5 λάθος κωδικούς ο λογαριασμός κλειδώνει για 15 λεπτά (κανείς
+ *    δεν "μαντεύει" κωδικούς). Το μήνυμα για άγνωστο email και για λάθος
+ *    κωδικό είναι το ίδιο: δεν αποκαλύπτει ποια email υπάρχουν,
+ *  - ισχυρός κωδικός σε κάθε νέο χρήστη και αλλαγή κωδικού (lib/password-policy.ts),
+ *  - το cookie της σύνδεσης: μόνο από το δικό μας site (SameSite), μόνο σε
+ *    HTTPS όταν το site είναι σε HTTPS, ποτέ προσβάσιμο από JavaScript.
  *
  * Δικαιώματα:
  *  - Διαχειριστής: βλέπει, φτιάχνει, αλλάζει και διαγράφει όλους τους χρήστες.
@@ -29,7 +36,16 @@ export const Users: CollectionConfig = {
     useAsTitle: 'email',
     defaultColumns: ['name', 'email', 'role', 'updatedAt'],
   },
-  auth: true,
+  auth: {
+    maxLoginAttempts: 5,
+    lockTime: 15 * 60 * 1000,
+    // Η σύνδεση λήγει μετά από 8 ώρες (μια εργάσιμη ημέρα).
+    tokenExpiration: 8 * 60 * 60,
+    cookies: {
+      sameSite: 'Lax',
+      secure: process.env.SITE_URL?.startsWith('https://') ?? false,
+    },
+  },
   access: {
     // Στο admin panel μπαίνει κάθε συνδεδεμένος χρήστης (και οι δύο ρόλοι).
     admin: ({ req: { user } }) => Boolean(user),
@@ -39,6 +55,7 @@ export const Users: CollectionConfig = {
     delete: isAdmin,
   },
   hooks: {
+    beforeValidate: [enforcePasswordPolicy],
     beforeChange: [protectUserRoles],
     beforeDelete: [preventLastAdminDelete],
   },

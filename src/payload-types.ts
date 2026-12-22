@@ -78,6 +78,7 @@ export interface Config {
     media: Media;
     redirects: Redirect;
     users: User;
+    'error-logs': ErrorLog;
     visits: Visit;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -97,6 +98,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    'error-logs': ErrorLogsSelect<false> | ErrorLogsSelect<true>;
     visits: VisitsSelect<false> | VisitsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -959,6 +961,29 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Σφάλματα του site, αυτόματα. Το ίδιο σφάλμα γράφεται μία φορά και μετρά τις επαναλήψεις. Όσα δεν ξανασυμβούν για 30 ημέρες σβήνονται.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "error-logs".
+ */
+export interface ErrorLog {
+  id: number;
+  fingerprint: string;
+  message: string;
+  source: 'server' | 'browser' | 'csp';
+  path?: string | null;
+  detail?: string | null;
+  count: number;
+  firstSeen: string;
+  lastSeen: string;
+  /**
+   * Σημειώστε το όταν διορθωθεί. Αν ξανασυμβεί, ξανανοίγει μόνο του.
+   */
+  resolved?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "visits".
  */
@@ -1039,6 +1064,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'error-logs';
+        value: number | ErrorLog;
       } | null)
     | ({
         relationTo: 'visits';
@@ -1617,6 +1646,23 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "error-logs_select".
+ */
+export interface ErrorLogsSelect<T extends boolean = true> {
+  fingerprint?: T;
+  message?: T;
+  source?: T;
+  path?: T;
+  detail?: T;
+  count?: T;
+  firstSeen?: T;
+  lastSeen?: T;
+  resolved?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -10,7 +10,7 @@ import config from '../../src/payload.config.js'
 // Ψεύτικος Διαχειριστής ΜΟΝΟ για τη βάση δοκιμών.
 export const testUser = {
   email: 'e2e-admin@vardalis.test',
-  password: 'e2e-Test-Password-2026!',
+  password: 'e2e-Test-Kleidi-2026!',
 }
 
 /** Σβήνει τυχόν παλιό χρήστη δοκιμών και φτιάχνει καινούριο Διαχειριστή. */

@@ -15,10 +15,14 @@
  *  - Λοιπά: κανένα "μάντεμα" τύπου αρχείων, λιγότερα στοιχεία στο Referer,
  *    καμία πρόσβαση σε κάμερα, μικρόφωνο, τοποθεσία, πληρωμές.
  *
+ * Ό,τι μπλοκάρει ο browser το αναφέρει στο CSP_REPORT_ENDPOINT και
+ * εμφανίζεται στη συλλογή "Σφάλματα" του admin (κύμα 7.3).
+ *
  * Καθαρές συναρτήσεις (ελέγχονται με unit tests). Τις χρησιμοποιούν το
  * src/proxy.ts (CSP με nonce, σε κάθε σελίδα) και το next.config.ts (τα
  * υπόλοιπα headers, σε κάθε απάντηση).
  */
+import { CSP_REPORT_ENDPOINT } from './error-report'
 
 /** Τα sites που επιτρέπεται να εμφανιστούν σε iframe (lib/embeds.ts). */
 export const FRAME_ORIGINS = [
@@ -61,6 +65,8 @@ export function buildCsp({ nonce, dev = false, upgradeInsecure = false }: CspOpt
     ['base-uri', "'self'"],
     ['object-src', "'none'"],
     ['manifest-src', "'self'"],
+    // Ό,τι μπλοκάρει ο browser, μας το αναφέρει (συλλογή "Σφάλματα", κύμα 7.3).
+    ['report-uri', CSP_REPORT_ENDPOINT],
     ...(upgradeInsecure ? [['upgrade-insecure-requests'] as [string]] : []),
   ]
   return directives.map((parts) => parts.join(' ')).join('; ')

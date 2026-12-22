@@ -21,6 +21,7 @@ import { Services } from './collections/Services'
 import { Suppliers } from './collections/Suppliers'
 import { TeamMembers } from './collections/TeamMembers'
 import { Testimonials } from './collections/Testimonials'
+import { ErrorLogs } from './collections/ErrorLogs'
 import { Users } from './collections/Users'
 import { Visits } from './collections/Visits'
 import { Contact } from './globals/Contact'
@@ -48,11 +49,13 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
     components: {
-      // Στην αρχική του admin, πρώτο απ' όλα: τα νέα αιτήματα πελατών, και
-      // από κάτω οι επισκέψεις των τελευταίων 30 ημερών.
+      // Στην αρχική του admin, πρώτο απ' όλα: τα νέα αιτήματα πελατών, από
+      // κάτω οι επισκέψεις των τελευταίων 30 ημερών και (για τον
+      // Διαχειριστή) τα σφάλματα του site.
       beforeDashboard: [
         '/components/admin/InquiriesDashboard#InquiriesDashboard',
         '/components/admin/VisitsDashboard#VisitsDashboard',
+        '/components/admin/ErrorsDashboard#ErrorsDashboard',
       ],
     },
     meta: {
@@ -87,6 +90,8 @@ export default buildConfig({
       Redirects,
     ]),
     Users,
+    // Σφάλματα του site (μόνο για τον Διαχειριστή).
+    ErrorLogs,
     // Κρυφή από το μενού: οι αριθμοί φαίνονται στο πλαίσιο "Επισκέψεις".
     Visits,
   ],

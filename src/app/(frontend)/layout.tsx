@@ -3,6 +3,7 @@ import React from 'react'
 
 import { PreviewBar } from '@/components/site/PreviewBar'
 import { SiteFooter } from '@/components/site/SiteFooter'
+import { ErrorReporter } from '@/components/site/ErrorReporter'
 import { SiteHeader } from '@/components/site/SiteHeader'
 import { VisitTracker } from '@/components/site/VisitTracker'
 import { colors } from '@/design/tokens'
@@ -71,6 +72,7 @@ export const viewport: Viewport = {
  * - Σε προεπισκόπηση (συνδεδεμένος συντάκτης, από το Live Preview): η μπάρα
  *   "Προεπισκόπηση" και η αυτόματη ανανέωση σε κάθε αποθήκευση.
  * - Μετρήσεις επισκεψιμότητας χωρίς cookies (VisitTracker, κύμα 6.2).
+ * - Αναφορά σφαλμάτων του browser στο admin (ErrorReporter, κύμα 7.3).
  */
 export default async function FrontendLayout({ children }: { children: React.ReactNode }) {
   const [chrome, previewUser] = await Promise.all([getSiteChrome(), getPreviewUser()])
@@ -92,6 +94,7 @@ export default async function FrontendLayout({ children }: { children: React.Rea
         <SiteFooter chrome={chrome} />
         {previewUser ? <PreviewBar /> : null}
         <VisitTracker />
+        <ErrorReporter />
         <script
           type="application/ld+json"
           // Ασφαλές: το jsonLdScript "απενεργοποιεί" κάθε "<" του κειμένου.

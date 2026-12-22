@@ -33,6 +33,8 @@ describe('Content-Security-Policy', () => {
     expect(directive(csp, 'form-action')).toEqual(["'self'"])
     expect(directive(csp, 'frame-ancestors')).toEqual(["'self'"])
     expect(directive(csp, 'connect-src')).toEqual(["'self'"])
+    // Ό,τι μπλοκαριστεί, αναφέρεται στη συλλογή "Σφάλματα".
+    expect(directive(csp, 'report-uri')).toEqual(['/api/error-logs/csp'])
     // Ποτέ unsafe-inline/unsafe-eval για scripts σε production.
     expect(csp).not.toMatch(/script-src[^;]*unsafe/)
     expect(csp).not.toContain('upgrade-insecure-requests')

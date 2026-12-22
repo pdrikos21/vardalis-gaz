@@ -31,7 +31,7 @@ describe('Δικαιώματα πρόσβασης', () => {
       payload.create({
         collection: 'users',
         overrideAccess: false,
-        data: { email: 'intruder@vardalis.test', password: 'Intruder-Password-2026!' },
+        data: { email: 'intruder@vardalis.test', password: 'Intruder-Kleidi-2026!' },
       }),
     ).rejects.toThrow()
   })

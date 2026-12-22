@@ -17,7 +17,7 @@ let payload: Payload
 let firstAdmin: User
 let editor: User
 
-const password = 'Roles-Test-Password-2026!'
+const password = 'Roles-Test-Kleidi-2026!'
 
 /** Σβήνει όλους τους χρήστες της βάσης δοκιμών (παρακάμπτοντας τους ελέγχους). */
 async function deleteAllUsers() {

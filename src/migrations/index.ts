@@ -6,6 +6,7 @@ import * as migration_20261221_105351_inquiries from './20261221_105351_inquirie
 import * as migration_20261221_112328_wizard from './20261221_112328_wizard';
 import * as migration_20261221_123121_visits from './20261221_123121_visits';
 import * as migration_20261221_130134_legal from './20261221_130134_legal';
+import * as migration_20261222_094738_error_logs from './20261222_094738_error_logs';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20261221_130134_legal.up,
     down: migration_20261221_130134_legal.down,
-    name: '20261221_130134_legal'
+    name: '20261221_130134_legal',
+  },
+  {
+    up: migration_20261222_094738_error_logs.up,
+    down: migration_20261222_094738_error_logs.down,
+    name: '20261222_094738_error_logs'
   },
 ];

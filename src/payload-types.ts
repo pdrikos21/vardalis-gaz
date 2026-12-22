@@ -114,12 +114,14 @@ export interface Config {
     contact: Contact;
     navigation: Navigation;
     legal: Legal;
+    savings: Saving;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     contact: ContactSelect<false> | ContactSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     legal: LegalSelect<false> | LegalSelect<true>;
+    savings: SavingsSelect<false> | SavingsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -353,6 +355,7 @@ export interface Page {
     | SuppliersBlock
     | FaqBlock
     | WizardBlock
+    | SavingsBlock
     | ContactFormBlock
     | CallToActionBlock
   )[];
@@ -794,6 +797,22 @@ export interface WizardBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SavingsBlock".
+ */
+export interface SavingsBlock {
+  title: string;
+  intro?: string | null;
+  /**
+   * Προαιρετικό: η υπηρεσία που προεπιλέγεται στη φόρμα όταν ο επισκέπτης πατήσει "Ζητήστε προσφορά" (π.χ. Μετατροπή σε φυσικό αέριο).
+   */
+  service?: (number | null) | Service;
+  tone: 'paper' | 'white';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'savings';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ContactFormBlock".
  */
 export interface ContactFormBlock {
@@ -1159,6 +1178,7 @@ export interface PagesSelect<T extends boolean = true> {
         suppliers?: T | SuppliersBlockSelect<T>;
         faq?: T | FaqBlockSelect<T>;
         wizard?: T | WizardBlockSelect<T>;
+        savings?: T | SavingsBlockSelect<T>;
         contactForm?: T | ContactFormBlockSelect<T>;
         cta?: T | CallToActionBlockSelect<T>;
       };
@@ -1384,6 +1404,18 @@ export interface FaqBlockSelect<T extends boolean = true> {
 export interface WizardBlockSelect<T extends boolean = true> {
   title?: T;
   intro?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "SavingsBlock_select".
+ */
+export interface SavingsBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  service?: T;
   tone?: T;
   id?: T;
   blockName?: T;
@@ -2013,6 +2045,57 @@ export interface Legal {
   createdAt?: string | null;
 }
 /**
+ * Οι τιμές του υπολογιστή πετρέλαιο -> φυσικό αέριο. Ενημερώστε τες όταν αλλάζουν οι τιμές των καυσίμων και αλλάξτε την ημερομηνία.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "savings".
+ */
+export interface Saving {
+  id: number;
+  /**
+   * Η τελική τιμή με ΦΠΑ, π.χ. 1,15.
+   */
+  oilPrice: number;
+  /**
+   * Η τελική τιμή με όλες τις χρεώσεις (ενέργεια, δίκτυο, φόροι), π.χ. 0,095.
+   */
+  gasPrice: number;
+  /**
+   * Οι σταθερές χρεώσεις του λογαριασμού για έναν χρόνο.
+   */
+  gasFixed: number;
+  /**
+   * Λέβητας συμπύκνωσης, σωληνώσεις και εργασία για ένα τυπικό σπίτι. Με αυτό υπολογίζεται η απόσβεση.
+   */
+  conversionCost: number;
+  /**
+   * Λέβητας συμπύκνωσης: περίπου 95%.
+   */
+  gasEfficiency: number;
+  /**
+   * Όσο παλιότερος ο λέβητας, τόσο περισσότερη ενέργεια χάνεται στην καμινάδα.
+   */
+  oilEfficiency: {
+    neos: number;
+    mesaios: number;
+    palios: number;
+  };
+  /**
+   * Όταν ο επισκέπτης ξέρει μόνο τα τετραγωνικά. Τιμές για το κλίμα της Αττικής.
+   */
+  demand: {
+    kali: number;
+    metria: number;
+    kaki: number;
+  };
+  /**
+   * Φαίνεται κάτω από τον υπολογισμό ("με τιμές της ...").
+   */
+  updatedOn?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -2172,6 +2255,35 @@ export interface LegalSelect<T extends boolean = true> {
         content?: T;
         updatedOn?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "savings_select".
+ */
+export interface SavingsSelect<T extends boolean = true> {
+  oilPrice?: T;
+  gasPrice?: T;
+  gasFixed?: T;
+  conversionCost?: T;
+  gasEfficiency?: T;
+  oilEfficiency?:
+    | T
+    | {
+        neos?: T;
+        mesaios?: T;
+        palios?: T;
+      };
+  demand?:
+    | T
+    | {
+        kali?: T;
+        metria?: T;
+        kaki?: T;
+      };
+  updatedOn?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

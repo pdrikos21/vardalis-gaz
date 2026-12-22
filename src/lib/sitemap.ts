@@ -19,6 +19,7 @@ export const STATIC_PATHS = [
   '/erga',
   '/epikoinonia',
   '/ti-xreiazomai',
+  '/exoikonomisi',
   '/politiki-aporritou',
   '/oroi-xrisis',
 ] as const

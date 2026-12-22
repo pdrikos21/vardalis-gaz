@@ -34,6 +34,7 @@ import { LEGAL_DEFAULT_UPDATED, type LegalKind } from './legal'
 import { getPreviewUser } from './draft'
 import { toImage, type ImageData } from './media'
 import { redirectCandidates, redirectTarget, type RedirectDoc } from './redirects'
+import { normalizeSettings, type SavingsSettings } from './savings'
 import type { SitemapDoc } from './sitemap'
 
 /** Ό,τι βλέπει ένας ανώνυμος επισκέπτης. */
@@ -485,6 +486,17 @@ export const getLegalDocument = cache(
       content: (section?.content ?? null) as SerializedEditorState | null,
       updatedOn: section?.updatedOn ?? LEGAL_DEFAULT_UPDATED,
     }
+  }),
+)
+
+/**
+ * Οι τιμές του υπολογιστή εξοικονόμησης (global "Υπολογιστής
+ * εξοικονόμησης"), ελεγμένες: ό,τι λείπει παίρνει την αρχική τιμή.
+ */
+export const getSavingsSettings = cache(
+  publicRead('getSavingsSettings', ['savings'], async (payload): Promise<SavingsSettings> => {
+    const savings = await payload.findGlobal({ slug: 'savings', depth: 0, ...PUBLIC })
+    return normalizeSettings(savings as unknown as Record<string, unknown>)
   }),
 )
 

@@ -26,6 +26,7 @@ import { Users } from './collections/Users'
 import { Visits } from './collections/Visits'
 import { Contact } from './globals/Contact'
 import { Legal } from './globals/Legal'
+import { Savings } from './globals/Savings'
 import { Navigation } from './globals/Navigation'
 import { withContentCache } from './hooks/revalidateContent'
 import { SiteSettings } from './globals/SiteSettings'
@@ -97,7 +98,7 @@ export default buildConfig({
   ],
 
   // Globals: ρυθμίσεις που υπάρχουν μία φορά για όλο το site (ομάδα "Ρυθμίσεις").
-  globals: [SiteSettings, Contact, Navigation, Legal],
+  globals: [SiteSettings, Contact, Navigation, Legal, Savings],
 
   // Αποστολή email (SMTP από το .env). Χωρίς SMTP: τα email στην κονσόλα.
   email: emailAdapter(env),

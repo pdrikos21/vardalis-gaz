@@ -2,7 +2,7 @@
  * Hooks του CMS που ανανεώνουν την cache του site (lib/content-cache.ts)
  * μετά από κάθε αποθήκευση ή διαγραφή, ώστε η αλλαγή να φαίνεται ΑΜΕΣΩΣ.
  * Μπαίνουν σε όλες τις συλλογές περιεχομένου με το withContentCache (στο
- * payload.config.ts) και στο global "Νομικά κείμενα".
+ * payload.config.ts) και στα globals "Νομικά κείμενα" και "Υπολογιστής εξοικονόμησης".
  *
  * Εκτός Next.js (π.χ. Payload CLI, integration tests, E2E tests) δεν υπάρχει
  * cache και το revalidateTag πετά σφάλμα: τότε απλώς δεν κάνει τίποτα.
@@ -49,6 +49,11 @@ export const revalidateContentAfterDelete: CollectionAfterDeleteHook = ({
 
 export const revalidateLegal: GlobalAfterChangeHook = ({ doc, req }) => {
   expire('legal', req)
+  return doc
+}
+
+export const revalidateSavings: GlobalAfterChangeHook = ({ doc, req }) => {
+  expire('savings', req)
   return doc
 }
 

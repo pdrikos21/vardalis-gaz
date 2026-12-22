@@ -10,6 +10,7 @@ import { ContentBlock } from './content'
 import { FaqBlock } from './faq'
 import { HeroBlock } from './hero'
 import { ProjectGridBlock } from './project-grid'
+import { SavingsBlock } from './savings'
 import { ServiceAreaBlock } from './service-area'
 import { ServiceGridBlock } from './service-grid'
 import { StatsBlock } from './stats'
@@ -35,6 +36,7 @@ export const PAGE_BLOCKS = [
   SuppliersBlock,
   FaqBlock,
   WizardBlock,
+  SavingsBlock,
   ContactFormBlock,
   CallToActionBlock,
 ]

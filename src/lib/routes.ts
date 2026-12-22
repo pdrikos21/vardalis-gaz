@@ -33,6 +33,7 @@ export const RESERVED_PAGE_SLUGS = [
   'erga',
   'epikoinonia',
   'ti-xreiazomai',
+  'exoikonomisi',
   'politiki-aporritou',
   'oroi-xrisis',
   'styleguide',

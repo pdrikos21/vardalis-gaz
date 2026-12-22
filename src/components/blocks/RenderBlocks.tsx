@@ -25,6 +25,7 @@ import { ContentSection } from './ContentSection'
 import { FaqSection } from './FaqSection'
 import { HeroSection } from './HeroSection'
 import { ProjectGridSection } from './ProjectGridSection'
+import { SavingsSection } from './SavingsSection'
 import { ServiceAreaSection } from './ServiceAreaSection'
 import { ServiceGridSection } from './ServiceGridSection'
 import { StatsSection } from './StatsSection'
@@ -100,6 +101,8 @@ export function RenderBlocks({
             return <FaqSection key={key} block={block} ruled={ruled} />
           case 'wizard':
             return <WizardSection key={key} block={block} chrome={chrome} ruled={ruled} />
+          case 'savings':
+            return <SavingsSection key={key} block={block} ruled={ruled} />
           case 'contactForm':
             return (
               <ContactFormSection

@@ -5,7 +5,9 @@
  * Η φόρμα προσυμπληρώνεται από τη διεύθυνση, π.χ. το κουμπί "Ζητήστε
  * προσφορά" μιας υπηρεσίας ανοίγει το /epikoinonia?eidos=prosfora&ypiresia=lebites.
  * Από τον οδηγό "Τι χρειάζομαι;" (&odigos=...) το μήνυμα ξεκινά με τις
- * απαντήσεις του επισκέπτη, ώστε να μη χρειαστεί να τις ξαναγράψει.
+ * απαντήσεις του επισκέπτη, ώστε να μη χρειαστεί να τις ξαναγράψει. Το
+ * ίδιο από τον υπολογιστή εξοικονόμησης (&ypologismos=...): τα στοιχεία
+ * του και η εκτίμηση εξοικονόμησης.
  */
 import type { Metadata } from 'next'
 import React from 'react'
@@ -16,11 +18,12 @@ import { PageHeader } from '@/components/site/PageHeader'
 import { ButtonLink, Container, Icon } from '@/components/ui'
 import { HOME_CRUMB } from '@/lib/catalog'
 import { env } from '@/lib/env'
-import { listServices } from '@/lib/get-content'
+import { getSavingsSettings, listServices } from '@/lib/get-content'
 import { getSiteChrome } from '@/lib/get-site-chrome'
 import { CONTACT_PATH, kindFromParam } from '@/lib/inquiry'
 import { pageMetadata } from '@/lib/metadata'
 import { formatOpeningHours } from '@/lib/openingHours'
+import { parseSavingsInput, SAVINGS_PARAM, savingsSummary } from '@/lib/savings'
 import { createFormToken } from '@/lib/spam'
 import { resolveWizard, WIZARD_PARAM, wizardSummary } from '@/lib/wizard'
 
@@ -47,14 +50,23 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage({ searchParams }: { searchParams: SearchParams }) {
-  const [chrome, services, params] = await Promise.all([
+  const [chrome, services, params, savings] = await Promise.all([
     getSiteChrome(),
     listServices(),
     searchParams,
+    getSavingsSettings(),
   ])
   // Οι απαντήσεις του οδηγού: ΜΟΝΟ αν η διαδρομή είναι ολόκληρη και σωστή.
   const wizard = resolveWizard(first(params[WIZARD_PARAM]))
   const fromWizard = wizard.status === 'result' && !wizard.result.urgent ? wizard : null
+  // Τα στοιχεία του υπολογιστή εξοικονόμησης: ΜΟΝΟ αν είναι έγκυρα. Η
+  // περίληψη φτιάχνεται εδώ, με τις τιμές του CMS, όχι από κείμενο της διεύθυνσης.
+  const fromSavings = parseSavingsInput(first(params[SAVINGS_PARAM]))
+  const defaultMessage = fromSavings
+    ? `${savingsSummary(fromSavings, savings)}\n\n`
+    : fromWizard
+      ? `${wizardSummary(fromWizard.trail)}\n\n`
+      : undefined
   const kind = kindFromParam(first(params.eidos)) ?? fromWizard?.result.kind ?? ('quote' as const)
   // Μόνο υπαρκτή υπηρεσία προσυμπληρώνεται (όχι ό,τι γράψει κανείς στη διεύθυνση).
   const serviceSlug = first(params.ypiresia)
@@ -97,7 +109,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Sear
             services={services.map((item) => ({ slug: item.slug, title: item.title }))}
             defaultKind={kind}
             defaultService={service}
-            defaultMessage={fromWizard ? `${wizardSummary(fromWizard.trail)}\n\n` : undefined}
+            defaultMessage={defaultMessage}
             emergency={emergency}
             page={CONTACT_PATH}
           />

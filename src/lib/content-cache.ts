@@ -13,7 +13,10 @@
  */
 import { SITE_CHROME_TAG } from './site-chrome'
 
-/** Οι πηγές περιεχομένου του site: οι συλλογές του CMS και τα Νομικά κείμενα. */
+/**
+ * Οι πηγές περιεχομένου του site: οι συλλογές του CMS, τα Νομικά κείμενα
+ * και οι τιμές του υπολογιστή εξοικονόμησης.
+ */
 export const CONTENT_SOURCES = [
   'pages',
   'services',
@@ -25,6 +28,7 @@ export const CONTENT_SOURCES = [
   'media',
   'redirects',
   'legal',
+  'savings',
 ] as const
 export type ContentSource = (typeof CONTENT_SOURCES)[number]
 

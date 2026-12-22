@@ -8,6 +8,7 @@ import * as migration_20261221_123121_visits from './20261221_123121_visits';
 import * as migration_20261221_130134_legal from './20261221_130134_legal';
 import * as migration_20261222_094738_error_logs from './20261222_094738_error_logs';
 import * as migration_20261222_152103_savings_calculator from './20261222_152103_savings_calculator';
+import * as migration_20261222_163812_gas_journey from './20261222_163812_gas_journey';
 
 export const migrations = [
   {
@@ -58,6 +59,11 @@ export const migrations = [
   {
     up: migration_20261222_152103_savings_calculator.up,
     down: migration_20261222_152103_savings_calculator.down,
-    name: '20261222_152103_savings_calculator'
+    name: '20261222_152103_savings_calculator',
+  },
+  {
+    up: migration_20261222_163812_gas_journey.up,
+    down: migration_20261222_163812_gas_journey.down,
+    name: '20261222_163812_gas_journey'
   },
 ];

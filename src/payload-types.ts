@@ -356,6 +356,7 @@ export interface Page {
     | FaqBlock
     | WizardBlock
     | SavingsBlock
+    | GasJourneyBlock
     | ContactFormBlock
     | CallToActionBlock
   )[];
@@ -813,6 +814,57 @@ export interface SavingsBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "GasJourneyBlock".
+ */
+export interface GasJourneyBlock {
+  title: string;
+  intro?: string | null;
+  /**
+   * Κενά πεδία: το έτοιμο κείμενο. Η υπηρεσία είναι προαιρετική.
+   */
+  dromos?: {
+    title?: string | null;
+    service?: (number | null) | Service;
+    text?: string | null;
+  };
+  /**
+   * Κενά πεδία: το έτοιμο κείμενο. Η υπηρεσία είναι προαιρετική.
+   */
+  metritis?: {
+    title?: string | null;
+    service?: (number | null) | Service;
+    text?: string | null;
+  };
+  /**
+   * Κενά πεδία: το έτοιμο κείμενο. Η υπηρεσία είναι προαιρετική.
+   */
+  solinoseis?: {
+    title?: string | null;
+    service?: (number | null) | Service;
+    text?: string | null;
+  };
+  /**
+   * Κενά πεδία: το έτοιμο κείμενο. Η υπηρεσία είναι προαιρετική.
+   */
+  levitas?: {
+    title?: string | null;
+    service?: (number | null) | Service;
+    text?: string | null;
+  };
+  /**
+   * Κενά πεδία: το έτοιμο κείμενο. Η υπηρεσία είναι προαιρετική.
+   */
+  thermansi?: {
+    title?: string | null;
+    service?: (number | null) | Service;
+    text?: string | null;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'gasJourney';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ContactFormBlock".
  */
 export interface ContactFormBlock {
@@ -1179,6 +1231,7 @@ export interface PagesSelect<T extends boolean = true> {
         faq?: T | FaqBlockSelect<T>;
         wizard?: T | WizardBlockSelect<T>;
         savings?: T | SavingsBlockSelect<T>;
+        gasJourney?: T | GasJourneyBlockSelect<T>;
         contactForm?: T | ContactFormBlockSelect<T>;
         cta?: T | CallToActionBlockSelect<T>;
       };
@@ -1417,6 +1470,51 @@ export interface SavingsBlockSelect<T extends boolean = true> {
   intro?: T;
   service?: T;
   tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "GasJourneyBlock_select".
+ */
+export interface GasJourneyBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  dromos?:
+    | T
+    | {
+        title?: T;
+        service?: T;
+        text?: T;
+      };
+  metritis?:
+    | T
+    | {
+        title?: T;
+        service?: T;
+        text?: T;
+      };
+  solinoseis?:
+    | T
+    | {
+        title?: T;
+        service?: T;
+        text?: T;
+      };
+  levitas?:
+    | T
+    | {
+        title?: T;
+        service?: T;
+        text?: T;
+      };
+  thermansi?:
+    | T
+    | {
+        title?: T;
+        service?: T;
+        text?: T;
+      };
   id?: T;
   blockName?: T;
 }

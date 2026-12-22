@@ -14,6 +14,8 @@ export type PageBlock = Page['layout'][number]
 /** Το φόντο κάθε block (για τη διαχωριστική γραμμή ανάμεσα σε ίδια φόντα). */
 export function blockTone(block: PageBlock): 'paper' | 'white' | 'night' {
   if (block.blockType === 'hero') return block.variant === 'night' ? 'night' : 'white'
+  // Η 3D διαδρομή του αερίου είναι πάντα σκούρα (σαν μηχανολογικό σχέδιο).
+  if (block.blockType === 'gasJourney') return 'night'
   return block.tone ?? 'paper'
 }
 

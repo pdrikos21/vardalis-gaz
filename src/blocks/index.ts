@@ -8,6 +8,7 @@ import { CallToActionBlock } from './call-to-action'
 import { ContactFormBlock } from './contact-form'
 import { ContentBlock } from './content'
 import { FaqBlock } from './faq'
+import { GasJourneyBlock } from './gas-journey'
 import { HeroBlock } from './hero'
 import { ProjectGridBlock } from './project-grid'
 import { SavingsBlock } from './savings'
@@ -37,6 +38,7 @@ export const PAGE_BLOCKS = [
   FaqBlock,
   WizardBlock,
   SavingsBlock,
+  GasJourneyBlock,
   ContactFormBlock,
   CallToActionBlock,
 ]

@@ -53,7 +53,7 @@ export default defineConfig({
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
       testMatch:
-        /(frontend|header|footer|pages|builder|blocks|trust|inquiry|wizard|legal|a11y|savings)\.e2e\.spec\.ts/,
+        /(frontend|header|footer|pages|builder|blocks|trust|inquiry|wizard|legal|a11y|savings|gas-journey)\.e2e\.spec\.ts/,
     },
   ],
   webServer: {

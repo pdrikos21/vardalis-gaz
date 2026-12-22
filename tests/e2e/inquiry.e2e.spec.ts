@@ -7,7 +7,7 @@
  *  - "Βλάβη": εμφανίζεται η γραμμή βλαβών 24/7.
  *  - Παγίδα για bots: "επιτυχία" για το bot, τίποτα στη βάση.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 
 import { MIN_FILL_MS } from '../../src/lib/spam'
 import { findInquiries, resetInquiries, seedInquiries, testInquiry } from '../helpers/inquiries'

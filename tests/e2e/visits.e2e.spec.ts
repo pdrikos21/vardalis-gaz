@@ -5,7 +5,7 @@
  *  - Κανένα cookie από τις μετρήσεις.
  *  - Ο συνδεδεμένος στο CMS ΔΕΝ μετράει, και βλέπει το πλαίσιο "Επισκέψεις".
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 import { getPayload } from 'payload'
 
 import { athensDay, type HitType, VISITS_ENDPOINT } from '../../src/lib/visits.js'

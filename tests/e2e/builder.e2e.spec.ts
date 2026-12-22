@@ -3,7 +3,7 @@
  * ζουν στη ρίζα του site και οι αριθμοί "μετριούνται" όταν φανούν.
  * Τρέχει σε desktop ΚΑΙ σε κινητό.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 
 import { resetBuilder, seedBuilder, testBuilder } from '../helpers/builder'
 import { resetSiteChrome, seedSiteChrome } from '../helpers/siteChrome'

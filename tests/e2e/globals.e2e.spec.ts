@@ -3,7 +3,7 @@
  * Ελέγχει ότι τα globals εμφανίζονται στο dashboard και ότι μια αλλαγή
  * από τη φόρμα αποθηκεύεται και διαβάζεται δημόσια από το API.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'

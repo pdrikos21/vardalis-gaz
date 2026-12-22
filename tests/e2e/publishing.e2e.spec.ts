@@ -3,7 +3,7 @@
  * έχουν πρόχειρο/δημοσίευση και SEO, και ότι ένα redirect που φτιάχνεται
  * από τη φόρμα αποθηκεύεται κανονικοποιημένο.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'

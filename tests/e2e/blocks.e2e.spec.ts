@@ -4,7 +4,7 @@
  * λογότυπα προμηθευτών, συχνές ερωτήσεις (με δομημένα δεδομένα) και
  * χρονολόγιο.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 
 import { resetBlocks, seedBlocks, testBlocks } from '../helpers/builder'
 import { testContent } from '../helpers/content'

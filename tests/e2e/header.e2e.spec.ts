@@ -5,7 +5,7 @@
  * Το ρολόι του browser "παγώνει" σε συγκεκριμένη στιγμή (page.clock), ώστε
  * το "Ανοιχτά τώρα" να βγαίνει ίδιο σε κάθε εκτέλεση, όποια ώρα κι αν τρέξει.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 import { resetSiteChrome, seedSiteChrome, testChrome } from '../helpers/siteChrome'
 

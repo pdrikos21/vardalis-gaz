@@ -55,8 +55,10 @@ function AnnouncementBar({
   announcement: NonNullable<SiteChrome['announcement']>
 }) {
   const { text, href } = announcement
+  // <aside> με όνομα: οι αναγνώστες οθόνης τη βρίσκουν ως "Ανακοίνωση" στη
+  // λίστα περιοχών της σελίδας (landmarks), όπως το header και το footer.
   return (
-    <div className="bg-pipe text-white">
+    <aside aria-label="Ανακοίνωση" className="bg-pipe text-white">
       <Container className="py-2 text-center text-sm">
         {href ? (
           <a href={href} className="font-semibold text-white">
@@ -66,7 +68,7 @@ function AnnouncementBar({
           <p className="font-semibold">{text}</p>
         )}
       </Container>
-    </div>
+    </aside>
   )
 }
 
@@ -78,8 +80,10 @@ export function SiteHeader({ chrome }: { chrome: SiteChrome }) {
     <>
       {announcement ? <AnnouncementBar announcement={announcement} /> : null}
 
+      {/* Περιοχή με όνομα (landmark): κάθε κομμάτι της σελίδας ανήκει σε μία
+          περιοχή, ώστε ο αναγνώστης οθόνης να μη "χάνει" την γραμμή βλαβών. */}
       {hasServiceStrip ? (
-        <div className="on-night text-sm">
+        <section aria-label="Ωράριο και γραμμή βλαβών" className="on-night text-sm">
           <Container className="flex min-h-10 items-center justify-between gap-4 py-1.5">
             <OpenStatus hours={hours} />
             {emergency ? (
@@ -94,7 +98,7 @@ export function SiteHeader({ chrome }: { chrome: SiteChrome }) {
               </a>
             ) : null}
           </Container>
-        </div>
+        </section>
       ) : null}
 
       <header className="sticky top-0 z-40 border-b border-rule bg-white">

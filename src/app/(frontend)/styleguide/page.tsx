@@ -107,7 +107,14 @@ export default function StyleguidePage() {
           Κάθε ζεύγος ελέγχεται και από τα αυτόματα tests. Όριο 4.5:1 για κείμενο, 3:1 για
           περιγράμματα και focus.
         </p>
-        <div className="mt-6 overflow-x-auto">
+        {/* Στο κινητό ο πίνακας κυλά πλάγια: tabIndex για να κυλά και με τα
+            βέλη του πληκτρολογίου, και όνομα για τον αναγνώστη οθόνης. */}
+        <div
+          className="mt-6 overflow-x-auto"
+          role="region"
+          aria-label="Πίνακας αντιθέσεων κειμένου"
+          tabIndex={0}
+        >
           <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-rule-strong">

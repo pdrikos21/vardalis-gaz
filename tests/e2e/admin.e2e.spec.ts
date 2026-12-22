@@ -2,7 +2,7 @@
  * E2E tests του admin panel (μόνο desktop).
  * Συνδέονται με ψεύτικο χρήστη στη βάση δοκιμών και ελέγχουν τις βασικές οθόνες.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'

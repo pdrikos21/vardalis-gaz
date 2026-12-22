@@ -118,43 +118,43 @@ export default async function ProjectPage({ params }: Props) {
       >
         <dl className="grid gap-4 sm:grid-cols-2">
           {project.area ? (
-            <div className="flex items-start gap-3">
-              <Icon name="pin" size={20} className="mt-0.5 shrink-0 text-pipe" />
-              <div>
-                <dt className="text-sm text-steel">Περιοχή</dt>
-                <dd className="font-semibold">{project.area}</dd>
-              </div>
+            <div className="relative pl-8">
+              <dt className="text-sm text-steel">
+                <Icon name="pin" size={20} className="absolute top-0.5 left-0 text-pipe" />
+                Περιοχή
+              </dt>
+              <dd className="font-semibold">{project.area}</dd>
             </div>
           ) : null}
           {completed ? (
-            <div className="flex items-start gap-3">
-              <Icon name="calendar" size={20} className="mt-0.5 shrink-0 text-pipe" />
-              <div>
-                <dt className="text-sm text-steel">Ολοκλήρωση</dt>
-                <dd className="font-semibold">{completed}</dd>
-              </div>
+            <div className="relative pl-8">
+              <dt className="text-sm text-steel">
+                <Icon name="calendar" size={20} className="absolute top-0.5 left-0 text-pipe" />
+                Ολοκλήρωση
+              </dt>
+              <dd className="font-semibold">{completed}</dd>
             </div>
           ) : null}
           {services.length > 0 ? (
-            <div className="flex items-start gap-3 sm:col-span-2">
-              <Icon name="wrench" size={20} className="mt-0.5 shrink-0 text-pipe" />
-              <div>
-                <dt className="text-sm text-steel">Υπηρεσίες</dt>
-                <dd>
-                  <ul className="flex flex-wrap gap-x-4 gap-y-1">
-                    {services.map((service) => (
-                      <li key={service.id}>
-                        <Link
-                          href={pathFor('services', service.slug ?? '')}
-                          className="font-semibold"
-                        >
-                          {service.title}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </dd>
-              </div>
+            <div className="relative pl-8 sm:col-span-2">
+              <dt className="text-sm text-steel">
+                <Icon name="wrench" size={20} className="absolute top-0.5 left-0 text-pipe" />
+                Υπηρεσίες
+              </dt>
+              <dd>
+                <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                  {services.map((service) => (
+                    <li key={service.id}>
+                      <Link
+                        href={pathFor('services', service.slug ?? '')}
+                        className="font-semibold"
+                      >
+                        {service.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
             </div>
           ) : null}
         </dl>

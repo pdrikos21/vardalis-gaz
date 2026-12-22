@@ -2,7 +2,7 @@
  * E2E: το footer του site και τα δομημένα δεδομένα για τη Google, με
  * δεδομένα από το CMS. Τρέχει σε desktop ΚΑΙ σε κινητό.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 import { resetSiteChrome, seedSiteChrome, testChrome } from '../helpers/siteChrome'
 

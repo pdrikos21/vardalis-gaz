@@ -4,7 +4,7 @@
  *    τηλέφωνο για κλήση και link στη λίστα με μόνο τα νέα.
  *  - Εξαγωγή σε CSV για τον συνδεδεμένο χρήστη, 401 για τον επισκέπτη.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 import { getPayload } from 'payload'
 
 import config from '../../src/payload.config.js'

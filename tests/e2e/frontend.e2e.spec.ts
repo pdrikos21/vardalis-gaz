@@ -1,7 +1,7 @@
 /**
  * E2E tests του δημόσιου website. Τρέχουν σε desktop ΚΑΙ σε κινητό.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test.describe('Δημόσιο website', () => {
   test('η αρχική φορτώνει με σωστό τίτλο και ελληνική γλώσσα', async ({ page }) => {

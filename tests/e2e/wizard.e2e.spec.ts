@@ -6,7 +6,7 @@
  *  - "Μυρίζει αέριο": οδηγίες ασφαλείας και τηλέφωνο, χωρίς φόρμα.
  *  - Τα blocks "Οδηγός" και "Φόρμα επικοινωνίας" σε σελίδα του Page Builder.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 
 import { resetSiteChrome, seedSiteChrome, testChrome } from '../helpers/siteChrome'
 import { resetWizard, seedWizard, testWizard } from '../helpers/wizard'

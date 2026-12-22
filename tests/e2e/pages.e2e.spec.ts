@@ -3,7 +3,7 @@
  * κατηγορίες, έργα), το SEO τους, οι ανακατευθύνσεις, η σελίδα 404, το
  * sitemap.xml και το robots.txt. Τρέχει σε desktop ΚΑΙ σε κινητό.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 
 import { renameService, resetContent, seedContent, testContent } from '../helpers/content'
 import { resetSiteChrome, seedSiteChrome } from '../helpers/siteChrome'

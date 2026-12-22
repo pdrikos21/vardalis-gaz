@@ -5,7 +5,7 @@
  *  - Ό,τι μπλοκάρει το Content-Security-Policy αναφέρεται κι αυτό.
  *  - Ο Διαχειριστής βλέπει το πλαίσιο "Σφάλματα" στην αρχική του admin.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, NO_A11Y, type Page, test } from './fixtures'
 import { getPayload } from 'payload'
 
 import config from '../../src/payload.config.js'
@@ -55,7 +55,8 @@ test.describe('Καταγραφή σφαλμάτων', () => {
     expect(doc).toMatchObject({ source: 'browser', path: '/erga', count: 1, resolved: false })
   })
 
-  test('ό,τι μπλοκάρει το CSP αναφέρεται', async ({ page }) => {
+  // Η σελίδα μένει σκόπιμα με ένα ξένο iframe χωρίς τίτλο.
+  test('ό,τι μπλοκάρει το CSP αναφέρεται', { tag: NO_A11Y }, async ({ page }) => {
     await open(page, '/ypiresies')
     await page.evaluate((src) => {
       const frame = document.createElement('iframe')

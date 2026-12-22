@@ -3,7 +3,7 @@
  * Ελέγχει ότι οι νέες συλλογές εμφανίζονται στο μενού, ότι μια κατηγορία
  * δημιουργείται από τη φόρμα και ότι το slug φτιάχνεται αυτόματα σε greeklish.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 
 import { login } from '../helpers/login'
 import { cleanupTestUser, seedTestUser, testUser } from '../helpers/seedUser'

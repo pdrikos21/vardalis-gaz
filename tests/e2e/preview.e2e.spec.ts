@@ -4,7 +4,7 @@
  * ΔΕΝ βλέπουν ποτέ πρόχειρα, ούτε με τον σύνδεσμο της προεπισκόπησης.
  * Το Live Preview του admin δείχνει τη σωστή σελίδα.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 
 import { login } from '../helpers/login'
 import { resetPreview, seedPreview, testPreview } from '../helpers/preview'

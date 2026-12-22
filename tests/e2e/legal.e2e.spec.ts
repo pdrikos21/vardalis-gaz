@@ -4,7 +4,7 @@
  *  - Το έτοιμο κείμενο, με τους πραγματικούς χρόνους διατήρησης.
  *  - Ό,τι γράψει η εταιρεία στο CMS φαίνεται αμέσως στη σελίδα.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { getPayload } from 'payload'
 
 import { lexical } from '../../src/lib/legal.js'

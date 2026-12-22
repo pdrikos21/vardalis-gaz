@@ -3,7 +3,7 @@
  * (desktop). Ελέγχει όλη τη διαδρομή: φόρμα, ανέβασμα μέσω HTTP,
  * επεξεργασία με sharp, αποθήκευση, και ότι η εικόνα σερβίρεται δημόσια.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 import sharp from 'sharp'
 
 import { login } from '../helpers/login'

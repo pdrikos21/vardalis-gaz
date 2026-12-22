@@ -3,7 +3,7 @@
  * μαρτυρίες (μόνο με συγκατάθεση), ομάδα (φωτογραφία ή αρχικά), video και
  * χάρτης που φορτώνουν ΜΟΝΟ όταν τα ζητήσει ο επισκέπτης.
  */
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from './fixtures'
 
 import { resetPeople, seedPeople, testPeople } from '../helpers/builder'
 import { resetSiteChrome, seedSiteChrome } from '../helpers/siteChrome'

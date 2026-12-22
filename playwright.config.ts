@@ -48,11 +48,12 @@ export default defineConfig({
     {
       // Κινητό (Pixel 7, Chromium): μόνο τα tests του δημόσιου website
       // (σελίδες, header, footer, σελίδες περιεχομένου, Page Builder, όλα τα blocks,
-      // η φόρμα επικοινωνίας, ο οδηγός "Τι χρειάζομαι;" και τα νομικά κείμενα).
+      // η φόρμα επικοινωνίας, ο οδηγός "Τι χρειάζομαι;", τα νομικά κείμενα και
+      // ο έλεγχος προσβασιμότητας).
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
       testMatch:
-        /(frontend|header|footer|pages|builder|blocks|trust|inquiry|wizard|legal)\.e2e\.spec\.ts/,
+        /(frontend|header|footer|pages|builder|blocks|trust|inquiry|wizard|legal|a11y)\.e2e\.spec\.ts/,
     },
   ],
   webServer: {

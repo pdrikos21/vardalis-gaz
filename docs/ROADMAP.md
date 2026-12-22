@@ -35,7 +35,7 @@
 
 - **7.1** (έγινε) Cache περιεχομένου με στοχευμένη ανανέωση, σταθερή
   ταχύτητα αρχικής (Lighthouse σε ζεστό server).
-- **7.2** Security headers (CSP, HSTS, προστασία από clickjacking).
+- **7.2** (έγινε) Security headers (CSP με nonce, HSTS, προστασία από clickjacking).
 - **7.3** Προστασία του login του admin και κεντρική καταγραφή σφαλμάτων.
 - **7.4** Έλεγχος προσβασιμότητας (axe) σε κάθε E2E.
 

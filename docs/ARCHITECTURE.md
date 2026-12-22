@@ -533,3 +533,22 @@ footer κάθε σελίδας και κάτω από τη φόρμα επικο
   (η αρχική) πλήρωνε το "κρύο" ξεκίνημα του server.
 - **Μετρήσεις επισκεψιμότητας:** η προβολή στέλνεται όταν ησυχάσει ο browser
   (`requestIdleCallback`), ποτέ την ώρα που αποδίδεται η σελίδα.
+
+## 21. Security headers
+
+Οδηγίες προς τον browser για το τι επιτρέπεται (`src/lib/security-headers.ts`).
+Προστατεύουν τον επισκέπτη ακόμα κι αν κάποτε ξεφύγει ένα λάθος.
+
+- **Content-Security-Policy** σε κάθε σελίδα του site (`src/proxy.ts`): ένα
+  νέο τυχαίο nonce σε κάθε αίτημα, και εκτελούνται ΜΟΝΟ τα scripts που το
+  φέρουν (τα δικά μας, του Next.js). Ένα "φυτεμένο" script (XSS) δεν τρέχει.
+  Iframes μόνο από YouTube, Vimeo και OpenStreetMap: ένας νέος πάροχος video
+  ή χάρτη μπαίνει στο `FRAME_ORIGINS` (το test το απαιτεί).
+- **Admin:** χωρίς έλεγχο των scripts (το Payload έχει δικά του inline
+  scripts), αλλά κανένα άλλο site δεν μπορεί να το βάλει σε iframe.
+- **Σε κάθε απάντηση** (`next.config.ts`): `X-Frame-Options: SAMEORIGIN`
+  (clickjacking), `X-Content-Type-Options: nosniff`, `Referrer-Policy`,
+  `Permissions-Policy` (καμία κάμερα, μικρόφωνο, τοποθεσία, πληρωμή),
+  `Cross-Origin-Opener-Policy`, χωρίς `X-Powered-By`.
+- **HSTS** (πάντα HTTPS, 2 χρόνια) και `upgrade-insecure-requests`: μόνο στον
+  production server, και το δεύτερο μόνο όταν το `SITE_URL` είναι https.

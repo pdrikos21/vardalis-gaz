@@ -21,7 +21,6 @@ import {
   ConeGeometry,
   CurvePath,
   EdgesGeometry,
-  ExtrudeGeometry,
   Fog,
   Group,
   HemisphereLight,
@@ -34,13 +33,10 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
-  Path,
   PerspectiveCamera,
   PlaneGeometry,
   PointLight,
   Scene,
-  Shape,
-  ShapeGeometry,
   ShaderMaterial,
   TubeGeometry,
   Vector3,
@@ -50,6 +46,8 @@ import {
 } from 'three'
 
 import { cameraLeg, journeyEffects, ramp, smoothstep } from '@/lib/gas-journey'
+
+import { buildHouse } from './buildHouse'
 
 /** Τα χρώματα του site (theme.css), και δύο για τη θερμοκρασία. */
 const NIGHT = 0x0c192c
@@ -138,30 +136,6 @@ function flowMaterial(length: number): ShaderMaterial {
       }
     `,
   })
-}
-
-/** Ένας τοίχος με ανοίγματα (παράθυρα, πόρτα), πάχους 0,2 μ. */
-function wallGeometry(
-  width: number,
-  height: number,
-  holes: Array<[number, number, number, number]> = [],
-): ExtrudeGeometry {
-  const shape = new Shape()
-  shape.moveTo(0, 0)
-  shape.lineTo(width, 0)
-  shape.lineTo(width, height)
-  shape.lineTo(0, height)
-  shape.lineTo(0, 0)
-  for (const [x, y, w, h] of holes) {
-    const hole = new Path()
-    hole.moveTo(x, y)
-    hole.lineTo(x + w, y)
-    hole.lineTo(x + w, y + h)
-    hole.lineTo(x, y + h)
-    hole.lineTo(x, y)
-    shape.holes.push(hole)
-  }
-  return new ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: false })
 }
 
 export interface HouseScene {
@@ -256,6 +230,8 @@ export function createHouseScene(canvas: HTMLCanvasElement): HouseScene {
     emissive: new Color(0xffa955),
     emissiveIntensity: 0,
     roughness: 0.4,
+    // Τα τζάμια των πλαϊνών τοίχων "κοιτάζουν" προς τα μέσα: φαίνονται κι από τις δύο μεριές.
+    side: DoubleSide,
   })
   const pipeColdHot = new MeshStandardMaterial({
     color: COLD,
@@ -321,109 +297,20 @@ export function createHouseScene(canvas: HTMLCanvasElement): HouseScene {
   }
 
   // ---------------- Το σπίτι ----------------
+  // Το κοινό σπίτι (buildHouse.ts), με τα υλικά "σχεδίου" της διαδρομής.
   // Δύο ομάδες: το ισόγειο (μένει στη θέση του) και ο όροφος με τη στέγη
   // (σηκώνεται στους σταθμούς 3 και 4, για να φανεί η σωλήνωση).
-  const house = new Group()
-  const upper = new Group()
+  const { house, upper } = buildHouse({
+    floor: floorMaterial,
+    slab: slabMaterial,
+    wall: wallMaterial,
+    upperWall: upperWallMaterial,
+    roof: upperWallMaterial,
+    glass: windowMaterial,
+    line: lineMaterial,
+    upperLine: upperLineMaterial,
+  })
   scene.add(house, upper)
-
-  // Δάπεδα: ισόγειο, και η πλάκα του ορόφου (πάει με τον όροφο).
-  const groundFloor = outlined(new Mesh(new BoxGeometry(10, 0.1, 8), floorMaterial))
-  groundFloor.position.set(0, 0.05, 0)
-  house.add(groundFloor)
-  const slab = outlined(new Mesh(new BoxGeometry(10.2, 0.2, 8.2), slabMaterial), upperLineMaterial)
-  slab.position.set(0, 3.0, 0)
-  upper.add(slab)
-
-  /** Ένας τοίχος στη θέση του, με περίγραμμα (στο ισόγειο ή στον όροφο). */
-  const addWall = (
-    geometry: ExtrudeGeometry,
-    position: [number, number, number],
-    rotationY = 0,
-    floor: 'ground' | 'upper' = 'ground',
-  ): Mesh => {
-    const wall =
-      floor === 'upper'
-        ? outlined(new Mesh(geometry, upperWallMaterial), upperLineMaterial)
-        : outlined(new Mesh(geometry, wallMaterial))
-    wall.position.set(...position)
-    wall.rotation.y = rotationY
-    ;(floor === 'upper' ? upper : house).add(wall)
-    return wall
-  }
-
-  // Πρόσοψη (προς τον δρόμο): πόρτα και παράθυρα, ισόγειο και όροφος.
-  const frontGround: Array<[number, number, number, number]> = [
-    [1.2, 0.9, 1.6, 1.3],
-    [4.2, 0, 1.1, 2.2],
-    [7.2, 0.9, 1.6, 1.3],
-  ]
-  const frontUpper: Array<[number, number, number, number]> = [
-    [1.2, 0.9, 1.6, 1.3],
-    [4.4, 0.9, 1.2, 1.3],
-    [7.2, 0.9, 1.6, 1.3],
-  ]
-  addWall(wallGeometry(10, 3.1, frontGround), [-5, 0, 3.8])
-  addWall(wallGeometry(10, 3, frontUpper), [-5, 3.1, 3.8], 0, 'upper')
-  // Πίσω τοίχος και πλαϊνοί: ένα κομμάτι για το ισόγειο, ένα για τον όροφο.
-  addWall(wallGeometry(10, 3.1), [-5, 0, -4])
-  addWall(
-    wallGeometry(10, 3, [
-      [1.4, 0.9, 1.6, 1.2],
-      [7.0, 0.9, 1.6, 1.2],
-    ]),
-    [-5, 3.1, -4],
-    0,
-    'upper',
-  )
-  addWall(wallGeometry(8, 3.1, [[3.2, 0.9, 1.6, 1.3]]), [-5, 0, 4], Math.PI / 2)
-  addWall(wallGeometry(8, 3), [-5, 3.1, 4], Math.PI / 2, 'upper')
-  addWall(wallGeometry(8, 3.1), [4.8, 0, 4], Math.PI / 2)
-  addWall(wallGeometry(8, 3, [[3.2, 0.9, 1.6, 1.3]]), [4.8, 3.1, 4], Math.PI / 2, 'upper')
-  // Εσωτερικοί τοίχοι: δωμάτια ισογείου και ορόφου.
-  addWall(wallGeometry(5.5, 3), [0.4, 0, -4], -Math.PI / 2)
-  addWall(wallGeometry(8, 2.9), [0, 3.2, -4], -Math.PI / 2, 'upper')
-
-  // Τα τζάμια: σκοτεινά στην αρχή, ζεστό φως στο τέλος.
-  const glass = (
-    width: number,
-    height: number,
-    position: [number, number, number],
-    group: Group,
-  ) => {
-    const pane = new Mesh(new PlaneGeometry(width, height), windowMaterial)
-    pane.position.set(...position)
-    group.add(pane)
-  }
-  for (const [x, y, w, h] of frontGround.filter((hole) => hole[3] < 2)) {
-    glass(w, h, [-5 + x + w / 2, y + h / 2, 3.9], house)
-  }
-  for (const [x, y, w, h] of frontUpper) glass(w, h, [-5 + x + w / 2, 3.1 + y + h / 2, 3.9], upper)
-
-  // Στέγη (δίριχτη) με τα αετώματα.
-  const roofMaterial = upperWallMaterial
-  const roofSlope = Math.hypot(4.4, 2.1)
-  for (const side of [1, -1]) {
-    const roof = outlined(
-      new Mesh(new PlaneGeometry(10, roofSlope), roofMaterial),
-      upperLineMaterial,
-    )
-    roof.position.set(0, 6.1 + 1.05, side * 2.2)
-    // Η "κάτω" άκρη της πλάκας στην υδρορροή, η "πάνω" στον κορφιά.
-    roof.rotation.x = Math.atan2(-side * 4.4, 2.1)
-    upper.add(roof)
-  }
-  const gable = new Shape()
-  gable.moveTo(-4, 0)
-  gable.lineTo(4, 0)
-  gable.lineTo(0, 2.1)
-  gable.lineTo(-4, 0)
-  for (const x of [-5, 5]) {
-    const end = outlined(new Mesh(new ShapeGeometry(gable), roofMaterial), upperLineMaterial)
-    end.position.set(x, 6.1, 0)
-    end.rotation.y = Math.PI / 2
-    upper.add(end)
-  }
 
   // ---------------- Ο μετρητής ----------------
   const meter = outlined(

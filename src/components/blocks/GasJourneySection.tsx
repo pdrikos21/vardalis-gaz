@@ -3,7 +3,7 @@
  * ή τα έτοιμα) και η υπηρεσία κάθε σταθμού. Μόνο δημοσιευμένες υπηρεσίες
  * γίνονται links. Το φόντο είναι πάντα σκούρο (σαν μηχανολογικό σχέδιο).
  */
-import React from 'react'
+import React, { Suspense } from 'react'
 
 import { GasJourneyLazy } from '@/components/site/GasJourneyLazy'
 import { relationId } from '@/lib/catalog'
@@ -25,5 +25,11 @@ export async function GasJourneySection({ block }: { block: GasJourneyBlock }) {
     }
   })
 
-  return <GasJourneyLazy title={block.title} intro={block.intro} stations={stations} />
+  // Δικό του Suspense: η υπόλοιπη σελίδα "ζωντανεύει" (hydration) χωρίς να
+  // περιμένει να κατέβει ο κώδικας της διαδρομής.
+  return (
+    <Suspense fallback={null}>
+      <GasJourneyLazy title={block.title} intro={block.intro} stations={stations} />
+    </Suspense>
+  )
 }

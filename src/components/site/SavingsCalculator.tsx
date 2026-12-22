@@ -16,6 +16,7 @@
  *  - Το αποτέλεσμα ανακοινώνεται στους αναγνώστες οθόνης μισό δευτερόλεπτο
  *    αφού σταματήσει η αλλαγή (όχι σε κάθε βήμα του slider).
  */
+import dynamic from 'next/dynamic'
 import React, { useEffect, useId, useRef, useState } from 'react'
 
 import { ButtonLink } from '@/components/ui'
@@ -49,6 +50,47 @@ import {
 } from '@/lib/savings'
 
 import { SavingsChart } from './SavingsChart'
+
+/**
+ * "Δείτε τη διαφορά" σε δικό του κομμάτι κώδικα, μόνο στον browser: ο
+ * κώδικάς του κατεβαίνει και "ζωντανεύει" όταν ο επισκέπτης φτάσει κοντά
+ * του (NearViewport), όχι με το άνοιγμα της σελίδας.
+ */
+const SavingsHouse = dynamic(() => import('./SavingsHouse').then((module) => module.SavingsHouse), {
+  ssr: false,
+})
+
+/**
+ * Δείχνει τα "παιδιά" του μόνο όταν η θέση του πλησιάσει στην οθόνη (μια
+ * οθόνη πριν). Μέχρι τότε κρατά τον χώρο τους, για να μη "χοροπηδά" η σελίδα.
+ */
+function NearViewport({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        observer.disconnect()
+        setNear(true)
+      },
+      { rootMargin: '100% 0px' },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div
+      ref={ref}
+      className={near ? undefined : 'min-h-[52rem] lg:min-h-[44rem]'}
+      data-testid="savings-house-slot"
+    >
+      {near ? children : null}
+    </div>
+  )
+}
 
 /** Η ερώτηση πάνω από το πεδίο, ανάλογα με το τι ξέρει ο επισκέπτης. */
 const AMOUNT_QUESTIONS: Record<SavingsBasis, string> = {
@@ -182,216 +224,232 @@ export function SavingsCalculator({
   const hintId = `${id}-amount-hint`
 
   return (
-    <div
-      className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12"
-      data-testid="savings-calculator"
-    >
-      {/* ---------------- Τα στοιχεία του επισκέπτη ---------------- */}
-      <div className="grid content-start gap-8">
-        <fieldset>
-          <legend className="font-semibold">Τι ξέρετε για τη θέρμανσή σας;</legend>
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-3 lg:grid-cols-1">
-            {SAVINGS_BASES.map((option) => (
-              <Choice
-                key={option}
-                name={`${id}-basis`}
-                value={option}
-                checked={basis === option}
-                onSelect={() => chooseBasis(option)}
-              >
-                {BASIS_LABELS[option]}
-              </Choice>
-            ))}
-          </div>
-        </fieldset>
-
-        <div>
-          <label htmlFor={`${id}-amount`} className="block font-semibold">
-            {AMOUNT_QUESTIONS[basis]}
-          </label>
-          <p id={hintId} className="mt-1 text-sm text-steel">
-            {basis === 'litra'
-              ? `Ένα τυπικό διαμέρισμα 100 ${SQUARE_METRES} καίει 1000 με 1500 λίτρα.`
-              : basis === 'euro'
-                ? 'Το σύνολο των παραγγελιών πετρελαίου για έναν χειμώνα.'
-                : 'Η επιφάνεια που θερμαίνεται.'}
-          </p>
-          <div className="mt-3 flex items-stretch">
-            <input
-              id={`${id}-amount`}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              value={amountText}
-              onChange={(event) => setAmountText(event.target.value)}
-              aria-invalid={!valid}
-              aria-describedby={valid ? hintId : `${hintId} ${errorId}`}
-              className={cn(
-                'block w-full min-w-0 rounded-l-control border bg-white px-3.5 py-3 text-lg font-semibold text-night tabular-nums',
-                valid
-                  ? 'border-rule-strong'
-                  : 'border-error shadow-[inset_0_0_0_1px_var(--color-error)]',
-              )}
-            />
-            <span className="flex items-center rounded-r-control border border-l-0 border-rule-strong bg-paper px-4 text-steel">
-              {BASIS_UNITS[basis]}
-            </span>
-          </div>
-          {!valid ? (
-            <p id={errorId} className="mt-2 text-sm font-semibold text-error">
-              Γράψτε έναν αριθμό από {formatNumber(limits.min)} έως {formatNumber(limits.max)}.
-            </p>
-          ) : null}
-          <input
-            type="range"
-            min={limits.sliderMin}
-            max={limits.sliderMax}
-            step={limits.step}
-            value={sliderValue}
-            onChange={(event) => setAmountText(event.target.value)}
-            aria-label={`${AMOUNT_QUESTIONS[basis]} (ρυθμιστικό)`}
-            aria-valuetext={`${formatNumber(sliderValue)} ${BASIS_UNITS[basis]}`}
-            className="mt-4 block w-full accent-pipe"
-          />
-        </div>
-
-        {basis === 'tm' ? (
+    <div className="grid gap-10 lg:gap-12" data-testid="savings-calculator">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
+        {/* ---------------- Τα στοιχεία του επισκέπτη ---------------- */}
+        <div className="grid content-start gap-8">
           <fieldset>
-            <legend className="font-semibold">Πώς είναι η μόνωση του σπιτιού;</legend>
-            <div className="mt-3 grid gap-2.5">
-              {INSULATIONS.map((option) => (
+            <legend className="font-semibold">Τι ξέρετε για τη θέρμανσή σας;</legend>
+            <div className="mt-3 grid gap-2.5 sm:grid-cols-3 lg:grid-cols-1">
+              {SAVINGS_BASES.map((option) => (
                 <Choice
                   key={option}
-                  name={`${id}-insulation`}
+                  name={`${id}-basis`}
                   value={option}
-                  checked={insulation === option}
-                  onSelect={() => setInsulation(option)}
+                  checked={basis === option}
+                  onSelect={() => chooseBasis(option)}
                 >
-                  {INSULATION_LABELS[option]}
+                  {BASIS_LABELS[option]}
                 </Choice>
               ))}
             </div>
           </fieldset>
-        ) : null}
 
-        <fieldset>
-          <legend className="font-semibold">Πόσο παλιός είναι ο λέβητας πετρελαίου;</legend>
-          <div className="mt-3 grid gap-2.5">
-            {BOILER_AGES.map((option) => (
-              <Choice
-                key={option}
-                name={`${id}-age`}
-                value={option}
-                checked={age === option}
-                onSelect={() => setAge(option)}
-              >
-                {BOILER_AGE_LABELS[option]}
-              </Choice>
-            ))}
-          </div>
-        </fieldset>
-      </div>
-
-      {/* ---------------- Το αποτέλεσμα ---------------- */}
-      <div className="on-night blueprint-grid rounded-card p-6 sm:p-8" data-testid="savings-result">
-        <Heading className="text-base font-semibold text-steel-night [font-variation-settings:var(--font-body-axes)]">
-          Εξοικονόμηση με φυσικό αέριο
-        </Heading>
-        <p className="mt-2 flex items-baseline gap-3">
-          <span
-            className="font-heading text-[clamp(3rem,2rem+4vw,4.5rem)] leading-none text-gasline tabular-nums [font-variation-settings:var(--font-heading-axes)]"
-            data-testid="savings-amount"
-          >
-            {result ? `${formatNumber(roundMoney(shownSaving))} ${EURO}` : '-'}
-          </span>
-          <span className="text-lg text-steel-night">τον χρόνο</span>
-        </p>
-        {result && result.saving > 0 ? (
-          <p className="mt-2 text-steel-night">
-            {formatNumber(result.savingPercent)}% λιγότερα στη θέρμανση, χωρίς παραγγελίες και
-            δεξαμενή.
-          </p>
-        ) : result ? (
-          <p className="mt-2 text-steel-night">
-            Με αυτά τα στοιχεία το φυσικό αέριο δεν φέρνει εξοικονόμηση. Μιλήστε μας: ίσως ταιριάζει
-            άλλη λύση.
-          </p>
-        ) : (
-          <p className="mt-2 text-steel-night">Συμπληρώστε το ποσό για να δείτε τον υπολογισμό.</p>
-        )}
-
-        {result ? (
-          <>
-            {/* Οι δύο λογαριασμοί, δίπλα δίπλα. */}
-            <dl className="mt-7 grid gap-4">
-              {(
-                [
-                  ['Σήμερα, με πετρέλαιο', result.oilCost, 'bg-steel-night'],
-                  ['Με φυσικό αέριο', result.gasCost, 'bg-meter'],
-                ] as const
-              ).map(([label, cost, color]) => (
-                // Μέσα σε <dl> επιτρέπονται μόνο dt/dd: η μπάρα μπαίνει σε δικό της dd.
-                <div key={label} className="grid grid-cols-[1fr_auto] items-baseline gap-x-4">
-                  <dt className="text-steel-night">{label}</dt>
-                  <dd className="font-semibold tabular-nums">
-                    {formatNumber(roundMoney(cost))} {EURO} / χρόνο
-                  </dd>
-                  <dd className="col-span-2 mt-2 h-2.5 bg-white/10" aria-hidden>
-                    <div
-                      className={cn(
-                        'h-full motion-safe:transition-[width] motion-safe:duration-300',
-                        color,
-                      )}
-                      style={{
-                        width: `${Math.max(2, (cost / Math.max(result.oilCost, result.gasCost)) * 100)}%`,
-                      }}
-                    />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-
-            <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/15 pt-6">
-              <div>
-                <dt className="text-sm text-steel-night">Απόσβεση μετατροπής</dt>
-                <dd className="mt-1 text-xl font-semibold" data-testid="savings-payback">
-                  {result.paybackYears !== null
-                    ? `${formatDecimal(result.paybackYears)} χρόνια`
-                    : 'δεν αποσβένεται'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm text-steel-night">Λιγότερο {CO2}</dt>
-                <dd className="mt-1 text-xl font-semibold">
-                  {formatDecimal(Math.max(0, result.co2SavedKg) / 1000)} τόνοι τον χρόνο
-                </dd>
-              </div>
-            </dl>
-
-            <div className="mt-8">
-              <SavingsChart points={points!} paybackYears={result.paybackYears} />
+          <div>
+            <label htmlFor={`${id}-amount`} className="block font-semibold">
+              {AMOUNT_QUESTIONS[basis]}
+            </label>
+            <p id={hintId} className="mt-1 text-sm text-steel">
+              {basis === 'litra'
+                ? `Ένα τυπικό διαμέρισμα 100 ${SQUARE_METRES} καίει 1000 με 1500 λίτρα.`
+                : basis === 'euro'
+                  ? 'Το σύνολο των παραγγελιών πετρελαίου για έναν χειμώνα.'
+                  : 'Η επιφάνεια που θερμαίνεται.'}
+            </p>
+            <div className="mt-3 flex items-stretch">
+              <input
+                id={`${id}-amount`}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                value={amountText}
+                onChange={(event) => setAmountText(event.target.value)}
+                aria-invalid={!valid}
+                aria-describedby={valid ? hintId : `${hintId} ${errorId}`}
+                className={cn(
+                  'block w-full min-w-0 rounded-l-control border bg-white px-3.5 py-3 text-lg font-semibold text-night tabular-nums',
+                  valid
+                    ? 'border-rule-strong'
+                    : 'border-error shadow-[inset_0_0_0_1px_var(--color-error)]',
+                )}
+              />
+              <span className="flex items-center rounded-r-control border border-l-0 border-rule-strong bg-paper px-4 text-steel">
+                {BASIS_UNITS[basis]}
+              </span>
             </div>
-          </>
-        ) : null}
+            {!valid ? (
+              <p id={errorId} className="mt-2 text-sm font-semibold text-error">
+                Γράψτε έναν αριθμό από {formatNumber(limits.min)} έως {formatNumber(limits.max)}.
+              </p>
+            ) : null}
+            <input
+              type="range"
+              min={limits.sliderMin}
+              max={limits.sliderMax}
+              step={limits.step}
+              value={sliderValue}
+              onChange={(event) => setAmountText(event.target.value)}
+              aria-label={`${AMOUNT_QUESTIONS[basis]} (ρυθμιστικό)`}
+              aria-valuetext={`${formatNumber(sliderValue)} ${BASIS_UNITS[basis]}`}
+              className="mt-4 block w-full accent-pipe"
+            />
+          </div>
 
-        <div className="mt-8 flex flex-wrap gap-3">
-          <ButtonLink href={quoteHref} variant="accent" size="lg" icon="mail">
-            Ζητήστε προσφορά
-          </ButtonLink>
+          {basis === 'tm' ? (
+            <fieldset>
+              <legend className="font-semibold">Πώς είναι η μόνωση του σπιτιού;</legend>
+              <div className="mt-3 grid gap-2.5">
+                {INSULATIONS.map((option) => (
+                  <Choice
+                    key={option}
+                    name={`${id}-insulation`}
+                    value={option}
+                    checked={insulation === option}
+                    onSelect={() => setInsulation(option)}
+                  >
+                    {INSULATION_LABELS[option]}
+                  </Choice>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+
+          <fieldset>
+            <legend className="font-semibold">Πόσο παλιός είναι ο λέβητας πετρελαίου;</legend>
+            <div className="mt-3 grid gap-2.5">
+              {BOILER_AGES.map((option) => (
+                <Choice
+                  key={option}
+                  name={`${id}-age`}
+                  value={option}
+                  checked={age === option}
+                  onSelect={() => setAge(option)}
+                >
+                  {BOILER_AGE_LABELS[option]}
+                </Choice>
+              ))}
+            </div>
+          </fieldset>
         </div>
 
-        <p className="mt-6 text-sm text-steel-night">
-          Ενδεικτικός υπολογισμός{date ? ` με τιμές της ${date}` : ''}: πετρέλαιο{' '}
-          {formatDecimal(settings.oilPrice, 2)} {EURO} το λίτρο, φυσικό αέριο{' '}
-          {formatDecimal(settings.gasPrice, 3)} {EURO} την kWh, μετατροπή περίπου{' '}
-          {formatNumber(settings.conversionCost)} {EURO}. Την ακριβή προσφορά τη δίνουμε μετά από
-          αυτοψία στον χώρο σας.
-        </p>
+        {/* ---------------- Το αποτέλεσμα ---------------- */}
+        <div
+          className="on-night blueprint-grid rounded-card p-6 sm:p-8"
+          data-testid="savings-result"
+        >
+          <Heading className="text-base font-semibold text-steel-night [font-variation-settings:var(--font-body-axes)]">
+            Εξοικονόμηση με φυσικό αέριο
+          </Heading>
+          <p className="mt-2 flex items-baseline gap-3">
+            <span
+              className="font-heading text-[clamp(3rem,2rem+4vw,4.5rem)] leading-none text-gasline tabular-nums [font-variation-settings:var(--font-heading-axes)]"
+              data-testid="savings-amount"
+            >
+              {result ? `${formatNumber(roundMoney(shownSaving))} ${EURO}` : '-'}
+            </span>
+            <span className="text-lg text-steel-night">τον χρόνο</span>
+          </p>
+          {result && result.saving > 0 ? (
+            <p className="mt-2 text-steel-night">
+              {formatNumber(result.savingPercent)}% λιγότερα στη θέρμανση, χωρίς παραγγελίες και
+              δεξαμενή.
+            </p>
+          ) : result ? (
+            <p className="mt-2 text-steel-night">
+              Με αυτά τα στοιχεία το φυσικό αέριο δεν φέρνει εξοικονόμηση. Μιλήστε μας: ίσως
+              ταιριάζει άλλη λύση.
+            </p>
+          ) : (
+            <p className="mt-2 text-steel-night">
+              Συμπληρώστε το ποσό για να δείτε τον υπολογισμό.
+            </p>
+          )}
 
-        <p className="sr-only" aria-live="polite" aria-atomic="true">
-          {announced}
-        </p>
+          {result ? (
+            <>
+              {/* Οι δύο λογαριασμοί, δίπλα δίπλα. */}
+              <dl className="mt-7 grid gap-4">
+                {(
+                  [
+                    ['Σήμερα, με πετρέλαιο', result.oilCost, 'bg-steel-night'],
+                    ['Με φυσικό αέριο', result.gasCost, 'bg-meter'],
+                  ] as const
+                ).map(([label, cost, color]) => (
+                  // Μέσα σε <dl> επιτρέπονται μόνο dt/dd: η μπάρα μπαίνει σε δικό της dd.
+                  <div key={label} className="grid grid-cols-[1fr_auto] items-baseline gap-x-4">
+                    <dt className="text-steel-night">{label}</dt>
+                    <dd className="font-semibold tabular-nums">
+                      {formatNumber(roundMoney(cost))} {EURO} / χρόνο
+                    </dd>
+                    <dd className="col-span-2 mt-2 h-2.5 bg-white/10" aria-hidden>
+                      <div
+                        className={cn(
+                          'h-full motion-safe:transition-[width] motion-safe:duration-300',
+                          color,
+                        )}
+                        style={{
+                          width: `${Math.max(2, (cost / Math.max(result.oilCost, result.gasCost)) * 100)}%`,
+                        }}
+                      />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/15 pt-6">
+                <div>
+                  <dt className="text-sm text-steel-night">Απόσβεση μετατροπής</dt>
+                  <dd className="mt-1 text-xl font-semibold" data-testid="savings-payback">
+                    {result.paybackYears !== null
+                      ? `${formatDecimal(result.paybackYears)} χρόνια`
+                      : 'δεν αποσβένεται'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-steel-night">Λιγότερο {CO2}</dt>
+                  <dd className="mt-1 text-xl font-semibold">
+                    {formatDecimal(Math.max(0, result.co2SavedKg) / 1000)} τόνοι τον χρόνο
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-8">
+                <SavingsChart points={points!} paybackYears={result.paybackYears} />
+              </div>
+            </>
+          ) : null}
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <ButtonLink href={quoteHref} variant="accent" size="lg" icon="mail">
+              Ζητήστε προσφορά
+            </ButtonLink>
+          </div>
+
+          <p className="mt-6 text-sm text-steel-night">
+            Ενδεικτικός υπολογισμός{date ? ` με τιμές της ${date}` : ''}: πετρέλαιο{' '}
+            {formatDecimal(settings.oilPrice, 2)} {EURO} το λίτρο, φυσικό αέριο{' '}
+            {formatDecimal(settings.gasPrice, 3)} {EURO} την kWh, μετατροπή περίπου{' '}
+            {formatNumber(settings.conversionCost)} {EURO}. Την ακριβή προσφορά τη δίνουμε μετά από
+            αυτοψία στον χώρο σας.
+          </p>
+
+          <p className="sr-only" aria-live="polite" aria-atomic="true">
+            {announced}
+          </p>
+        </div>
       </div>
+
+      {/* "Δείτε τη διαφορά": θερμική κάμερα και ζωντανοί μετρητές (κύμα 10.3). */}
+      {result ? (
+        <NearViewport>
+          <SavingsHouse
+            result={result}
+            settings={settings}
+            input={input}
+            headingLevel={headingLevel}
+          />
+        </NearViewport>
+      ) : null}
     </div>
   )
 }

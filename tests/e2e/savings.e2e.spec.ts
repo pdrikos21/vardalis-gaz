@@ -85,7 +85,7 @@ test.describe('Υπολογιστής εξοικονόμησης', () => {
     await expect(page.getByTestId('savings-payback')).toHaveText('5,1 χρόνια')
 
     // Με το πληκτρολόγιο, στο slider: ένα βήμα = 50 λίτρα.
-    const slider = page.getByRole('slider')
+    const slider = page.getByRole('slider', { name: /ρυθμιστικό/ })
     await slider.focus()
     await page.keyboard.press('ArrowRight')
     await expect(field).toHaveValue('2050')

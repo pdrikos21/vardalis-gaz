@@ -29,9 +29,11 @@ import {
   WebGLRenderer,
 } from 'three'
 
+import { createFrameMeter, nextPixelRatio, startPixelRatio } from '@/lib/render-quality'
 import { thermalGlsl, thermalHex, type ThermalReading } from '@/lib/thermal'
 
 import { buildHouse } from './buildHouse'
+import type { SceneOptions } from './HouseScene'
 
 export interface ThermalScene {
   /** Πού είναι η γραμμή της σύγκρισης (0 = όλο "μετά", 1 = όλο "πριν"). */
@@ -138,10 +140,25 @@ function plumeMaterial(): ShaderMaterial {
 /** Πόσα "σύννεφα" καυσαερίων ανεβαίνουν ταυτόχρονα. */
 const PUFFS = 8
 
-export function createThermalScene(canvas: HTMLCanvasElement): ThermalScene {
+export function createThermalScene(
+  canvas: HTMLCanvasElement,
+  options: SceneOptions = {},
+): ThermalScene {
   const renderer = new WebGLRenderer({ canvas, antialias: true })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
+  // Ανάλυση: της οθόνης (με όριο), και πιο χαμηλή αν η συσκευή δεν προλαβαίνει.
+  let pixelRatio = startPixelRatio(window.devicePixelRatio)
+  renderer.setPixelRatio(pixelRatio)
   renderer.setScissorTest(true)
+  const frameMeter = createFrameMeter()
+
+  // Αν χαθεί το WebGL: σταματά η κίνηση και ειδοποιείται το component.
+  const onContextLost = (event: Event) => {
+    event.preventDefault()
+    running = false
+    cancelAnimationFrame(frame)
+    options.onLost?.()
+  }
+  canvas.addEventListener('webglcontextlost', onContextLost)
 
   const scene = new Scene()
   scene.background = new Color(thermalHex(0.03))
@@ -260,7 +277,17 @@ export function createThermalScene(canvas: HTMLCanvasElement): ThermalScene {
   const loop = (now: number) => {
     if (!running) return
     time += Math.min(0.1, (now - last) / 1000)
+    // Κάθε λίγα frames: αν η συσκευή αργεί, μικρότερη ανάλυση.
+    const average = frameMeter.add(now - last)
     last = now
+    if (average !== null) {
+      const next = nextPixelRatio(pixelRatio, average)
+      if (next !== pixelRatio) {
+        pixelRatio = next
+        renderer.setPixelRatio(next)
+        renderer.setSize(width, height, false)
+      }
+    }
     render()
     frame = requestAnimationFrame(loop)
   }
@@ -301,6 +328,7 @@ export function createThermalScene(canvas: HTMLCanvasElement): ThermalScene {
     },
     dispose() {
       this.stop()
+      canvas.removeEventListener('webglcontextlost', onContextLost)
       scene.traverse((object: Object3D) => {
         const mesh = object as Mesh
         mesh.geometry?.dispose()

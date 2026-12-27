@@ -49,6 +49,7 @@ import {
   thermalReading,
 } from '@/lib/thermal'
 
+import { whenEngaged } from './house/whenEngaged'
 import type { ThermalScene } from './house/ThermalScene'
 import { ThermalDiagram } from './ThermalDiagram'
 
@@ -186,6 +187,7 @@ export function SavingsHouse({
     if (!section || !canvas || reduced || !supportsWebGL()) return
 
     let cancelled = false
+    let stopWaiting = () => {}
     let scene: ThermalScene | null = null
     const resize = new ResizeObserver(([entry]) => {
       if (entry) scene?.resize(entry.contentRect.width, entry.contentRect.height)
@@ -194,20 +196,34 @@ export function SavingsHouse({
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
         near.disconnect()
-        setMode('loading')
-        import('./house/ThermalScene')
-          .then(({ createThermalScene }) => {
-            if (cancelled) return
-            scene = createThermalScene(canvas)
-            sceneRef.current = scene
-            const box = canvas.getBoundingClientRect()
-            scene.resize(box.width, box.height)
-            resize.observe(canvas)
-            setMode('webgl')
-          })
-          .catch(() => {
-            if (!cancelled) setMode('static')
-          })
+        // Η σκηνή κατεβαίνει με την πρώτη κίνηση του επισκέπτη (scroll,
+        // άγγιγμα, πλήκτρο), όχι με το άνοιγμα της σελίδας (whenEngaged.ts).
+        stopWaiting = whenEngaged(() => {
+          if (cancelled) return
+          setMode('loading')
+          import('./house/ThermalScene')
+            .then(({ createThermalScene }) => {
+              if (cancelled) return
+              scene = createThermalScene(canvas, {
+                // Χάθηκε το WebGL: πίσω στο στατικό σχέδιο, χωρίς μαύρη οθόνη.
+                onLost: () => {
+                  resize.disconnect()
+                  scene?.dispose()
+                  scene = null
+                  sceneRef.current = null
+                  setMode('static')
+                },
+              })
+              sceneRef.current = scene
+              const box = canvas.getBoundingClientRect()
+              scene.resize(box.width, box.height)
+              resize.observe(canvas)
+              setMode('webgl')
+            })
+            .catch(() => {
+              if (!cancelled) setMode('static')
+            })
+        })
       },
       // Λίγο πριν φτάσει στην οθόνη (όχι νωρίτερα: η σελίδα φορτώνει πρώτα).
       { rootMargin: '50% 0px' },
@@ -215,6 +231,7 @@ export function SavingsHouse({
     near.observe(section)
     return () => {
       cancelled = true
+      stopWaiting()
       near.disconnect()
       resize.disconnect()
       scene?.dispose()
@@ -318,6 +335,7 @@ export function SavingsHouse({
                 mode === 'webgl' ? 'opacity-100' : 'opacity-0',
               )}
               aria-hidden
+              data-testid="savings-house-canvas"
             />
 
             {/* Ετικέτες των δύο πλευρών. */}

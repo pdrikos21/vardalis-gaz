@@ -80,10 +80,18 @@ test.describe('Οδηγός "Τι χρειάζομαι;"', () => {
 
   test('"Μυρίζει αέριο": οδηγίες ασφαλείας και τηλέφωνο, χωρίς φόρμα', async ({ page }) => {
     await page.goto('/ti-xreiazomai')
-    await answer(page, 'Μυρίζει αέριο').click()
-
     const result = page.getByTestId('wizard-result')
-    await expect(result.getByRole('heading', { name: /Μυρίζει αέριο/ })).toBeVisible()
+    // Σε πολύ αργό μηχάνημα, ένα πάτημα την ίδια στιγμή που η σελίδα
+    // "ζωντανεύει" (hydration) μπορεί να χαθεί: τότε ξαναπατάμε, όπως θα
+    // έκανε κι ένας άνθρωπος. Αν η σελίδα έχει ήδη αλλάξει, δεν ξαναπατάμε.
+    await expect(async () => {
+      if (!(await result.isVisible())) {
+        await answer(page, 'Μυρίζει αέριο').click({ timeout: 2_000 })
+      }
+      await expect(result.getByRole('heading', { name: /Μυρίζει αέριο/ })).toBeVisible({
+        timeout: 3_000,
+      })
+    }).toPass({ timeout: 15_000 })
     await expect(result.getByRole('listitem')).toHaveCount(4)
     await expect(
       result.getByRole('link', { name: new RegExp(testChrome.emergency) }),

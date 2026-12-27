@@ -27,6 +27,14 @@ async function house(page: Page) {
   return section
 }
 
+/** "Χάνει" το WebGL του canvas (όπως σε ένα παλιό κινητό με πολλές 3D σελίδες). */
+async function loseWebGL(page: Page, canvasTestId: string) {
+  await page.getByTestId(canvasTestId).evaluate((canvas: HTMLCanvasElement) => {
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  })
+}
+
 test.describe('Δείτε τη διαφορά', () => {
   test.beforeAll(async () => {
     await resetSiteChrome()
@@ -71,6 +79,27 @@ test.describe('Δείτε τη διαφορά', () => {
     // Με κουμπί, οι μετρητές παίζουν από την αρχή.
     await section.getByRole('button', { name: 'Παίξτε τους μετρητές' }).click()
     await expect(section.getByRole('button', { name: 'Παύση' })).toBeVisible()
+  })
+
+  test('χάνεται το WebGL: πίσω στο στατικό σχέδιο, οι μετρητές συνεχίζουν', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto('/exoikonomisi')
+    const section = await house(page)
+    const webgl = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'))
+    })
+    test.skip(!webgl, 'Ο browser των tests δεν έχει WebGL.')
+    await expect(section).toHaveAttribute('data-mode', 'webgl', { timeout: 20_000 })
+    await loseWebGL(page, 'savings-house-canvas')
+    await expect(section).toHaveAttribute('data-mode', 'static')
+    // Η σύγκριση δουλεύει και στο σχέδιο.
+    const split = section.getByRole('slider', { name: /Σύγκριση/ })
+    await split.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByTestId('savings-house-view')).toHaveAttribute('data-split', '51')
+    expect(errors).toEqual([])
   })
 
   test('κανονικά: 3D σκηνή, μετρητές που τρέχουν, παύση', async ({ page }) => {

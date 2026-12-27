@@ -80,11 +80,29 @@ const styleguideAssertions = {
   'categories:seo': 'off',
 }
 
+// ---- Όρια για τη σελίδα με τις 3D ενότητες (/styleguide/3d) ----
+// ΙΔΙΑ αυστηρά με τις πραγματικές σελίδες: δείχνει τι κοστίζει στο άνοιγμα
+// μιας σελίδας η "Διαδρομή του αερίου" και το "Δείτε τη διαφορά" (το
+// three.js πρέπει να κατεβαίνει μόνο όταν φτάσει ο επισκέπτης στην ενότητα).
+// Μόνο το SEO δεν μετρά: είναι εσωτερική σελίδα (noindex).
+const demo3dAssertions = {
+  ...publicPageAssertions,
+  'categories:seo': 'off',
+}
+
 // Σελίδες που μετράμε: αρχική, λίστες υπηρεσιών και έργων, επικοινωνία
-// (η φόρμα), υπολογιστής εξοικονόμησης (ζωντανό γράφημα), οδηγός σχεδίασης.
-// Ο οδηγός σχεδίασης δείχνει ΟΛΑ τα δομικά στοιχεία: έτσι ο έλεγχος
-// προσβασιμότητας καλύπτει κάθε κουμπί, κάρτα και πεδίο.
-const PATHS = ['/', '/ypiresies', '/erga', '/epikoinonia', '/exoikonomisi', '/styleguide']
+// (η φόρμα), υπολογιστής εξοικονόμησης (ζωντανό γράφημα), οδηγός σχεδίασης
+// και οι 3D ενότητες. Ο οδηγός σχεδίασης δείχνει ΟΛΑ τα δομικά στοιχεία:
+// έτσι ο έλεγχος προσβασιμότητας καλύπτει κάθε κουμπί, κάρτα και πεδίο.
+const PATHS = [
+  '/',
+  '/ypiresies',
+  '/erga',
+  '/epikoinonia',
+  '/exoikonomisi',
+  '/styleguide',
+  '/styleguide/3d',
+]
 
 module.exports = {
   ci: {
@@ -100,10 +118,14 @@ module.exports = {
       numberOfRuns: 3,
     },
     assert: {
-      // Κάθε σελίδα με τα δικά της όρια: κάθε διεύθυνση ταιριάζει σε ΕΝΑ από τα δύο.
+      // Κάθε σελίδα με τα δικά της όρια: κάθε διεύθυνση ταιριάζει σε ΕΝΑ από τα τρία.
       assertMatrix: [
         { matchingUrlPattern: '/styleguide$', assertions: styleguideAssertions },
-        { matchingUrlPattern: '^(?!.*/styleguide$)', assertions: publicPageAssertions },
+        { matchingUrlPattern: '/styleguide/3d$', assertions: demo3dAssertions },
+        {
+          matchingUrlPattern: '^(?!.*/styleguide(/3d)?$)',
+          assertions: publicPageAssertions,
+        },
       ],
     },
     upload: {

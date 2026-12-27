@@ -27,6 +27,7 @@ import { cn } from '@/lib/cn'
 import { activeStation, type JourneyStationView, scrollProgress } from '@/lib/gas-journey'
 
 import { GasJourneyDiagram } from './GasJourneyDiagram'
+import { whenEngaged } from './house/whenEngaged'
 import type { HouseScene } from './house/HouseScene'
 
 /** static: σχέδιο, loading: κατεβαίνει η σκηνή, webgl: η 3D σκηνή παίζει. */
@@ -92,6 +93,7 @@ export function GasJourney({
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !supportsWebGL()) return
 
     let cancelled = false
+    let stopWaiting = () => {}
     let scene: HouseScene | null = null
     let visible = false
 
@@ -107,24 +109,38 @@ export function GasJourney({
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
         near.disconnect()
-        setMode('loading')
-        import('./house/HouseScene')
-          .then(({ createHouseScene }) => {
-            if (cancelled) return
-            scene = createHouseScene(canvas)
-            sceneRef.current = scene
-            const box = canvas.getBoundingClientRect()
-            scene.resize(box.width, box.height)
-            const rect = track.getBoundingClientRect()
-            scene.setProgress(scrollProgress(rect.top, rect.height, window.innerHeight))
-            resize.observe(canvas)
-            if (visible) scene.start()
-            setMode('webgl')
-          })
-          .catch(() => {
-            // Π.χ. χάθηκε η σύνδεση: μένει το στατικό σχέδιο.
-            if (!cancelled) setMode('static')
-          })
+        // Η σκηνή κατεβαίνει με την πρώτη κίνηση του επισκέπτη (scroll,
+        // άγγιγμα, πλήκτρο), όχι με το άνοιγμα της σελίδας (whenEngaged.ts).
+        stopWaiting = whenEngaged(() => {
+          if (cancelled) return
+          setMode('loading')
+          import('./house/HouseScene')
+            .then(({ createHouseScene }) => {
+              if (cancelled) return
+              scene = createHouseScene(canvas, {
+                // Χάθηκε το WebGL: πίσω στο στατικό σχέδιο, χωρίς μαύρη οθόνη.
+                onLost: () => {
+                  resize.disconnect()
+                  scene?.dispose()
+                  scene = null
+                  sceneRef.current = null
+                  setMode('static')
+                },
+              })
+              sceneRef.current = scene
+              const box = canvas.getBoundingClientRect()
+              scene.resize(box.width, box.height)
+              const rect = track.getBoundingClientRect()
+              scene.setProgress(scrollProgress(rect.top, rect.height, window.innerHeight))
+              resize.observe(canvas)
+              if (visible) scene.start()
+              setMode('webgl')
+            })
+            .catch(() => {
+              // Π.χ. χάθηκε η σύνδεση: μένει το στατικό σχέδιο.
+              if (!cancelled) setMode('static')
+            })
+        })
       },
       // Ξεκινά να κατεβαίνει λίγο πριν φτάσει η ενότητα στην οθόνη.
       { rootMargin: '150% 0px' },
@@ -134,6 +150,7 @@ export function GasJourney({
 
     return () => {
       cancelled = true
+      stopWaiting()
       near.disconnect()
       inView.disconnect()
       resize.disconnect()

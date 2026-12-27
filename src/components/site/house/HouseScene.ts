@@ -46,6 +46,7 @@ import {
 } from 'three'
 
 import { cameraLeg, journeyEffects, ramp, smoothstep } from '@/lib/gas-journey'
+import { createFrameMeter, nextPixelRatio, startPixelRatio } from '@/lib/render-quality'
 
 import { buildHouse } from './buildHouse'
 
@@ -150,13 +151,36 @@ export interface HouseScene {
   dispose(): void
 }
 
-export function createHouseScene(canvas: HTMLCanvasElement): HouseScene {
+export interface SceneOptions {
+  /**
+   * Η κάρτα γραφικών "έχασε" τη σκηνή (συμβαίνει σε παλιά κινητά, ή όταν
+   * ανοίξουν πολλές 3D σελίδες). Όποιος τη χρησιμοποιεί γυρίζει στο σχέδιο.
+   */
+  onLost?: () => void
+}
+
+export function createHouseScene(
+  canvas: HTMLCanvasElement,
+  options: SceneOptions = {},
+): HouseScene {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
     powerPreference: 'high-performance',
   })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75))
+  // Ανάλυση: της οθόνης (με όριο), και πιο χαμηλή αν η συσκευή δεν προλαβαίνει.
+  let pixelRatio = startPixelRatio(window.devicePixelRatio)
+  renderer.setPixelRatio(pixelRatio)
+  const frameMeter = createFrameMeter()
+
+  // Αν χαθεί το WebGL: σταματά η κίνηση και ειδοποιείται το component.
+  const onContextLost = (event: Event) => {
+    event.preventDefault()
+    running = false
+    cancelAnimationFrame(frame)
+    options.onLost?.()
+  }
+  canvas.addEventListener('webglcontextlost', onContextLost)
 
   const scene = new Scene()
   scene.background = new Color(NIGHT)
@@ -422,6 +446,9 @@ export function createHouseScene(canvas: HTMLCanvasElement): HouseScene {
   const warm = new Color(WARM)
   // Σε όρθια οθόνη (κινητό) η κάμερα πάει λίγο πιο πίσω, για να χωρά το σπίτι.
   let distance = 1
+  let width = 1
+  let height = 1
+  let lastFrame = 0
 
   const render = () => {
     const time = (performance.now() - start) / 1000
@@ -477,8 +504,19 @@ export function createHouseScene(canvas: HTMLCanvasElement): HouseScene {
     renderer.render(scene, camera)
   }
 
-  const loop = () => {
+  const loop = (now: number) => {
     if (!running) return
+    // Κάθε λίγα frames: αν η συσκευή αργεί, μικρότερη ανάλυση.
+    const average = frameMeter.add(now - lastFrame)
+    lastFrame = now
+    if (average !== null) {
+      const next = nextPixelRatio(pixelRatio, average)
+      if (next !== pixelRatio) {
+        pixelRatio = next
+        renderer.setPixelRatio(next)
+        renderer.setSize(width, height, false)
+      }
+    }
     render()
     frame = requestAnimationFrame(loop)
   }
@@ -491,14 +529,17 @@ export function createHouseScene(canvas: HTMLCanvasElement): HouseScene {
     start() {
       if (running) return
       running = true
+      lastFrame = performance.now()
       frame = requestAnimationFrame(loop)
     },
     stop() {
       running = false
       cancelAnimationFrame(frame)
     },
-    resize(width, height) {
-      if (width === 0 || height === 0) return
+    resize(nextWidth, nextHeight) {
+      if (nextWidth === 0 || nextHeight === 0) return
+      width = nextWidth
+      height = nextHeight
       renderer.setSize(width, height, false)
       camera.aspect = width / height
       distance = camera.aspect < 1 ? 1 + (1 - camera.aspect) * 1.7 : 1
@@ -516,6 +557,7 @@ export function createHouseScene(canvas: HTMLCanvasElement): HouseScene {
     },
     dispose() {
       this.stop()
+      canvas.removeEventListener('webglcontextlost', onContextLost)
       scene.traverse((object: Object3D) => {
         const mesh = object as Mesh
         mesh.geometry?.dispose()

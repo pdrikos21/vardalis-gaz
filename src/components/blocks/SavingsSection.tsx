@@ -5,7 +5,7 @@
  * προεπιλεγμένη υπηρεσία. Ο κώδικας του υπολογιστή κατεβαίνει μόνο σε
  * σελίδες με αυτό το block (SavingsCalculatorLazy).
  */
-import React, { Suspense } from 'react'
+import React from 'react'
 
 import { SavingsCalculatorLazy } from '@/components/site/SavingsCalculatorLazy'
 import { Section } from '@/components/ui'
@@ -21,15 +21,13 @@ export async function SavingsSection({ block, ruled }: { block: SavingsBlock; ru
 
   return (
     <Section title={block.title} intro={block.intro || undefined} tone={block.tone} ruled={ruled}>
-      {/* Δικό του Suspense: η υπόλοιπη σελίδα "ζωντανεύει" (hydration) χωρίς να */}
-      {/* περιμένει να κατέβει ο κώδικας του υπολογιστή. */}
-      <Suspense fallback={null}>
-        <SavingsCalculatorLazy
-          settings={settings}
-          initial={DEFAULT_INPUT}
-          serviceSlug={service?.slug ?? null}
-        />
-      </Suspense>
+      {/* ΧΩΡΙΣ Suspense γύρω του: ο υπολογιστής είναι μέσα στο πρώτο HTML της */}
+      {/* σελίδας (με Suspense θα ερχόταν αργότερα και η σελίδα θα "πηδούσε"). */}
+      <SavingsCalculatorLazy
+        settings={settings}
+        initial={DEFAULT_INPUT}
+        serviceSlug={service?.slug ?? null}
+      />
     </Section>
   )
 }

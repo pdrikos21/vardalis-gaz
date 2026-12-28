@@ -40,6 +40,10 @@ RUN pnpm install --frozen-lockfile
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Ο φάκελος public/ είναι άδειος (favicon, robots.txt και sitemap τα φτιάχνει το
+# Next.js από το src/app), και το git δεν κρατά άδειους φακέλους. Τον
+# δημιουργούμε, ώστε το COPY του runner να μην αποτυγχάνει σε καθαρό checkout (CI).
+RUN mkdir -p public
 ENV NEXT_TELEMETRY_DISABLED=1
 # Το build φορτώνει το Payload config, που επικυρώνει τις μεταβλητές
 # περιβάλλοντος. Δίνουμε ΨΕΥΤΙΚΕΣ τιμές μόνο για το build: η βάση δεν

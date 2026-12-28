@@ -23,7 +23,11 @@ if (!existsSync(path.join(standalone, 'server.js'))) {
 }
 
 // public/  ->  .next/standalone/public/
-cpSync(path.join(root, 'public'), path.join(standalone, 'public'), { recursive: true })
+// Ο φάκελος είναι άδειος σήμερα και το git δεν κρατά άδειους φακέλους, οπότε σε
+// καθαρό checkout (CI) δεν υπάρχει: τότε απλώς δεν αντιγράφεται τίποτα.
+if (existsSync(path.join(root, 'public'))) {
+  cpSync(path.join(root, 'public'), path.join(standalone, 'public'), { recursive: true })
+}
 
 // .next/static/  ->  .next/standalone/.next/static/
 cpSync(path.join(root, '.next', 'static'), path.join(standalone, '.next', 'static'), {

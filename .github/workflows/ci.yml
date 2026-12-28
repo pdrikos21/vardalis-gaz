@@ -223,6 +223,10 @@ jobs:
           WATCH_INSECURE: '1'
           DISK_MAX: '95'
         run: bash server/watch.sh
+      # Only if the stack was started (a failed image build stops before that).
       - name: Container logs
         if: failure()
-        run: docker compose --env-file .env.rehearsal logs --tail 100
+        run: |
+          if [ -f .env.rehearsal ]; then
+            docker compose --env-file .env.rehearsal logs --tail 100
+          fi

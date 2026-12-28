@@ -30,7 +30,9 @@
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create",
     "migrate:status": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:status",
     "migrate:check": "node scripts/check-migrations.mjs",
-    "tokens": "tsx scripts/build-tokens.ts"
+    "tokens": "tsx scripts/build-tokens.ts",
+    "legacy:fetch": "tsx scripts/legacy/fetch.ts",
+    "legacy:import": "cross-env NODE_OPTIONS=--no-deprecation payload run scripts/legacy/import.ts"
   },
   "dependencies": {
     "@fontsource-variable/commissioner": "5.3.1",

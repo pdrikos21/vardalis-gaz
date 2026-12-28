@@ -12,3 +12,6 @@ src/app/(payload)/admin/importMap.js
 
 # Migrations: τις παράγει το Payload (pnpm migrate:create), δεν τις αλλάζουμε με το χέρι.
 src/migrations
+
+# Κύμα 8.1: τα αρχεία του παλιού site (pnpm legacy:fetch).
+legacy-import

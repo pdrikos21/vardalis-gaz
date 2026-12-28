@@ -54,3 +54,6 @@ node_modules/
 
 # Αναφορές Lighthouse CI
 /.lighthouseci/
+
+# Κύμα 8.1: ό,τι κατεβάζει το "pnpm legacy:fetch" από το παλιό site (μόνο τοπικά).
+/legacy-import

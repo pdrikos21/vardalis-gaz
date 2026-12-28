@@ -60,6 +60,11 @@ if compose up -d --wait --wait-timeout "$WAIT"; then
     esac
   done
   docker image prune -f > /dev/null
+  # Πρώτη εγκατάσταση: ένα backup αμέσως, ώστε ο φύλακας (watch.sh) να
+  # βρίσκει πετυχημένο backup από την πρώτη ώρα.
+  if [ "$first_time" = true ]; then
+    compose exec -T backup sh /scripts/backup.sh || true
+  fi
   say "OK: τρέχει η έκδοση $version"
   exit 0
 fi

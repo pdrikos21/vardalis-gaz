@@ -103,7 +103,10 @@ Dependabot.
   (`deploy/publish.ps1`): backup, νέα έκδοση, έλεγχος υγείας, επιστροφή
   στην προηγούμενη αν αποτύχει. Η πρώτη πραγματική δοκιμή γίνεται μόλις
   νοικιαστεί ο server.
-- **9.4** Ειδοποίηση με email αν πέσει το site.
+- **9.4** (έτοιμο, εκκρεμεί ο server) Ειδοποίηση με email: έλεγχος απ' έξω
+  κάθε 5 λεπτά (UptimeRobot) και φύλακας κάθε ώρα στον server
+  (`watch.sh`: containers, HTTPS, πιστοποιητικό, δίσκος, backup) προς το
+  Healthchecks.io. Οι δύο δωρεάν λογαριασμοί φτιάχνονται όταν υπάρχει server.
 - **9.5** Πραγματικό email (SMTP) και Cloudflare R2.
 - **9.6** Domain: DNS χωρίς να χαθεί το email της εταιρείας, άνοιγμα για τη
   Google (`ALLOW_INDEXING`, Search Console), δημοσίευση των σελίδων.

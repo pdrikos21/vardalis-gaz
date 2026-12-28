@@ -16,6 +16,7 @@
 #      χρειάζεται: τα containers ξαναξεκινούν μόνα τους).
 #   7. Docker και swap 2 GB (ασφάλεια για τους 4 GB μνήμης).
 #   8. Ο φάκελος /opt/vardalis-gaz για το site.
+#   9. Ο φύλακας (κύμα 9.4): κάθε ώρα το server/watch.sh.
 #
 #  ΣΗΜΑΝΤΙΚΟ: μην κλείσετε τη σύνδεση root πριν δοκιμάσετε, σε ΔΕΥΤΕΡΟ
 #  παράθυρο, ότι μπαίνετε ως deploy (ssh deploy@<server>). Αν κάτι πάει
@@ -162,5 +163,36 @@ fi
 say "8. Ο φάκελος του site"
 # ---------------------------------------------------------------------
 install -d -m 750 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$APP_DIR" "$APP_DIR/deploy"
+
+# ---------------------------------------------------------------------
+say "9. Ο φύλακας: έλεγχος κάθε ώρα"
+# ---------------------------------------------------------------------
+# Τρέχει ως $DEPLOY_USER (μέλος του docker), όχι ως root. Μέχρι την πρώτη
+# ενημέρωση του site (που φτιάχνει το .env) απλώς παραλείπεται.
+cat > /etc/systemd/system/vardalis-watch.service << UNIT
+[Unit]
+Description=Vardalis Gaz: έλεγχος υγείας (κύμα 9.4)
+After=docker.service
+ConditionPathExists=$APP_DIR/deploy/.env
+
+[Service]
+Type=oneshot
+User=$DEPLOY_USER
+ExecStart=/bin/bash $APP_DIR/deploy/server/watch.sh
+UNIT
+cat > /etc/systemd/system/vardalis-watch.timer << 'UNIT'
+[Unit]
+Description=Vardalis Gaz: έλεγχος υγείας κάθε ώρα
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now vardalis-watch.timer
 
 say "Έτοιμο. ΠΡΙΝ κλείσετε αυτό το παράθυρο: σε δεύτερο παράθυρο, ssh $DEPLOY_USER@<server>"

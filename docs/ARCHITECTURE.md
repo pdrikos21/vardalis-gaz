@@ -795,3 +795,58 @@ https://old.localhost:8443 στη θέση του δεύτερου domain. Όν�
 (π.χ. 127.0.0.1): χωρίς όνομα ο browser δεν στέλνει SNI, και το Caddy μέσα
 στο container δεν ξέρει ποιο πιστοποιητικό να δώσει. Ξεχωριστό Compose
 project (`vardalis-gaz-rehearsal`), οπότε δεν αγγίζει τη βάση ανάπτυξης.
+
+## 30. Backups, επαναφορά και μεταφορά περιεχομένου (κύμα 9.2)
+
+Τα scripts είναι στο `deploy/backup/` και τρέχουν στο container `backup`
+(`postgres:17-alpine`, ίδια έκδοση `pg_dump` με τη βάση). Όλες οι εντολές
+παρακάτω τρέχουν μέσα στον φάκελο `deploy` του server.
+
+**Κάθε νύχτα** (`run.sh`, στις `BACKUP_TIME` UTC, προεπιλογή 01:30) το
+`backup.sh` γράφει στο `deploy/backups/` (εκτός git, μόνο για τον ιδιοκτήτη):
+
+- `daily/db_<ώρα>.dump`: ολόκληρη η βάση (`pg_dump`, μορφή custom),
+- `daily/media_<ώρα>.tar.gz`: οι φωτογραφίες,
+- `weekly/`: αντίγραφο κάθε Κυριακής,
+- `last-success`: πότε πέτυχε τελευταία φορά (το διαβάζει το 9.4).
+
+Κρατά τα 14 νεότερα ημερήσια και τα 8 νεότερα εβδομαδιαία (`KEEP_DAILY`,
+`KEEP_WEEKLY`). Κάθε αρχείο γράφεται πρώτα ως `.tmp`, ελέγχεται
+(`pg_restore --list`, `gzip -t`) και μόνο τότε παίρνει το κανονικό όνομα.
+
+Backup τώρα:
+
+    docker compose exec backup sh /scripts/backup.sh
+
+**Επαναφορά** (σβήνει τη βάση και τις φωτογραφίες και βάζει το backup):
+
+    docker compose stop app
+    docker compose exec backup sh /scripts/restore.sh \
+      /backups/daily/db_<ώρα>.dump /backups/daily/media_<ώρα>.tar.gz
+    docker compose up -d --wait
+
+Το backup έχει και τον πίνακα των migrations, οπότε η εφαρμογή ξεκινά
+κανονικά και τρέχει μόνο όσες migrations είναι νεότερες από το backup.
+
+**Μεταφορά περιεχομένου** από τη βάση ανάπτυξης στην παραγωγή, μία φορά
+πριν ανοίξει το site. Η βάση ανάπτυξης έχει σχήμα από το "dev mode" (push)
+και δεν μπαίνει ολόκληρη στην παραγωγή: η εφαρμογή θα σταματούσε στην
+ερώτηση του Payload για τις migrations. Μεταφέρονται μόνο τα **δεδομένα**,
+σε βάση που έχει ήδη το σχήμα από τις migrations της:
+
+1. Στον υπολογιστή ανάπτυξης, το `export-content.sh` (σε container στο ίδιο
+   δίκτυο Docker με τη βάση ανάπτυξης) γράφει
+   `deploy/backups/transfer/content.dump` (`pg_dump --data-only`) και
+   `media.tar.gz`. Δεν παίρνει χρήστες, αιτήματα, επισκέψεις, σφάλματα,
+   ρυθμίσεις του admin, κλειδώματα και migrations.
+2. Τα δύο αρχεία πάνε στο `deploy/backups/transfer/` του server.
+3. Με σταματημένη την εφαρμογή, το `import-content.sh` αδειάζει όλους τους
+   πίνακες εκτός από χρήστες και migrations και γεμίζει με
+   `pg_restore --data-only --disable-triggers` σε μία συναλλαγή (ο χρήστης
+   `vardalis` είναι superuser στο container της βάσης). Αν η βάση έχει ήδη
+   περιεχόμενο, σταματά, εκτός αν δοθεί `FORCE=1`.
+
+Οι φωτογραφίες, και στην επαναφορά και στη μεταφορά, αποκτούν ιδιοκτήτη τον
+χρήστη της εφαρμογής (`1001`), ώστε να μπορεί να τις αλλάζει από το admin.
+Τα `.sh` και το `Caddyfile` κρατούν πάντα LF (`.gitattributes`), αλλιώς το
+`sh` του Linux σπάει σε checkout από τα Windows.

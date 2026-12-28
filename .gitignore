@@ -43,6 +43,8 @@ next-env.d.ts
 # Ρυθμίσεις του server (deploy/.env, deploy/.env.rehearsal): μόνο το πρότυπο στο git.
 deploy/.env*
 !deploy/.env.example
+# Τα backups (βάση με προσωπικά δεδομένα, φωτογραφίες): ΠΟΤΕ στο git.
+deploy/backups/
 
 /media
 

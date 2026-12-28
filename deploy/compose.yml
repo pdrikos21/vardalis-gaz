@@ -4,6 +4,7 @@
 #    caddy     ->  HTTPS (πιστοποιητικό Let's Encrypt, αυτόματα), θύρες 80/443
 #    app       ->  Next.js + Payload (το image του Dockerfile)
 #    postgres  ->  η βάση
+#    backup    ->  backup βάσης και φωτογραφιών κάθε νύχτα (κύμα 9.2)
 #
 #  Μόνο ο caddy ακούει στο internet. Η εφαρμογή και η βάση είναι ΜΟΝΟ στο
 #  εσωτερικό δίκτυο του Docker: κανείς απ' έξω δεν μπορεί να τις ρωτήσει.
@@ -17,6 +18,8 @@
 #
 #  Τοπική πρόβα στον υπολογιστή, με HTTPS στο https://localhost:8443:
 #  docker compose --env-file .env.rehearsal up -d --build --wait
+#
+#  Backups, επαναφορά και μεταφορά περιεχομένου: docs/ARCHITECTURE.md, ενότητα 30.
 # =====================================================================
 name: ${COMPOSE_PROJECT_NAME:-vardalis-gaz-prod}
 
@@ -102,6 +105,32 @@ services:
       # επανεκκίνηση και η Let's Encrypt βάζει όριο.
       - caddy_data:/data
       - caddy_config:/config
+    logging: *logging
+
+  backup:
+    # Τα νυχτερινά backups (κύμα 9.2): ίδιο image με τη βάση, για να ταιριάζει
+    # η έκδοση του pg_dump. Τα scripts είναι στο deploy/backup.
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ['sh', '/scripts/run.sh']
+    environment:
+      PGHOST: postgres
+      PGUSER: vardalis
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: vardalis_gaz
+      # Ώρα σε UTC: 01:30 = 03:30 ώρα Ελλάδας τον χειμώνα, 04:30 το καλοκαίρι.
+      BACKUP_TIME: ${BACKUP_TIME:-01:30}
+      KEEP_DAILY: ${KEEP_DAILY:-14}
+      KEEP_WEEKLY: ${KEEP_WEEKLY:-8}
+    volumes:
+      - ./backup:/scripts:ro
+      # Τα αρχεία των backups: φάκελος "deploy/backups" του server (εκτός git).
+      - ./backups:/backups
+      # Οι φωτογραφίες: διαβάζονται για το backup, γράφονται μόνο σε επαναφορά.
+      - media:/media
     logging: *logging
 
 volumes:

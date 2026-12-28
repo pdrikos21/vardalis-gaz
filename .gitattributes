@@ -1,13 +1,4 @@
-# Κανονικοποίηση τέλους γραμμής: LF στο repository για όλα τα αρχεία κειμένου.
-* text=auto eol=lf
-
-# Δυαδικά αρχεία: χωρίς καμία μετατροπή.
-*.png  binary
-*.jpg  binary
-*.jpeg binary
-*.webp binary
-*.avif binary
-*.ico  binary
-*.glb  binary
-*.woff binary
-*.woff2 binary
+# Τα scripts του server τρέχουν σε Linux (sh μέσα σε container): πάντα με LF,
+# ακόμη και όταν το repository ανοίγει στα Windows. Με CRLF το sh σπάει.
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf

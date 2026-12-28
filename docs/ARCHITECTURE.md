@@ -850,3 +850,59 @@ Backup τώρα:
 χρήστη της εφαρμογής (`1001`), ώστε να μπορεί να τις αλλάζει από το admin.
 Τα `.sh` και το `Caddyfile` κρατούν πάντα LF (`.gitattributes`), αλλιώς το
 `sh` του Linux σπάει σε checkout από τα Windows.
+
+## 31. Ο server και οι ενημερώσεις (κύμα 9.3)
+
+Ο server είναι Ubuntu 24.04 σε **x86_64** (όχι ARM: το image χτίζεται για
+`linux/amd64`), με τουλάχιστον 4 GB μνήμη. Τα scripts είναι στο
+`deploy/server/` και στο `deploy/publish.ps1`.
+
+**Πρώτο στήσιμο** (μία φορά):
+
+1. Κλειδί SSH στα Windows, με δικό σας passphrase:
+
+       ssh-keygen -t ed25519 -C vardalis-gaz
+       Get-Content $HOME\.ssh\id_ed25519.pub | Set-Clipboard
+
+2. Στον πάροχο: νέος server Ubuntu 24.04 x86, με το δημόσιο κλειδί
+   (`.pub`, από το clipboard). Ποτέ το ιδιωτικό `id_ed25519`.
+3. `deploy/server/setup.sh` ως root (ζητά μόνο τον κωδικό του `sudo`):
+
+       scp deploy\server\setup.sh root@<IP>:/root/setup.sh
+       ssh -t root@<IP> "bash /root/setup.sh"
+
+   Χρήστης `deploy` με το ίδιο κλειδί, SSH μόνο με κλειδί και χωρίς root
+   (`/etc/ssh/sshd_config.d/00-vardalis-hardening.conf`, ελέγχεται με
+   `sshd -t` πριν εφαρμοστεί), `ufw` μόνο 22, 80, 443, `fail2ban` για το SSH
+   (από το journal), αυτόματες ενημερώσεις ασφαλείας με επανεκκίνηση στις
+   04:30 UTC όταν χρειάζεται, Docker από το επίσημο αποθετήριο, swap 2 GB,
+   φάκελος `/opt/vardalis-gaz`. Πριν κλείσει η σύνδεση root, δοκιμή σε
+   δεύτερο παράθυρο: `ssh deploy@<IP>`.
+
+4. Πρώτη έκδοση: `publish.ps1` (παρακάτω). Την πρώτη φορά το
+   `server/init-env.sh` φτιάχνει το `deploy/.env` με τυχαίους κωδικούς,
+   πάνω στον server (δεν φεύγουν ποτέ από εκεί), και δοκιμαστική διεύθυνση
+   `<ip-με-παύλες>.sslip.io`: όνομα που δείχνει στην IP του server, ώστε το
+   Caddy να πάρει κανονικό πιστοποιητικό πριν αλλάξει το DNS. Το
+   `init-env.sh www.vardalisgaz.gr vardalisgaz.gr` αλλάζει μόνο τις
+   διευθύνσεις (κύμα 9.6), οι κωδικοί μένουν.
+
+**Κάθε ενημέρωση**, από τον υπολογιστή ανάπτυξης:
+
+    powershell -ExecutionPolicy Bypass -File deploy\publish.ps1 -Server <IP>
+
+Ανεβαίνει μόνο ό,τι έχει γίνει commit, με έκδοση το commit. Το image χτίζεται
+τοπικά (ο server με 4 GB δυσκολεύεται με το build του Next.js), πάει στον
+server με `docker save` και `scp -C`, μαζί με το `compose.yml`, το
+`Caddyfile` και τα scripts (ποτέ το `.env`). Εκεί το `server/update.sh`:
+
+1. φορτώνει το image,
+2. κάνει backup (οι migrations της νέας έκδοσης αλλάζουν τη βάση),
+3. κρατά την τωρινή ως `vardalis-gaz:previous` και κάνει τη νέα `latest`,
+4. ξεκινά και περιμένει έως 4 λεπτά να γίνει healthy (`/api/health`),
+5. αν δεν γίνει, γυρίζει στην `previous`. Αν η νέα έκδοση πρόλαβε να
+   αλλάξει τη βάση, επαναφορά από το backup του βήματος 2 (ενότητα 30).
+
+Οι εκδόσεις καταγράφονται στο `deploy/deployed-versions.log` του server.
+Το `publish.ps1` είναι μόνο ASCII: το PowerShell 5.1 διαβάζει τα `.ps1`
+χωρίς BOM ως ANSI, και τα ελληνικά θα χάλαγαν το script.

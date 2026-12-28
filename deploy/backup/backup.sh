@@ -47,20 +47,25 @@ if [ "$(date -u +%u)" = "7" ]; then
   cp "$db" "$media" "$BACKUP_DIR/weekly/"
 fi
 
-# 4. Διαγραφή των παλιών: τα ονόματα ταξινομούνται σωστά κατά ημερομηνία,
-#    οπότε κρατάμε τα πρώτα N από το νεότερο προς το παλαιότερο.
+# 4. Διαγραφή των παλιών: τα ονόματα έχουν την ημερομηνία, οπότε η λίστα του
+#    glob είναι ήδη από το παλαιότερο στο νεότερο. Σβήνουμε τα πρώτα, ώστε
+#    να μείνουν τα N νεότερα.
 prune() {
   dir="$1"
   keep="$2"
-  for prefix in db_ media_; do
-    ls -1 "$dir" | grep "^$prefix" | grep -v '\.tmp$' | sort -r |
-      tail -n +"$((keep + 1))" | while read -r old; do
-      rm -f "$dir/$old"
-      echo "[backup] Σβήστηκε το παλιό $old"
-    done
-  done
   # Ό,τι έμεινε μισό από backup που κόπηκε (π.χ. γέμισε ο δίσκος).
   rm -f "$dir"/*.tmp
+  for prefix in db_ media_; do
+    set -- "$dir/$prefix"*
+    [ -e "$1" ] || continue
+    extra=$(($# - keep))
+    while [ "$extra" -gt 0 ]; do
+      rm -f "$1"
+      echo "[backup] Σβήστηκε το παλιό $(basename "$1")"
+      shift
+      extra=$((extra - 1))
+    done
+  done
 }
 prune "$BACKUP_DIR/daily" "$KEEP_DAILY"
 prune "$BACKUP_DIR/weekly" "$KEEP_WEEKLY"

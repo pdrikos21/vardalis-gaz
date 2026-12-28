@@ -1,4 +1,5 @@
-# Τα scripts του server τρέχουν σε Linux (sh μέσα σε container): πάντα με LF,
-# ακόμη και όταν το repository ανοίγει στα Windows. Με CRLF το sh σπάει.
+# Τα scripts και οι ρυθμίσεις του server τρέχουν σε Linux: πάντα με LF, ακόμη
+# και όταν το repository ανοίγει στα Windows. Με CRLF σπάνε το sh/bash και
+# οι τιμές του .env (π.χ. ένα "\r" στο τέλος του SITE_URL).
 *.sh text eol=lf
-deploy/Caddyfile text eol=lf
+deploy/** text eol=lf

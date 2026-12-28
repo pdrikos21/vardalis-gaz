@@ -110,10 +110,13 @@ Dependabot.
 - **9.5** Πραγματικό email (SMTP) και Cloudflare R2.
 - **9.6** Domain: DNS χωρίς να χαθεί το email της εταιρείας, άνοιγμα για τη
   Google (`ALLOW_INDEXING`, Search Console), δημοσίευση των σελίδων.
+- **9.7** (έγινε) GitHub: δημόσιο repository με άδεια All rights reserved,
+  README στα αγγλικά, `SECURITY.md`, CI με 4 jobs (και το πραγματικό stack
+  της παραγωγής), CD με το χέρι από το GitHub Actions, Dependabot και για τα
+  Docker images, έλεγχος του ιστορικού για μυστικά (gitleaks).
 
 ## Εκκρεμότητες για το τέλος
 
-- Το repository γίνεται δημόσιο και ενεργοποιείται το CI. Για το
-  Lighthouse CI χρειάζεται η βάση `vardalis_gaz_prod` (`createdb`).
 - Αξιολογούνται τα PR του Dependabot.
+- Τα secrets του CD (`DEPLOY_*`) μόλις υπάρξει server.
 - Δοκιμή του Cloudflare R2 με πραγματικό λογαριασμό.

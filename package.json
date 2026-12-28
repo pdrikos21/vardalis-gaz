@@ -1,8 +1,10 @@
 {
   "name": "vardalis-gaz",
   "version": "1.0.0",
-  "description": "Vardalis Gaz - premium εταιρικό website (Next.js + Payload CMS)",
-  "license": "MIT",
+  "description": "Corporate website and CMS for Vardalis Gaz (natural gas, heating and plumbing)",
+  "author": "Panagiotis Drikos",
+  "license": "UNLICENSED",
+  "private": true,
   "type": "module",
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",

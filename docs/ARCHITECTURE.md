@@ -943,3 +943,57 @@ server με `docker save` και `scp -C`, μαζί με το `compose.yml`, τ�
 (θα χρησιμεύσει και για τα κλειδιά του 9.5). Τιμές με ειδικούς χαρακτήρες
 μπαίνουν σε μονά εισαγωγικά, ώστε το docker compose να μην αλλάξει π.χ. ένα
 `$` μέσα σε κωδικό.
+
+## 33. GitHub: CI, CD και δημόσιο repository
+
+Το repository είναι **δημόσιο** για να διαβάζεται ο κώδικας (portfolio), με
+άδεια **All rights reserved** (`LICENSE`, `"license": "UNLICENSED"` στο
+`package.json`): κανείς δεν μπορεί να τον χρησιμοποιήσει χωρίς άδεια. Το
+όνομα, τα λογότυπα και το περιεχόμενο ανήκουν στη Vardalis Gaz. Το
+`README.md` είναι στα αγγλικά. Αναφορές ευπαθειών: ιδιωτικά, μέσω GitHub
+(`SECURITY.md`).
+
+**CI** (`.github/workflows/ci.yml`), σε κάθε push στο `main`, κάθε pull
+request και με το χέρι:
+
+- **quality**: TypeScript, ESLint, Prettier, `migrate:check`, ShellCheck στα
+  scripts του `deploy/`, έλεγχος του `deploy/compose.yml`.
+- **tests**: migrations σε άδεια βάση, integration (Vitest) και E2E
+  (Playwright, desktop και κινητό) με PostgreSQL 17 του GitHub.
+- **lighthouse**: production build και τα όρια του `lighthouserc.cjs`, με
+  δική του βάση `vardalis_gaz_prod`. Οι αναφορές δεν ανεβαίνουν πουθενά (το
+  repository είναι δημόσιο): οι βαθμοί φαίνονται στο log.
+- **stack**: το πραγματικό production image με το `deploy/compose.yml`
+  (caddy, app, postgres, backup), όπως η τοπική πρόβα: HTTPS, μεταφορά του
+  δεύτερου domain (301), HSTS, χωρίς `Server`/`Via`, backup, επαναφορά του
+  backup και ο φύλακας (`watch.sh`).
+
+**CD** (`.github/workflows/deploy.yml`): **μόνο με το χέρι** (Actions >
+Deploy > Run workflow), μόνο από το `main`, ένα deploy τη φορά. Κάνει ό,τι
+και το `deploy/publish.ps1`: build για `linux/amd64`, ανέβασμα ρυθμίσεων και
+image, και το `server/update.sh` (backup, νέα έκδοση, έλεγχος υγείας,
+επιστροφή στην προηγούμενη). Χειροκίνητο και όχι σε κάθε push, ώστε το site
+να αλλάζει μόνο όταν το αποφασίσουμε. Χρειάζεται, στο environment
+`production` του GitHub:
+
+- `DEPLOY_SSH_KEY`: ιδιωτικό κλειδί **μόνο για το GitHub** (όχι το δικό
+  σας), με το δημόσιο στο `/home/deploy/.ssh/authorized_keys` του server.
+  Ανακαλείται σβήνοντας μία γραμμή, χωρίς να αλλάξει το δικό σας κλειδί.
+- `DEPLOY_KNOWN_HOSTS`: το κλειδί του server (`ssh-keyscan -t ed25519 <IP>`,
+  ελεγμένο μία φορά με το fingerprint του παρόχου). Χωρίς αυτό, το Actions
+  θα εμπιστευόταν όποιον απαντούσε στην IP.
+- `DEPLOY_HOST`: η IP ή το όνομα του server. Μεταβλητή `DEPLOY_USER`
+  (προεπιλογή `deploy`).
+
+Χωρίς αυτά, το workflow σταματά με καθαρό μήνυμα. Το environment μπορεί να
+ζητά έγκριση πριν από κάθε deploy (Required reviewers).
+
+**Dependabot** (`.github/dependabot.yml`): κάθε Δευτέρα, μόνο minor και
+patch, για πακέτα npm, το image του Node (Dockerfile), τα images του
+`deploy/compose.yml` και τα GitHub Actions. Κάθε PR περνά πρώτα από το CI.
+
+**Ρυθμίσεις στο GitHub** (μία φορά): προστασία του `main` (απαιτούνται τα
+jobs του CI), secret scanning με push protection, Dependabot alerts και
+security updates, CodeQL (default setup), private vulnerability reporting.
+Πριν το repository γίνει δημόσιο, ολόκληρο το ιστορικό ελέγχθηκε για
+μυστικά με το gitleaks.

@@ -1,0 +1,92 @@
+# =====================================================================
+#  Vardalis Gaz deploy (GitHub Actions)
+#
+#  Started by hand: Actions > Deploy > Run workflow (main only). It does the
+#  same as deploy/publish.ps1 from the development PC:
+#    1. builds the production image for linux/amd64,
+#    2. uploads the settings (compose.yml, Caddyfile, scripts) and the image,
+#    3. runs deploy/server/update.sh on the server: backup, new version,
+#       health check, and automatic rollback if it is not healthy.
+#  The server's deploy/.env (passwords) is never touched.
+#
+#  Secrets of the "production" environment (Settings > Environments):
+#    DEPLOY_HOST         the server's IP address or host name
+#    DEPLOY_SSH_KEY      a private SSH key used ONLY by this workflow
+#    DEPLOY_KNOWN_HOSTS  the server's host key (ssh-keyscan, checked once)
+#  Optional variable: DEPLOY_USER (default "deploy").
+# =====================================================================
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+# One deploy at a time, and a running deploy is never cancelled halfway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to the server
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER || 'deploy' }}
+    steps:
+      - name: Check the server settings
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "::error::Missing DEPLOY_HOST, DEPLOY_SSH_KEY or DEPLOY_KNOWN_HOSTS in the production environment (docs/ARCHITECTURE.md, section 33)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+
+      # Same version name as publish.ps1: the short commit hash.
+      - name: Build the production image
+        run: |
+          version="${GITHUB_SHA::7}"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          docker build --platform linux/amd64 --tag "vardalis-gaz:$version" .
+
+      # The key exists only in this job's temporary home folder.
+      - name: SSH key and known host
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          {
+            echo "Host server"
+            echo "  HostName $DEPLOY_HOST"
+            echo "  User $DEPLOY_USER"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+          } > ~/.ssh/config
+
+      - name: Upload the settings and the image
+        run: |
+          # $VERSION is expanded here, on purpose (SC2029).
+          # shellcheck disable=SC2029
+          ssh server 'mkdir -p /opt/vardalis-gaz/deploy'
+          scp -r deploy/compose.yml deploy/Caddyfile deploy/.env.example deploy/backup deploy/server server:/opt/vardalis-gaz/deploy/
+          # shellcheck disable=SC2029
+          docker save "vardalis-gaz:$VERSION" | gzip | ssh server "gunzip > /tmp/vardalis-gaz-$VERSION.tar"
+
+      - name: Update on the server (backup, start, health check, rollback)
+        run: |
+          # shellcheck disable=SC2029
+          ssh server "bash /opt/vardalis-gaz/deploy/server/update.sh /tmp/vardalis-gaz-$VERSION.tar $VERSION"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

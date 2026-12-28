@@ -129,9 +129,9 @@ module.exports = {
       ],
     },
     upload: {
-      // Οι αναφορές (HTML/JSON) γράφονται στον φάκελο .lighthouseci/ και ΟΧΙ
-      // σε δημόσιο server: το repository είναι ιδιωτικό. Στο CI ανεβαίνουν
-      // ως artifact του GitHub Actions.
+      // Οι αναφορές (HTML/JSON) γράφονται ΜΟΝΟ στον φάκελο .lighthouseci/,
+      // ποτέ σε δημόσιο server. Στο CI δεν ανεβαίνουν πουθενά (το repository
+      // είναι δημόσιο): οι βαθμοί και τα όρια φαίνονται στο log του job.
       target: 'filesystem',
       outputDir: '.lighthouseci',
     },

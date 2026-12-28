@@ -1,13 +1,14 @@
 # =====================================================================
-#  CI του Vardalis Gaz (GitHub Actions)
+#  Vardalis Gaz CI (GitHub Actions)
 #
-#  Τρέχει σε κάθε push στο main και σε κάθε pull request.
-#  Τέσσερα jobs παράλληλα, το καθένα ελέγχει κάτι διαφορετικό:
-#    1. quality     : TypeScript, ESLint, Prettier
-#    2. tests       : integration (Vitest) + E2E (Playwright) με PostgreSQL
-#    3. lighthouse  : production build + Lighthouse CI (performance budgets)
-#    4. docker      : χτίζει το production Docker image
-#  Αν αποτύχει οποιοδήποτε, το commit σημειώνεται με κόκκινο X στο GitHub.
+#  Runs on every push to main, on every pull request and on demand.
+#  Four jobs run in parallel, each checking something different:
+#    1. quality    : TypeScript, ESLint, Prettier, migrations, shell scripts
+#    2. tests      : integration (Vitest) and E2E (Playwright) on PostgreSQL
+#    3. lighthouse : production build and Lighthouse performance budgets
+#    4. stack      : the real production stack (Docker Compose, Caddy HTTPS,
+#                    nightly backup, restore and the server watch)
+#  A failing job marks the commit with a red X on GitHub.
 # =====================================================================
 name: CI
 
@@ -15,19 +16,18 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
-# Αν γίνει νέο push όσο τρέχει παλιότερο CI στο ίδιο branch, το παλιό
-# ακυρώνεται (εξοικονόμηση λεπτών του GitHub Actions).
+# A newer push to the same branch cancels the run that is still going.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Ελάχιστα δικαιώματα: το CI μόνο διαβάζει τον κώδικα.
+# Least privilege: CI only reads the code.
 permissions:
   contents: read
 
-# Τιμές ΜΟΝΟ για το CI. Δεν είναι μυστικά: η βάση ζει μόνο μέσα στο job
-# και σβήνεται όταν τελειώσει.
+# CI-only values. Not secrets: the database lives only inside the job.
 env:
   DATABASE_URL: postgres://vardalis:vardalis_dev@localhost:5432/vardalis_gaz_test
   TEST_DATABASE_URL: postgres://vardalis:vardalis_dev@localhost:5432/vardalis_gaz_test
@@ -36,19 +36,18 @@ env:
 
 jobs:
   # -------------------------------------------------------------------
-  # 1. Ποιότητα κώδικα
+  # 1. Code quality
   # -------------------------------------------------------------------
   quality:
-    name: Quality (types, lint, format)
+    name: Quality (types, lint, format, scripts)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      # Η έκδοση pnpm διαβάζεται από το "packageManager" του package.json.
-      - uses: pnpm/action-setup@v6
-      # Η έκδοση Node διαβάζεται από το .node-version (ίδια με τοπικά).
-      # Η cache του pnpm κάνει τα επόμενα installs πολύ γρηγορότερα.
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v5
+      # pnpm version from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v4
+      # Node version from .node-version, with the pnpm store cached.
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
           cache: pnpm
@@ -56,17 +55,31 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm format:check
-      # Συμφωνούν οι migrations με τις συλλογές; (δεν χρειάζεται βάση)
+      # Do the migrations match the collections? (no database needed)
       - run: pnpm migrate:check
+      # The server and backup scripts (ShellCheck ships with the runner).
+      - name: Shell scripts (ShellCheck)
+        run: |
+          shellcheck deploy/server/*.sh
+          shellcheck -s sh deploy/backup/*.sh
+      # The production Compose file is valid (placeholder values only).
+      - name: Production Compose file
+        env:
+          POSTGRES_PASSWORD: ci
+          PAYLOAD_SECRET: ci-only-secret-0000000000000000000000000000000000000000000000000
+          SITE_URL: https://www.example.com
+          SITE_ADDRESS: www.example.com
+          REDIRECT_ADDRESS: example.com
+          ACME_EMAIL: ci@example.com
+        run: docker compose -f deploy/compose.yml config --quiet
 
   # -------------------------------------------------------------------
-  # 2. Tests με πραγματική PostgreSQL
+  # 2. Tests on a real PostgreSQL
   # -------------------------------------------------------------------
   tests:
     name: Tests (integration + E2E)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Το GitHub σηκώνει μια PostgreSQL 17 δίπλα στο job, όπως το docker-compose.
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:17-alpine
@@ -76,21 +89,20 @@ jobs:
           POSTGRES_DB: vardalis_gaz_test
         ports:
           - 5432:5432
-        # Το job ξεκινά μόνο όταν η βάση δέχεται συνδέσεις.
         options: >-
           --health-cmd "pg_isready -U vardalis -d vardalis_gaz_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Οι migrations στήνουν ΟΛΟ το σχήμα σε άδεια βάση, όπως στην παραγωγή.
+      # The migrations build the WHOLE schema on an empty database, as in production.
       - name: Migrations on an empty database
         env:
           DATABASE_URL: postgres://vardalis:vardalis_dev@localhost:5432/vardalis_gaz_migrations
@@ -100,61 +112,117 @@ jobs:
           pnpm migrate:status
       - name: Integration tests (Vitest)
         run: pnpm test:int
-      # Chromium και οι βιβλιοθήκες Linux που χρειάζεται.
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: E2E tests (Playwright, desktop + mobile)
         run: pnpm test:e2e
-      # Αν αποτύχει κάποιο E2E, ανεβαίνουν τα traces για να δούμε τι έγινε.
+      # Traces of failed E2E tests (test data only), kept for a week.
       - name: Upload Playwright traces
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: playwright-test-results
           path: test-results/
           retention-days: 7
 
   # -------------------------------------------------------------------
-  # 3. Lighthouse CI: στόχοι ποιότητας του blueprint
+  # 3. Lighthouse performance budgets
   # -------------------------------------------------------------------
   lighthouse:
     name: Lighthouse (performance budgets)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    # The measured production server reads the header from the CMS, so it
+    # needs its own database (lighthouserc.cjs uses vardalis_gaz_prod).
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: vardalis
+          POSTGRES_PASSWORD: vardalis_dev
+          POSTGRES_DB: vardalis_gaz_prod
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vardalis -d vardalis_gaz_prod"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Production build
         run: pnpm build
-      # Ξεκινά τον production server, μετρά 3 φορές σαν κινητό και ελέγχει
-      # τα όρια του lighthouserc.cjs. Ο Chrome υπάρχει ήδη στο ubuntu-latest.
+      # Starts the production server, measures every page 3 times as a phone
+      # and fails below the budgets of lighthouserc.cjs. The reports stay in
+      # the job (never uploaded): the scores are in the log.
       - name: Lighthouse CI
         run: pnpm lhci
-      # Οι αναφορές Lighthouse (HTML) ανεβαίνουν πάντα, για να τις ανοίγουμε.
-      - name: Upload Lighthouse reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: lighthouse-reports
-          path: .lighthouseci/
-          # Ο φάκελος ξεκινά με τελεία (κρυφός): χωρίς αυτό, το upload τον αγνοεί.
-          include-hidden-files: true
-          retention-days: 14
 
   # -------------------------------------------------------------------
-  # 4. Docker image
+  # 4. The production stack, end to end
   # -------------------------------------------------------------------
-  docker:
-    name: Docker image
+  stack:
+    name: Production stack (Docker, HTTPS, backup, watch)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: deploy
     steps:
-      - uses: actions/checkout@v7
-      # Ελέγχει ότι το Dockerfile χτίζει (χωρίς να ανεβάζει το image πουθενά).
-      - name: Build production image
+      - uses: actions/checkout@v5
+      - name: Build the production image
+        working-directory: .
         run: docker build --tag vardalis-gaz:ci .
+      # The same settings as the local rehearsal: random passwords, localhost.
+      - name: Rehearsal settings
+        run: |
+          {
+            echo "COMPOSE_PROJECT_NAME=vardalis-gaz-ci"
+            echo "APP_IMAGE=vardalis-gaz:ci"
+            echo "SITE_ADDRESS=localhost"
+            echo "REDIRECT_ADDRESS=old.localhost"
+            echo "SITE_URL=https://localhost:8443"
+            echo "ACME_EMAIL=ci@example.com"
+            echo "HTTP_PORT=8080"
+            echo "HTTPS_PORT=8443"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)"
+            echo "PAYLOAD_SECRET=$(openssl rand -hex 32)"
+          } > .env.rehearsal
+      - name: Start postgres, app, caddy and backup
+        run: docker compose --env-file .env.rehearsal up -d --wait --wait-timeout 300
+      - name: HTTPS through Caddy
+        run: |
+          curl -fsSk https://localhost:8443/api/health
+          redirect=$(curl -sk -o /dev/null -w '%{http_code} %{redirect_url}' \
+            --resolve old.localhost:8443:127.0.0.1 https://old.localhost:8443/erga)
+          test "$redirect" = "301 https://localhost:8443/erga"
+          headers=$(curl -skI https://localhost:8443/)
+          grep -qi '^strict-transport-security:' <<< "$headers"
+          ! grep -qiE '^(server|via):' <<< "$headers"
+      - name: Backup
+        run: docker compose --env-file .env.rehearsal exec -T backup sh /scripts/backup.sh
+      # Restore the backup just taken, then the site must be healthy again.
+      - name: Restore
+        run: |
+          db=$(docker compose --env-file .env.rehearsal exec -T backup sh -c 'ls /backups/daily/db_* | tail -n 1' | tr -d '\r')
+          media=$(docker compose --env-file .env.rehearsal exec -T backup sh -c 'ls /backups/daily/media_* | tail -n 1' | tr -d '\r')
+          docker compose --env-file .env.rehearsal stop app
+          docker compose --env-file .env.rehearsal exec -T backup sh /scripts/restore.sh "$db" "$media"
+          docker compose --env-file .env.rehearsal up -d --wait --wait-timeout 300
+          curl -fsSk https://localhost:8443/api/health
+      # The hourly server watch (runner disks are fuller than a real server).
+      - name: Server watch
+        env:
+          ENV_FILE: .env.rehearsal
+          WATCH_INSECURE: '1'
+          DISK_MAX: '95'
+        run: bash server/watch.sh
+      - name: Container logs
+        if: failure()
+        run: docker compose --env-file .env.rehearsal logs --tail 100

@@ -15,7 +15,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { SLUG_PATTERN } from '@/fields/slug'
-import { cleanLegacyHtml, fullSizeUrl, legacyExcerpt } from '@/lib/legacy/clean'
+import { cleanLegacyHtml, fullSizeUrl, isLegacySiteUrl, legacyExcerpt } from '@/lib/legacy/clean'
 import { LEGACY_CATEGORIES, LEGACY_PAGES, type LegacyPage, legacyRedirects } from '@/lib/legacy/map'
 import { normalizeRedirectPath, redirectCandidates } from '@/lib/redirects'
 import config from '@/payload.config'
@@ -126,6 +126,21 @@ describe('Το καθάρισμα του HTML του παλιού site', () => {
     expect(cleaned.pdfs).toEqual([
       'https://www.vardalisgaz.gr/wp-content/uploads/2019/08/pinakas-2.pdf',
     ])
+  })
+
+  it('παλιό site είναι μόνο το ίδιο το vardalisgaz.gr, όχι όνομα που απλώς ξεκινά έτσι', () => {
+    expect(isLegacySiteUrl('https://www.vardalisgaz.gr/erga')).toBe(true)
+    expect(isLegacySiteUrl('http://vardalisgaz.gr/erga')).toBe(true)
+    expect(isLegacySiteUrl('/erga')).toBe(true)
+    expect(isLegacySiteUrl('https://www.vardalisgaz.gr.example.com/x')).toBe(false)
+    expect(isLegacySiteUrl('https://example.com/?r=https://www.vardalisgaz.gr')).toBe(false)
+    expect(isLegacySiteUrl('mailto:info@vardalisgaz.gr')).toBe(false)
+    expect(isLegacySiteUrl('not a url')).toBe(false)
+    const { html } = cleanLegacyHtml(
+      '<p><a href="https://www.vardalisgaz.gr.example.com/x">ξένο</a></p>',
+      parse,
+    )
+    expect(html).toContain('href="https://www.vardalisgaz.gr.example.com/x"')
   })
 
   it('οι φωτογραφίες σε πλήρες μέγεθος, χωρίς διπλές και μόνο του WordPress', () => {

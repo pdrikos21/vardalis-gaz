@@ -4,3 +4,7 @@ allowBuilds:
   unrs-resolver: true
 minimumReleaseAgeExclude:
   - '@types/three@0.188.0'
+overrides:
+  dompurify: ^3.5.0
+  happy-dom: ^21.0.4
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0

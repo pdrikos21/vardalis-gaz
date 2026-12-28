@@ -143,6 +143,16 @@ test.describe('Σελίδες περιεχομένου', () => {
     await expect(page).toHaveURL(new RegExp(`${servicePath}$`))
   })
 
+  test('ελληνικό παλιό URL με τελική κάθετο (όπως του παλιού site): στη νέα σελίδα', async ({
+    page,
+  }) => {
+    // Ο browser στέλνει τα ελληνικά κωδικοποιημένα (%CF%80...) και το παλιό
+    // WordPress είχε "/" στο τέλος: και τα δύο πρέπει να δουλεύουν.
+    const response = await page.goto(encodeURI(`${testContent.greekRedirectFrom}/`))
+    expect(response?.status()).toBe(200)
+    await expect(page).toHaveURL(new RegExp(`${servicePath}$`))
+  })
+
   test('sitemap.xml και robots.txt', async ({ page }) => {
     const sitemap = await (await page.request.get('/sitemap.xml')).text()
     expect(sitemap).toContain(servicePath)

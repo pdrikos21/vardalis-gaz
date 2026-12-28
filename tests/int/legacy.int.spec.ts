@@ -17,9 +17,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { SLUG_PATTERN } from '@/fields/slug'
 import { cleanLegacyHtml, fullSizeUrl, legacyExcerpt } from '@/lib/legacy/clean'
 import { LEGACY_CATEGORIES, LEGACY_PAGES, type LegacyPage, legacyRedirects } from '@/lib/legacy/map'
+import { normalizeRedirectPath, redirectCandidates } from '@/lib/redirects'
 import config from '@/payload.config'
 
 import { importLegacy, supplierName } from '../../scripts/legacy/importer'
+import { importLegacyRedirects } from '../../scripts/legacy/redirects'
 
 const parse = (html: string) => new JSDOM(html).window.document
 /** Η μεσαία παύλα (&#8211; στο WordPress). */
@@ -53,13 +55,31 @@ describe('Ο χάρτης του παλιού site', () => {
     expect(redirects).toContainEqual({
       from: '/ενδοδαπεδια-θερμανση',
       to: '/ypiresies/endodapedia-thermansi',
+      reference: { relationTo: 'services', slug: 'endodapedia-thermansi' },
     })
-    expect(redirects).toContainEqual({ from: '/about', to: '/profil' })
+    expect(redirects).toContainEqual({
+      from: '/about',
+      to: '/profil',
+      reference: { relationTo: 'pages', slug: 'profil' },
+    })
+    expect(redirects).toContainEqual({ from: '/work', to: '/erga' })
     expect(redirects).toContainEqual({ from: '/get-quote', to: '/epikoinonia' })
     expect(redirects).toContainEqual({ from: '/hello-world', to: '/' })
+    // 24 σελίδες (όλες εκτός από την αρχική) και 4 άρθρα-δείγματα.
+    expect(redirects).toHaveLength(28)
     // Η αρχική είναι ίδια και στα δύο: καμία ανακατεύθυνση για το "/".
     expect(from).not.toContain('/home')
-    for (const redirect of redirects) expect(redirect.to.startsWith('/')).toBe(true)
+    for (const redirect of redirects) {
+      expect(redirect.to.startsWith('/')).toBe(true)
+      // Το "Από" γράφεται όπως το κανονικοποιεί η συλλογή (χωρίς τελική κάθετο).
+      expect(normalizeRedirectPath(redirect.from)).toBe(redirect.from)
+    }
+  })
+
+  it('το ελληνικό παλιό URL βρίσκεται και όταν ο browser το στέλνει κωδικοποιημένο', () => {
+    const encoded = encodeURI('/ενδοδαπεδια-θερμανση')
+    expect(encoded).toMatch(/^\/%CE%B5/)
+    expect(redirectCandidates(encoded)).toContain('/ενδοδαπεδια-θερμανση')
   })
 })
 
@@ -168,6 +188,21 @@ describe('Η εισαγωγή στο CMS', () => {
       target: { kind: 'redirect', to: '/epikoinonia' },
     },
   ]
+  // Ανακατευθύνσεις δοκιμής: μία σε έγγραφο (την υπηρεσία της εισαγωγής),
+  // μία σε έγγραφο που δεν υπάρχει και μία σε απλή διεύθυνση.
+  const REDIRECTS = [
+    {
+      from: '/legacy-test-palia',
+      to: '/ypiresies/legacy-test-ypiresia',
+      reference: { relationTo: 'services' as const, slug: 'legacy-test-ypiresia' },
+    },
+    {
+      from: '/λεγκασι-τεστ-χαμενη',
+      to: '/ypiresies/legacy-test-den-yparxei',
+      reference: { relationTo: 'services' as const, slug: 'legacy-test-den-yparxei' },
+    },
+    { from: '/legacy-test-epikoinonia', to: '/epikoinonia' },
+  ]
   const image = (name: string, title = name) =>
     `<a href="${UPLOADS}/${name}"><img src="${UPLOADS}/${name}" title="${title}" /></a>`
 
@@ -228,6 +263,7 @@ describe('Η εισαγωγή στο CMS', () => {
       payload.delete({ collection, where, overrideAccess: true } as Parameters<
         Payload['delete']
       >[0])
+    await remove('redirects', { from: { in: REDIRECTS.map((redirect) => redirect.from) } })
     await remove('projects', { slug: { like: 'legacy-test' } })
     await remove('services', { slug: { equals: 'legacy-test-ypiresia' } })
     await remove('pages', { slug: { equals: 'synergates' } })
@@ -302,5 +338,38 @@ describe('Η εισαγωγή στο CMS', () => {
       'Έργο: Φωτογραφίες εισαγωγής',
       'Σελίδα: Συνεργάτες και προμηθευτές',
     ])
+  })
+
+  it('ανακατευθύνσεις: 301 στο έγγραφο (και ως πρόχειρο), αλλιώς στη διεύθυνση', async () => {
+    const report = await importLegacyRedirects({ payload, redirects: REDIRECTS })
+    expect(report.created).toHaveLength(3)
+    expect(report.notes).toEqual([
+      '/λεγκασι-τεστ-χαμενη: δεν βρέθηκε το έγγραφο, μπήκε η διεύθυνση /ypiresies/legacy-test-den-yparxei',
+    ])
+    const docs = await payload.find({
+      collection: 'redirects',
+      where: { from: { in: REDIRECTS.map((redirect) => redirect.from) } },
+      sort: 'from',
+      depth: 0,
+      overrideAccess: true,
+    })
+    const byFrom = Object.fromEntries(docs.docs.map((doc) => [doc.from, doc]))
+    const service = byFrom['/legacy-test-palia']!
+    expect(service.type).toBe('301')
+    expect(service.to?.type).toBe('reference')
+    expect(service.to?.reference?.relationTo).toBe('services')
+    expect(byFrom['/λεγκασι-τεστ-χαμενη']!.to).toMatchObject({
+      type: 'custom',
+      url: '/ypiresies/legacy-test-den-yparxei',
+    })
+    expect(byFrom['/legacy-test-epikoinonia']!.to).toMatchObject({
+      type: 'custom',
+      url: '/epikoinonia',
+    })
+
+    // Ξανά: τίποτα διπλό, τίποτα δεν αλλάζει.
+    const again = await importLegacyRedirects({ payload, redirects: REDIRECTS })
+    expect(again.created).toEqual([])
+    expect(again.existing).toHaveLength(3)
   })
 })

@@ -1,0 +1,111 @@
+# =====================================================================
+#  Η παραγωγή του Vardalis Gaz (κύμα 9.1): ό,τι τρέχει στον server.
+#
+#    caddy     ->  HTTPS (πιστοποιητικό Let's Encrypt, αυτόματα), θύρες 80/443
+#    app       ->  Next.js + Payload (το image του Dockerfile)
+#    postgres  ->  η βάση
+#
+#  Μόνο ο caddy ακούει στο internet. Η εφαρμογή και η βάση είναι ΜΟΝΟ στο
+#  εσωτερικό δίκτυο του Docker: κανείς απ' έξω δεν μπορεί να τις ρωτήσει.
+#
+#  Οι ρυθμίσεις (domain, κωδικοί, κλειδιά) έρχονται από το deploy/.env, που
+#  ΔΕΝ μπαίνει ποτέ στο git (πρότυπο: deploy/.env.example). Χρήση, μέσα στον
+#  φάκελο deploy:
+#    docker compose up -d --wait       (ξεκινά ή ενημερώνει)
+#    docker compose ps                 (κατάσταση)
+#    docker compose logs -f app        (τι γράφει η εφαρμογή)
+#
+#  Τοπική πρόβα στον υπολογιστή, με HTTPS στο https://localhost:8443:
+#  docker compose --env-file .env.rehearsal up -d --build --wait
+# =====================================================================
+name: ${COMPOSE_PROJECT_NAME:-vardalis-gaz-prod}
+
+# Όριο στα logs κάθε container (3 αρχεία x 10 MB): αλλιώς μεγαλώνουν για
+# πάντα και κάποια μέρα γεμίζουν τον δίσκο του server.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vardalis
+      # Τυχαίος κωδικός από το .env (μόνο γράμματα και αριθμοί, γιατί μπαίνει
+      # και μέσα στο DATABASE_URL της εφαρμογής).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Λείπει το POSTGRES_PASSWORD από το .env}
+      POSTGRES_DB: vardalis_gaz
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # ΚΑΜΙΑ θύρα προς τα έξω: τη βάση τη βλέπει μόνο η εφαρμογή.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U vardalis -d vardalis_gaz']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  app:
+    # Το image: στον server έρχεται έτοιμο (κύμα 9.3), στην πρόβα το χτίζει
+    # το "--build" από το Dockerfile του project.
+    image: ${APP_IMAGE:-vardalis-gaz:latest}
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://vardalis:${POSTGRES_PASSWORD}@postgres:5432/vardalis_gaz
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Λείπει το PAYLOAD_SECRET από το .env}
+      SITE_URL: ${SITE_URL:?Λείπει το SITE_URL από το .env}
+      ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
+      # Cloudflare R2 (κενά = οι εικόνες μένουν στο volume "media").
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      # Αποστολή email (κενά = τα email γράφονται στο log).
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+    volumes:
+      - media:/app/media
+    # ΚΑΜΙΑ θύρα προς τα έξω: ο caddy τη βρίσκει ως "app:3000" στο εσωτερικό δίκτυο.
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Λείπει το SITE_ADDRESS από το .env}
+      REDIRECT_ADDRESS: ${REDIRECT_ADDRESS:?Λείπει το REDIRECT_ADDRESS από το .env}
+      SITE_URL: ${SITE_URL}
+      ACME_EMAIL: ${ACME_EMAIL:?Λείπει το ACME_EMAIL από το .env}
+    ports:
+      # 80: για το πιστοποιητικό και τη μεταφορά από http σε https.
+      - '${HTTP_PORT:-80}:80'
+      # 443: το site (και το 443/udp για το γρηγορότερο HTTP/3).
+      - '${HTTPS_PORT:-443}:443'
+      - '${HTTPS_PORT:-443}:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Τα πιστοποιητικά: ΠΡΕΠΕΙ να μένουν, αλλιώς ζητιούνται ξανά σε κάθε
+      # επανεκκίνηση και η Let's Encrypt βάζει όριο.
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:

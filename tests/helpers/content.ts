@@ -30,6 +30,8 @@ export const testContent = {
     caption: 'Ο νέος λέβητας στο λεβητοστάσιο',
   },
   redirectFrom: '/palia-selida-e2e.html',
+  // Όπως τα URL του παλιού site (κύμα 8.2): ελληνικά, χωρίς κατάληξη.
+  greekRedirectFrom: '/παλια-υπηρεσια-e2e',
 }
 
 /** Όλα τα slugs δοκιμής περιέχουν "-e2e" (και όσα άλλαξαν σε test, π.χ. "-e2e-neo"). */
@@ -161,14 +163,16 @@ export async function seedContent(): Promise<void> {
     },
   })
 
-  await payload.create({
-    collection: 'redirects',
-    data: {
-      from: testContent.redirectFrom,
-      to: { type: 'reference', reference: { relationTo: 'services', value: service.id } },
-      type: '301',
-    },
-  })
+  for (const from of [testContent.redirectFrom, testContent.greekRedirectFrom]) {
+    await payload.create({
+      collection: 'redirects',
+      data: {
+        from,
+        to: { type: 'reference', reference: { relationTo: 'services', value: service.id } },
+        type: '301',
+      },
+    })
+  }
 }
 
 /** Αλλάζει (και δημοσιεύει) το slug της υπηρεσίας δοκιμής. */

@@ -78,9 +78,10 @@ RUN mkdir -p /app/media && chown nextjs:nodejs /app/media
 USER nextjs
 EXPOSE 3000
 
-# Έλεγχος υγείας: το Docker ρωτά την αρχική σελίδα κάθε 30 δευτερόλεπτα.
-# Αν δεν απαντά, το container σημειώνεται "unhealthy".
-HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:3000/ > /dev/null || exit 1
+# Έλεγχος υγείας: το Docker ρωτά το /api/health κάθε 30 δευτερόλεπτα (ζει ο
+# server ΚΑΙ απαντά η βάση; κύμα 9.1). Αν όχι, το container σημειώνεται
+# "unhealthy". Φτηνότερο από την αρχική σελίδα και δεν μετρά ως επίσκεψη.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/api/health > /dev/null || exit 1
 
 CMD ["node", "server.js"]

@@ -1,0 +1,39 @@
+# =====================================================================
+#  Caddy: η "πόρτα" του site στο internet (κύμα 9.1).
+#  - Βγάζει και ανανεώνει ΜΟΝΟ του το πιστοποιητικό HTTPS (Let's Encrypt).
+#  - Στέλνει κάθε http:// στο https://.
+#  - Στέλνει το vardalisgaz.gr στο www.vardalisgaz.gr (μία διεύθυνση για το
+#    Google, όπως και στο παλιό site).
+#  Οι τιμές {$...} έρχονται από το deploy/.env, μέσω του compose.yml.
+# =====================================================================
+{
+# Εδώ γράφει η Let's Encrypt αν κάποιο πιστοποιητικό έχει πρόβλημα.
+email {$ACME_EMAIL}
+}
+
+# Το site (στην παραγωγή: www.vardalisgaz.gr, στην πρόβα: localhost).
+{$SITE_ADDRESS} {
+# Συμπίεση: λιγότερα δεδομένα στο κινητό.
+encode zstd gzip
+
+# Όλα πάνε στην εφαρμογή. Ο caddy της λέει ότι ο επισκέπτης ήρθε με
+# https (X-Forwarded-Proto), ώστε τα cookies να είναι "Secure".
+reverse_proxy app:3000
+
+# Δεν λέμε σε κανέναν ποιο λογισμικό τρέχει.
+header {
+-Server
+-Via
+}
+
+log {
+output stdout
+format console
+}
+}
+
+# Η δεύτερη διεύθυνση (στην παραγωγή: vardalisgaz.gr χωρίς www):
+# μόνιμη μεταφορά (301) στην κύρια, με την ίδια διαδρομή.
+{$REDIRECT_ADDRESS} {
+redir {$SITE_URL}{uri} permanent
+}

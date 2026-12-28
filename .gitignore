@@ -40,6 +40,10 @@ next-env.d.ts
 
 .env
 
+# Ρυθμίσεις του server (deploy/.env, deploy/.env.rehearsal): μόνο το πρότυπο στο git.
+deploy/.env*
+!deploy/.env.example
+
 /media
 
 # Playwright

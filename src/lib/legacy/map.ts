@@ -211,21 +211,51 @@ export function legacyDestination(page: LegacyPage): string {
     case 'page':
       return `/${page.target.slug}`
     case 'gallery':
-      return `/erga/${page.target.slug}`
+      // Η παλιά "Έργα" ήταν η λίστα των έργων: πάει στη νέα λίστα.
+      return '/erga'
     case 'redirect':
       return page.target.to
   }
 }
 
+/** Το έγγραφο του CMS όπου οδηγεί μια παλιά σελίδα (όταν δεν είναι απλή διεύθυνση). */
+export type LegacyReference = { relationTo: 'services' | 'pages' | 'projects'; slug: string }
+
+/** Μία ανακατεύθυνση από το παλιό site. */
+export interface LegacyRedirect {
+  /** Το παλιό path, χωρίς τελική κάθετο, με τα ελληνικά όπως είναι. */
+  from: string
+  /** Η νέα διεύθυνση. */
+  to: string
+  /** Το έγγραφο του προορισμού, αν είναι υπηρεσία, σελίδα ή έργο. */
+  reference?: LegacyReference
+}
+
+/** Το έγγραφο του προορισμού μιας παλιάς σελίδας (αν υπάρχει). */
+function legacyReference(page: LegacyPage): LegacyReference | undefined {
+  switch (page.target.kind) {
+    case 'service':
+      return { relationTo: 'services', slug: page.target.slug }
+    case 'page':
+      return { relationTo: 'pages', slug: page.target.slug }
+    case 'gallery':
+    case 'redirect':
+      return undefined
+  }
+}
+
 /**
- * Όλες οι ανακατευθύνσεις από το παλιό site: από το παλιό path (χωρίς
- * τελική κάθετο, με τα ελληνικά όπως είναι) στο νέο. Η Αρχική ("/") του
- * παλιού είναι ίδια με του νέου, οπότε δεν χρειάζεται.
+ * Όλες οι ανακατευθύνσεις από το παλιό site. Η Αρχική ("/") του παλιού
+ * είναι ίδια με του νέου, οπότε δεν χρειάζεται.
  */
-export function legacyRedirects(): { from: string; to: string }[] {
-  const pages = LEGACY_PAGES.filter((page) => page.slug !== 'home').map((page) => ({
-    from: `/${page.slug}`,
-    to: legacyDestination(page),
-  }))
+export function legacyRedirects(): LegacyRedirect[] {
+  const pages = LEGACY_PAGES.filter((page) => page.slug !== 'home').map((page) => {
+    const reference = legacyReference(page)
+    return {
+      from: `/${page.slug}`,
+      to: legacyDestination(page),
+      ...(reference ? { reference } : {}),
+    }
+  })
   return [...pages, ...LEGACY_EXTRA_PATHS.map((from) => ({ from, to: '/' }))]
 }

@@ -114,9 +114,12 @@ Dependabot.
   README στα αγγλικά, `SECURITY.md`, CI με 4 jobs (και το πραγματικό stack
   της παραγωγής), CD με το χέρι από το GitHub Actions, Dependabot και για τα
   Docker images, έλεγχος του ιστορικού για μυστικά (gitleaks).
+- **9.8** (έγινε) Ενημερώσεις και ευπάθειες: οι προτάσεις του Dependabot
+  (Next.js, Vitest, TypeScript, Playwright κ.ά.) σε ένα ελεγμένο pull
+  request, `overrides` για ευπάθειες σε πακέτα τρίτων (DOMPurify, Happy DOM,
+  esbuild), διόρθωση του ευρήματος του CodeQL.
 
 ## Εκκρεμότητες για το τέλος
 
-- Αξιολογούνται τα PR του Dependabot.
 - Τα secrets του CD (`DEPLOY_*`) μόλις υπάρξει server.
 - Δοκιμή του Cloudflare R2 με πραγματικό λογαριασμό.

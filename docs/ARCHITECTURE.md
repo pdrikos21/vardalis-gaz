@@ -992,6 +992,20 @@ image, και το `server/update.sh` (backup, νέα έκδοση, έλεγχο
 patch, για πακέτα npm, το image του Node (Dockerfile), τα images του
 `deploy/compose.yml` και τα GitHub Actions. Κάθε PR περνά πρώτα από το CI.
 
+**Ευπάθειες σε πακέτα που φέρνουν άλλα πακέτα** (`overrides` στο
+`pnpm-workspace.yaml`): το Dependabot διορθώνει μόνο ό,τι εγκαθιστούμε
+εμείς. Όταν η ευπάθεια είναι σε πακέτο που φέρνει, π.χ., το Payload, η
+διορθωμένη έκδοση ορίζεται με override: `dompurify` (ο editor κώδικα του
+admin), `happy-dom` (ο Lexical) και `esbuild` μόνο για το παλιό
+`@esbuild-kit` του `drizzle-kit`. Κάθε override σβήνεται όταν το πακέτο που
+το φέρνει ανεβάσει μόνο του την έκδοση (`pnpm why <πακέτο>`). Οι αλλαγές
+πακέτων μπαίνουν με pull request, ώστε το `main` να μένει πάντα πράσινο.
+
+**CodeQL**: το πρώτο εύρημα ήταν στο καθάρισμα του παλιού site, που
+έλεγχε αν ένα link είναι εσωτερικό με `startsWith`. Έτσι το
+`https://www.vardalisgaz.gr.example.com` θα περνούσε για εσωτερικό. Τώρα
+ελέγχεται το όνομα του host (`isLegacySiteUrl`), με test.
+
 **Ρυθμίσεις στο GitHub** (μία φορά): προστασία του `main` (απαιτούνται τα
 jobs του CI), secret scanning με push protection, Dependabot alerts και
 security updates, CodeQL (default setup), private vulnerability reporting.

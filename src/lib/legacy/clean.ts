@@ -65,6 +65,19 @@ export function normalizeLegacyUrl(url: string): string {
   return trimmed
 }
 
+/**
+ * Είναι διεύθυνση του παλιού site; Ελέγχεται το ΟΝΟΜΑ του host και όχι η αρχή
+ * του κειμένου: το "https://www.vardalisgaz.gr.example.com" είναι άλλο site
+ * (εύρημα του CodeQL: js/incomplete-url-substring-sanitization).
+ */
+export function isLegacySiteUrl(url: string): boolean {
+  try {
+    return new URL(normalizeLegacyUrl(url)).hostname === 'www.vardalisgaz.gr'
+  } catch {
+    return false
+  }
+}
+
 /** Η φωτογραφία σε πλήρες μέγεθος (χωρίς το "-200x150" της μικρογραφίας). */
 export function fullSizeUrl(url: string): string {
   return normalizeLegacyUrl(url).replace(THUMBNAIL_SUFFIX, '')
@@ -151,7 +164,7 @@ export function cleanLegacyHtml(
   body.querySelectorAll('a').forEach((link) => {
     const href = normalizeLegacyUrl(link.getAttribute('href') ?? '')
     if (/\.pdf$/i.test(href)) pdfs.push(href)
-    const external = /^https?:\/\//i.test(href) && !href.startsWith('https://www.vardalisgaz.gr')
+    const external = /^https?:\/\//i.test(href) && !isLegacySiteUrl(href)
     if (!external) unwrap(link)
   })
 

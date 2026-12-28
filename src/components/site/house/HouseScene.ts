@@ -17,6 +17,7 @@
 import {
   BoxGeometry,
   BufferGeometry,
+  CatmullRomCurve3,
   Color,
   ConeGeometry,
   CurvePath,
@@ -45,7 +46,7 @@ import {
   DoubleSide,
 } from 'three'
 
-import { cameraLeg, journeyEffects, ramp, smoothstep } from '@/lib/gas-journey'
+import { cameraTrack, followProgress, journeyEffects, ramp, smoothstep } from '@/lib/gas-journey'
 import { createFrameMeter, nextPixelRatio, startPixelRatio } from '@/lib/render-quality'
 
 import { buildHouse } from './buildHouse'
@@ -76,6 +77,22 @@ const SHOTS: Array<{ position: Vector3; target: Vector3; portrait: number }> = [
   // 5. Ζεστό σπίτι: όλο το σπίτι, φωτισμένο.
   { position: new Vector3(-13, 9, 17), target: new Vector3(0, 2.6, -0.5), portrait: 1 },
 ]
+
+/**
+ * Η διαδρομή της κάμερας: ομαλές καμπύλες (Catmull-Rom) που περνούν από τις
+ * θέσεις των σταθμών, ώστε η κάμερα να μη στρίβει απότομα σε κάθε σταθμό.
+ * "centripetal": η καμπύλη δεν ξεφεύγει πολύ έξω από τα σημεία της.
+ */
+const CAMERA_PATH = new CatmullRomCurve3(
+  SHOTS.map((shot) => shot.position),
+  false,
+  'centripetal',
+)
+const TARGET_PATH = new CatmullRomCurve3(
+  SHOTS.map((shot) => shot.target),
+  false,
+  'centripetal',
+)
 
 /** Το οπτικό πεδίο της κάμερας (μοίρες): λίγο πιο "ανοιχτό" στο κινητό. */
 const FOV_WIDE = 38
@@ -436,7 +453,11 @@ export function createHouseScene(
   radiator([2.8, 3.95, -3.72], 1.3)
 
   // ---------------- Η ταινία ----------------
+  // progress: πού είναι η σκηνή τώρα. goal: πού είναι το scroll. Σε κάθε
+  // frame το progress πλησιάζει ομαλά το goal (followProgress).
   let progress = 0
+  let goal = 0
+  let follow = { value: 0, velocity: 0 }
   let running = false
   let frame = 0
   const start = performance.now()
@@ -454,13 +475,15 @@ export function createHouseScene(
     const time = (performance.now() - start) / 1000
     const effects = journeyEffects(progress)
 
-    // Κάμερα: ανάμεσα σε δύο σταθμούς, με "στάση" σε κάθε σταθμό.
-    const leg = cameraLeg(progress)
-    const from = SHOTS[leg.from]!
-    const to = SHOTS[leg.to]!
-    target.lerpVectors(from.target, to.target, leg.t)
-    position.lerpVectors(from.position, to.position, leg.t)
-    const portrait = from.portrait + (to.portrait - from.portrait) * leg.t
+    // Κάμερα: πάνω στις καμπύλες της διαδρομής, με φρενάρισμα στους σταθμούς.
+    const track = cameraTrack(progress)
+    const along = track / (SHOTS.length - 1)
+    CAMERA_PATH.getPoint(along, position)
+    TARGET_PATH.getPoint(along, target)
+    const from = SHOTS[Math.min(SHOTS.length - 2, Math.floor(track))]!
+    const to = SHOTS[Math.min(SHOTS.length - 1, Math.floor(track) + 1)]!
+    const step = track - Math.min(SHOTS.length - 2, Math.floor(track))
+    const portrait = from.portrait + (to.portrait - from.portrait) * step
     position
       .sub(target)
       .multiplyScalar(1 + (distance - 1) * portrait)
@@ -506,6 +529,9 @@ export function createHouseScene(
 
   const loop = (now: number) => {
     if (!running) return
+    // Η σκηνή πλησιάζει ομαλά τη θέση του scroll.
+    follow = followProgress(follow, goal, (now - lastFrame) / 1000)
+    progress = follow.value
     // Κάθε λίγα frames: αν η συσκευή αργεί, μικρότερη ανάλυση.
     const average = frameMeter.add(now - lastFrame)
     lastFrame = now
@@ -523,8 +549,13 @@ export function createHouseScene(
 
   return {
     setProgress(value) {
-      progress = value
-      if (!running) render()
+      goal = value
+      // Όσο η σκηνή δεν "τρέχει" (π.χ. πριν φανεί), πάει κατευθείαν εκεί.
+      if (!running) {
+        progress = value
+        follow = { value, velocity: 0 }
+        render()
+      }
     },
     start() {
       if (running) return

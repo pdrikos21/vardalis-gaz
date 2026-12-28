@@ -11,7 +11,8 @@ import { GasJourneyBlock } from '@/blocks/gas-journey'
 import { PAGE_BLOCKS } from '@/blocks/index'
 import {
   activeStation,
-  cameraLeg,
+  cameraTrack,
+  followProgress,
   JOURNEY_STATIONS,
   journeyEffects,
   ramp,
@@ -46,16 +47,50 @@ describe('Η πρόοδος της ταινίας', () => {
 })
 
 describe('Η κάμερα', () => {
-  it('στέκεται σε κάθε σταθμό και κινείται ομαλά ανάμεσα', () => {
-    expect(cameraLeg(0)).toEqual({ from: 0, to: 1, t: 0 })
-    // Λίγο μετά τον σταθμό 1: ακόμη ακίνητη.
-    expect(cameraLeg(0.03).t).toBe(0)
+  it('περνά από κάθε σταθμό, φρενάρει εκεί χωρίς να σταματά, και δεν γυρίζει πίσω', () => {
+    expect(cameraTrack(0)).toBe(0)
+    expect(cameraTrack(0.25)).toBeCloseTo(1)
+    expect(cameraTrack(0.5)).toBeCloseTo(2)
+    expect(cameraTrack(1)).toBe(4)
     // Στη μέση της απόστασης: στα μισά.
-    expect(cameraLeg(0.125).t).toBeCloseTo(0.5)
-    // Λίγο πριν τον σταθμό 2: έχει ήδη φτάσει.
-    expect(cameraLeg(0.23).t).toBe(1)
-    expect(cameraLeg(0.5)).toEqual({ from: 2, to: 3, t: 0 })
-    expect(cameraLeg(1)).toEqual({ from: 3, to: 4, t: 1 })
+    expect(cameraTrack(0.125)).toBeCloseTo(0.5)
+    // Κοντά στον σταθμό κινείται αργά, ανάμεσα γρήγορα, αλλά ΠΑΝΤΑ μπροστά.
+    const near = cameraTrack(0.26) - cameraTrack(0.25)
+    const middle = cameraTrack(0.38) - cameraTrack(0.37)
+    expect(near).toBeGreaterThan(0)
+    expect(middle).toBeGreaterThan(near * 5)
+    let previous = -1
+    for (let index = 0; index <= 400; index += 1) {
+      const value = cameraTrack(index / 400)
+      expect(value).toBeGreaterThanOrEqual(previous)
+      previous = value
+    }
+  })
+
+  it('ακολουθεί το scroll με αδράνεια, ίδια σε κάθε ρυθμό frames, χωρίς να τον ξεπερνά', () => {
+    const run = (fps: number, seconds: number) => {
+      let state = { value: 0, velocity: 0 }
+      const values: number[] = []
+      for (let index = 0; index < fps * seconds; index += 1) {
+        state = followProgress(state, 1, 1 / fps)
+        values.push(state.value)
+      }
+      return { state, values }
+    }
+    const at60 = run(60, 0.5)
+    const at120 = run(120, 0.5)
+    // Σε μισό δευτερόλεπτο έχει καλύψει σχεδόν όλη την απόσταση.
+    expect(at60.state.value).toBeGreaterThan(0.85)
+    expect(Math.abs(at60.state.value - at120.state.value)).toBeLessThan(0.01)
+    // Πάντα μπροστά, ποτέ πέρα από τον στόχο.
+    at60.values.forEach((value, index) => {
+      expect(value).toBeLessThanOrEqual(1)
+      if (index > 0) expect(value).toBeGreaterThanOrEqual(at60.values[index - 1]!)
+    })
+    // Τελικά φτάνει ακριβώς και σταματά.
+    expect(run(60, 3).state).toEqual({ value: 1, velocity: 0 })
+    // Χωρίς χρόνο: δεν κινείται.
+    expect(followProgress({ value: 0.3, velocity: 0 }, 1, 0)).toEqual({ value: 0.3, velocity: 0 })
   })
 
   it('το smoothstep και το ramp δίνουν τις σωστές ενδιάμεσες τιμές', () => {

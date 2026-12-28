@@ -74,16 +74,67 @@ export function activeStation(progress: number): number {
 }
 
 /**
- * Η κάμερα ανάμεσα σε δύο σταθμούς: από ποιον ξεκινά, σε ποιον πάει και πόσο
- * έχει προχωρήσει (0 έως 1). Γύρω από κάθε σταθμό η κάμερα "στέκεται" λίγο
- * (το 30% της απόστασης), ώστε ο επισκέπτης να προλάβει να διαβάσει.
+ * Πόσο "φρενάρει" η κάμερα σε κάθε σταθμό (κύμα 10.5): 0 = καθόλου, 1 =
+ * σταματά για μια στιγμή. Με 0.8, στον σταθμό κινείται στο 1/5 της μέσης
+ * ταχύτητας (ο επισκέπτης προλαβαίνει να διαβάσει) και ανάμεσα στο 1.8 της.
+ * ΔΕΝ σταματά ποτέ εντελώς: το "σταμάτα, τρέχα" έμοιαζε με κόλλημα.
  */
-export function cameraLeg(progress: number): { from: number; to: number; t: number } {
+export const STATION_BRAKE = 0.8
+
+/**
+ * Πού είναι η κάμερα πάνω στη διαδρομή της: 0 στον 1ο σταθμό, 1 στον 2ο,
+ * ..., 4 στον 5ο. Ανάμεσα, ομαλό φρενάρισμα και επιτάχυνση (ημίτονο), με
+ * ταχύτητα που αλλάζει χωρίς άλματα.
+ */
+export function cameraTrack(progress: number): number {
   const last = JOURNEY_STATIONS.length - 1
   const scaled = clamp01(progress) * last
   const from = Math.min(last - 1, Math.floor(scaled))
   const local = scaled - from
-  return { from, to: from + 1, t: smoothstep((local - 0.15) / 0.7) }
+  return from + local - (STATION_BRAKE * Math.sin(2 * Math.PI * local)) / (2 * Math.PI)
+}
+
+/** Πόσο "αργεί" η σκηνή πίσω από το scroll (δευτερόλεπτα): μικρό, ώστε να μη νιώθεται καθυστέρηση. */
+export const FOLLOW_TIME = 0.22
+
+/** Η θέση της σκηνής και η ταχύτητά της (ανά δευτερόλεπτο). */
+export interface FollowState {
+  value: number
+  velocity: number
+}
+
+/**
+ * Η σκηνή ακολουθεί το scroll με λίγη "αδράνεια" (κύμα 10.5), σαν ελατήριο
+ * με απόσβεση (critically damped): πλησιάζει τη θέση του scroll χωρίς να την
+ * ξεπερνά, και η ΤΑΧΥΤΗΤΑ της αλλάζει ομαλά. Έτσι τα "σκαλοπάτια" της
+ * ρόδας του ποντικιού γίνονται μία συνεχής κίνηση. Ίδιο αποτέλεσμα σε 30, 60
+ * ή 120 frames το δευτερόλεπτο.
+ */
+export function followProgress(
+  state: FollowState,
+  goal: number,
+  seconds: number,
+  smoothTime = FOLLOW_TIME,
+): FollowState {
+  if (!(seconds > 0)) return state
+  // Πάνω από 0.1 s (π.χ. κρυμμένη καρτέλα) μετρά σαν 0.1: όχι απότομο άλμα.
+  const dt = Math.min(seconds, 0.1)
+  const omega = 2 / smoothTime
+  const x = omega * dt
+  const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x)
+  const change = state.value - goal
+  const pull = (state.velocity + omega * change) * dt
+  let velocity = (state.velocity - omega * pull) * decay
+  let value = goal + (change + pull) * decay
+  // Ποτέ πέρα από τον στόχο (π.χ. αν ο επισκέπτης γύρισε απότομα πίσω).
+  if (goal - state.value > 0 === value > goal) {
+    value = goal
+    velocity = 0
+  }
+  // Πολύ κοντά και σχεδόν ακίνητη: ακριβώς στον στόχο.
+  if (Math.abs(goal - value) < 1e-5 && Math.abs(velocity) < 1e-3)
+    return { value: goal, velocity: 0 }
+  return { value, velocity }
 }
 
 /**

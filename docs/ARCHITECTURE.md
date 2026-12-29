@@ -1006,8 +1006,39 @@ admin), `happy-dom` (ο Lexical) και `esbuild` μόνο για το παλι�
 `https://www.vardalisgaz.gr.example.com` θα περνούσε για εσωτερικό. Τώρα
 ελέγχεται το όνομα του host (`isLegacySiteUrl`), με test.
 
-**Ρυθμίσεις στο GitHub** (μία φορά): προστασία του `main` (απαιτούνται τα
-jobs του CI), secret scanning με push protection, Dependabot alerts και
+**Ρυθμίσεις στο GitHub** (μία φορά): προστασία του `main` (ruleset: όχι
+force push, όχι διαγραφή), secret scanning με push protection, Dependabot alerts και
 security updates, CodeQL (default setup), private vulnerability reporting.
 Πριν το repository γίνει δημόσιο, ολόκληρο το ιστορικό ελέγχθηκε για
 μυστικά με το gitleaks.
+
+## 34. Portfolio: screenshots, κινούμενη εικόνα, βαθμοί Lighthouse
+
+Οι εικόνες του README (`docs/screenshots`) φτιάχνονται με μία εντολή,
+`pnpm portfolio` (`playwright.portfolio.config.ts`, `tests/portfolio`). ΔΕΝ
+είναι tests και δεν τρέχουν στο CI:
+
+- Δικός τους dev server (θύρα 3400) πάνω στη βάση **ανάπτυξης**, με το
+  πραγματικό περιεχόμενο. Φάκελος build ο `.next-e2e` (ένας νέος φάκελος θα
+  άλλαζε μόνος του το `tsconfig.json`).
+- Browser ο Chromium του Playwright, στα Windows με ορατό παράθυρο, ώστε το
+  3D να ζωγραφίζεται από την πραγματική κάρτα γραφικών (`PORTFOLIO_BROWSER`
+  για εγκατεστημένο browser, π.χ. `chrome`).
+- Στο `.gitattributes` όλα τα αρχεία κειμένου είναι LF: αλλιώς το git στα
+  Windows (`core.autocrlf`) τα γράφει με CRLF στο `git pull` και το
+  `format:check` αποτυγχάνει.
+- Desktop 1440x900 και κινητό (Pixel 7), JPEG. Η "Διαδρομή του αερίου"
+  γίνεται animated WebP (σταθμό-σταθμό, frames με το `sharp`).
+- Το admin φωτογραφίζεται με **προσωρινό** διαχειριστή (τυχαίος κωδικός που
+  δεν τυπώνεται, σβήνεται πάντα στο τέλος), στο Live Preview μιας σελίδας.
+  Καμία εικόνα δεν δείχνει αιτήματα πελατών (ούτε το Dashboard). Κάθε
+  εικόνα ελέγχεται με το μάτι πριν το commit.
+
+Οι βαθμοί του Lighthouse στο README: `pnpm build`, `pnpm lhci` και
+`pnpm portfolio:lighthouse` (`scripts/lighthouse-table.mjs`), που γράφει τη
+διάμεση μέτρηση κάθε σελίδας ανάμεσα στα σημάδια `lighthouse:start/end`.
+Δημοσιεύονται μόνο οι αριθμοί, ποτέ οι πλήρεις αναφορές.
+
+**Υπογραφή στο footer**: "Designed by Panagiotis Drikos", ήσυχη ετικέτα στο
+τέλος κάθε σελίδας με link στο portfolio του δημιουργού
+(`https://pdrikos21.github.io/`, νέα καρτέλα, `lang="en"`), με E2E test.

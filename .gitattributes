@@ -1,3 +1,9 @@
+# Όλα τα αρχεία κειμένου με LF, όπως στο repository: αλλιώς το git στα
+# Windows (core.autocrlf) τα γράφει με CRLF σε κάθε pull/checkout και το
+# Prettier (endOfLine: lf) τα βρίσκει "λάθος". Οι εικόνες αναγνωρίζονται
+# αυτόματα ως binary και δεν αλλάζουν.
+* text=auto eol=lf
+
 # Τα scripts και οι ρυθμίσεις του server τρέχουν σε Linux: πάντα με LF, ακόμη
 # και όταν το repository ανοίγει στα Windows. Με CRLF σπάνε το sh/bash και
 # οι τιμές του .env (π.χ. ένα "\r" στο τέλος του SITE_URL).

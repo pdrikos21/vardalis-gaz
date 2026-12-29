@@ -118,8 +118,13 @@ Dependabot.
   (Next.js, Vitest, TypeScript, Playwright κ.ά.) σε ένα ελεγμένο pull
   request, `overrides` για ευπάθειες σε πακέτα τρίτων (DOMPurify, Happy DOM,
   esbuild), διόρθωση του ευρήματος του CodeQL.
+- **9.9** (έγινε) Portfolio: screenshots σε desktop και κινητό, κινούμενη
+  εικόνα της 3D διαδρομής, βαθμοί Lighthouse στο README (`pnpm portfolio`,
+  `pnpm portfolio:lighthouse`), υπογραφή "Designed by" στο footer.
 
 ## Εκκρεμότητες για το τέλος
 
+- Όταν δημοσιευτούν τα έργα: `pnpm portfolio` και επιστροφή της ενότητας
+  "Projects" (screenshots project-desktop/mobile) στο README.
 - Τα secrets του CD (`DEPLOY_*`) μόλις υπάρξει server.
 - Δοκιμή του Cloudflare R2 με πραγματικό λογαριασμό.

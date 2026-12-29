@@ -39,6 +39,57 @@ panel, without a developer.
   headers, admin roles, secure cookies, error logging with personal data
   removed.
 
+## Screenshots
+
+**The gas journey**: a cut-away house in 3D that follows the scroll, station
+by station, from the street to a warm home.
+
+![The 3D gas journey following the scroll](docs/screenshots/gas-journey.webp)
+
+**Home page**, on desktop and on a phone:
+
+<p>
+  <img src="docs/screenshots/home-desktop.jpg" alt="Home page on desktop" width="72%">
+  <img src="docs/screenshots/home-mobile.jpg" alt="Home page on a phone" width="24%">
+</p>
+
+**See the difference**: a thermal-camera comparison of an old oil boiler and
+natural gas, with live meters.
+
+<p>
+  <img src="docs/screenshots/thermal-desktop.jpg" alt="Thermal camera comparison on desktop" width="72%">
+  <img src="docs/screenshots/thermal-mobile.jpg" alt="Thermal camera comparison on a phone" width="24%">
+</p>
+
+**Savings calculator** with prices the company updates from the admin:
+
+<p>
+  <img src="docs/screenshots/savings-desktop.jpg" alt="Savings calculator on desktop" width="72%">
+  <img src="docs/screenshots/savings-mobile.jpg" alt="Savings calculator on a phone" width="24%">
+</p>
+
+**Admin panel**: every page is built from content blocks, with Live Preview
+on phone, tablet and desktop.
+
+![The admin panel with Live Preview](docs/screenshots/admin-desktop.jpg)
+
+<details>
+<summary>More screenshots: services, "What do I need?" guide</summary>
+
+<p>
+  <img src="docs/screenshots/services-desktop.jpg" alt="Services on desktop" width="72%">
+  <img src="docs/screenshots/services-mobile.jpg" alt="Services on a phone" width="24%">
+</p>
+<p>
+  <img src="docs/screenshots/wizard-desktop.jpg" alt="The What do I need guide on desktop" width="72%">
+  <img src="docs/screenshots/wizard-mobile.jpg" alt="The What do I need guide on a phone" width="24%">
+</p>
+
+</details>
+
+The screenshots come from the development database with the company's real
+content and are made by one command (`pnpm portfolio`, Playwright).
+
 ## Quality gates
 
 Every push runs in CI (GitHub Actions):
@@ -52,6 +103,23 @@ Every push runs in CI (GitHub Actions):
 
 More budgets: CLS 0.1 or less, Total Blocking Time 200 ms or less, JavaScript
 250 KB or less and 1 MB per page (compressed).
+
+### Lighthouse scores
+
+<!-- lighthouse:start -->
+
+| Page               | Performance | Accessibility | Best Practices | SEO |
+| ------------------ | ----------- | ------------- | -------------- | --- |
+| Home               | 100         | 100           | 100            | 100 |
+| Services           | 100         | 100           | 100            | 100 |
+| Projects           | 100         | 100           | 100            | 100 |
+| Contact form       | 99          | 100           | 100            | 100 |
+| Savings calculator | 98          | 100           | 100            | 100 |
+| 3D sections        | 98          | 100           | 100            | -   |
+
+Lighthouse CI, mobile emulation with a throttled network, median of 3 runs on the production build (2026-12-29). The 3D sections page is internal (noindex), so SEO does not apply.
+
+<!-- lighthouse:end -->
 
 ## Tech stack
 
@@ -101,20 +169,22 @@ pnpm dev
 
 ## Scripts
 
-| Command                                    | What it does                                     |
-| ------------------------------------------ | ------------------------------------------------ |
-| `pnpm dev`                                 | Development server with hot reload               |
-| `pnpm build`                               | Production build                                 |
-| `pnpm db:up` / `pnpm db:down`              | Start / stop PostgreSQL                          |
-| `pnpm typecheck`                           | TypeScript                                       |
-| `pnpm lint` / `pnpm format`                | ESLint / Prettier                                |
-| `pnpm test:int`                            | Integration tests (separate test database)       |
-| `pnpm test:e2e`                            | E2E tests (desktop and mobile)                   |
-| `pnpm e2e:install`                         | Chromium for Playwright (once)                   |
-| `pnpm lhci`                                | Lighthouse budgets (after `pnpm build`)          |
-| `pnpm migrate:create`                      | New database migration after a collection change |
-| `pnpm prod:up` / `pnpm prod:down`          | The production image locally on port 3001        |
-| `pnpm legacy:fetch` / `pnpm legacy:import` | Migration of the old WordPress site (done once)  |
+| Command                                    | What it does                                                |
+| ------------------------------------------ | ----------------------------------------------------------- |
+| `pnpm dev`                                 | Development server with hot reload                          |
+| `pnpm build`                               | Production build                                            |
+| `pnpm db:up` / `pnpm db:down`              | Start / stop PostgreSQL                                     |
+| `pnpm typecheck`                           | TypeScript                                                  |
+| `pnpm lint` / `pnpm format`                | ESLint / Prettier                                           |
+| `pnpm test:int`                            | Integration tests (separate test database)                  |
+| `pnpm test:e2e`                            | E2E tests (desktop and mobile)                              |
+| `pnpm e2e:install`                         | Chromium for Playwright (once)                              |
+| `pnpm lhci`                                | Lighthouse budgets (after `pnpm build`)                     |
+| `pnpm portfolio`                           | Screenshots and the 3D animation for this README            |
+| `pnpm portfolio:lighthouse`                | Lighthouse scores table for this README (after `pnpm lhci`) |
+| `pnpm migrate:create`                      | New database migration after a collection change            |
+| `pnpm prod:up` / `pnpm prod:down`          | The production image locally on port 3001                   |
+| `pnpm legacy:fetch` / `pnpm legacy:import` | Migration of the old WordPress site (done once)             |
 
 Tests always use the separate database `vardalis_gaz_test`
 (`TEST_DATABASE_URL`), never the development one. The E2E tests start their

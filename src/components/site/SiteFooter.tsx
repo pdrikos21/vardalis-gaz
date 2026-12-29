@@ -245,6 +245,35 @@ export function SiteFooter({ chrome }: { chrome: SiteChrome }) {
             </ul>
           ) : null}
         </div>
+        {/*
+          Η "υπογραφή" του δημιουργού: ένα ήσυχο κουμπί-ετικέτα στο τέλος, που
+          ανοίγει το portfolio του σε νέα καρτέλα. Στο hover το περίγραμμα και η
+          υπογράμμιση παίρνουν το κίτρινο της γραμμής αερίου και το βελάκι
+          "φεύγει" προς τα πάνω-δεξιά (χωρίς κίνηση, για όσους την έχουν κλείσει).
+          lang="en": ο αναγνώστης οθόνης το προφέρει στα αγγλικά.
+        */}
+        <div className="mt-10 flex border-t border-steel pt-6 lg:justify-end">
+          <a
+            href="https://pdrikos21.github.io/"
+            target="_blank"
+            rel="noopener"
+            lang="en"
+            className="group inline-flex items-center gap-1.5 rounded-full border border-steel px-4 py-2 text-xs text-steel-night no-underline transition-colors duration-200 hover:border-gasline hover:text-white"
+          >
+            <span>Designed by</span>{' '}
+            <span className="font-semibold text-white underline decoration-gasline/50 decoration-2 underline-offset-4 transition-[text-decoration-color] duration-200 group-hover:decoration-gasline">
+              Panagiotis Drikos
+            </span>
+            <Icon
+              name="external"
+              size={14}
+              className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+            <span lang="el" className="sr-only">
+              (ανοίγει σε νέα καρτέλα)
+            </span>
+          </a>
+        </div>
       </Container>
     </footer>
   )

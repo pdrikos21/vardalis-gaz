@@ -33,6 +33,17 @@ test.describe('Footer', () => {
     await expect(footer.getByRole('link', { name: /Βλάβες 24\/7/ })).toBeVisible()
   })
 
+  test('η υπογραφή του δημιουργού ανοίγει το portfolio του σε νέα καρτέλα', async ({ page }) => {
+    await page.goto('/')
+    const footer = page.getByRole('contentinfo')
+
+    await expect(footer).toContainText('Designed by Panagiotis Drikos')
+    const credit = footer.getByRole('link', { name: /Panagiotis Drikos/ })
+    await expect(credit).toHaveAttribute('href', 'https://pdrikos21.github.io/')
+    await expect(credit).toHaveAttribute('target', '_blank')
+    await expect(credit).toHaveAttribute('rel', /noopener/)
+  })
+
   test('ωράριο σε φυσικά ελληνικά και στοιχεία εταιρείας', async ({ page }) => {
     await page.goto('/')
     const footer = page.getByRole('contentinfo')

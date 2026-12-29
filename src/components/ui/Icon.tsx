@@ -80,6 +80,8 @@ const paths = {
   refresh: ['M4 12a8 8 0 1 0 2.4-5.7', 'M4 4v4h4'],
   /** Δύο βέλη αριστερά-δεξιά: η λαβή μιας σύγκρισης "πριν / μετά". */
   split: ['M9 7l-5 5 5 5', 'M15 7l5 5-5 5'],
+  /** Βέλος πάνω-δεξιά: link που ανοίγει άλλο site σε νέα καρτέλα. */
+  external: ['M7 17L17 7', 'M9 7h8v8'],
 } as const
 
 export type IconName = keyof typeof paths

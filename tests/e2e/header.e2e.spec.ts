@@ -57,6 +57,28 @@ test.describe('Header', () => {
     await expect(page.locator('main')).toBeFocused()
   })
 
+  test('desktop: κανένα στοιχείο του header σε δεύτερη γραμμή (κύμα 9.11)', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Το πλήρες μενού είναι μόνο για μεγάλες οθόνες.')
+    for (const width of [1024, 1280, 1363, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/')
+      const bar = page.locator('header.sticky')
+      // Η κύρια μπάρα κρατά το ύψος της (80 px) και τίποτα δεν "σπάει".
+      expect((await bar.boundingBox())?.height).toBeLessThanOrEqual(81)
+      for (const item of await bar.locator('a:visible, button:visible').all()) {
+        const box = await item.boundingBox()
+        expect(box?.height, `${width}px: ${await item.innerText()}`).toBeLessThanOrEqual(56)
+      }
+      const overflows = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      )
+      expect(overflows).toBe(false)
+    }
+  })
+
   test('desktop: μενού με υπομενού (κλικ, Esc)', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Μόνο σε μεγάλη οθόνη (στο κινητό είναι το μενού "Μενού").')
     await page.goto('/')

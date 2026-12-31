@@ -54,6 +54,17 @@ export async function sendInquiry(
         phone: result.phone,
         email: result.email,
       }
+    case 'duplicate':
+      // Το ίδιο αίτημα είχε ήδη σωθεί (διπλό κλικ, επανάληψη): η ίδια
+      // επιβεβαίωση, ΧΩΡΙΣ νέα email.
+      return {
+        status: 'success',
+        token,
+        attempt,
+        reference: result.reference,
+        phone: result.phone,
+        email: result.email,
+      }
     case 'spam':
       // Το bot βλέπει "επιτυχία" και δεν ξαναδοκιμάζει.
       return { status: 'success', token, attempt }

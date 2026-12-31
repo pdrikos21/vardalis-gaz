@@ -177,6 +177,13 @@ export async function seedBlocks(): Promise<void> {
   })
   const projectId = project.docs[0]?.id
   if (!projectId) throw new Error('Λείπει το έργο δοκιμής (seedContent).')
+  // Οι δύο κατηγορίες δοκιμής, για τις κάρτες "Τι χρειάζεστε;" (κύμα 9.12).
+  const categories = await payload.find({
+    collection: 'service-categories',
+    where: { slug: { in: [testContent.category.slug, testContent.subcategory.slug] } },
+    sort: 'title',
+    depth: 0,
+  })
 
   // Λογότυπα: το όνομα αρχείου περιέχει "pages-e2e", άρα τα σβήνει το resetContent.
   const logos = await Promise.all(
@@ -224,6 +231,15 @@ export async function seedBlocks(): Promise<void> {
         { blockType: 'timeline', title: 'Η ιστορία μας', items: timeline, tone: 'white' },
         { blockType: 'suppliers', title: 'Συνεργάτες', tone: 'paper' },
         { blockType: 'faq', title: 'Συχνές ερωτήσεις', items: faq, tone: 'white' },
+        {
+          blockType: 'categoryCards',
+          title: 'Τι χρειάζεστε;',
+          tone: 'paper',
+          items: categories.docs.map((category, index) => ({
+            category: category.id,
+            icon: index === 0 ? ('radiator' as const) : ('boiler' as const),
+          })),
+        },
       ],
     },
   })

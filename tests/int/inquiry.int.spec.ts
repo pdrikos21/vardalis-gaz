@@ -17,7 +17,9 @@ import {
   inquiryReference,
   kindFromParam,
   multiLine,
+  newRequestId,
   parseInquiry,
+  parseRequestId,
   singleLine,
 } from '@/lib/inquiry'
 import { companyEmail, customerEmail, escapeHtml, type InquiryEmailData } from '@/lib/inquiry-email'
@@ -115,6 +117,25 @@ describe('Έλεγχος στοιχείων (parseInquiry)', () => {
     const form = new FormData()
     for (const [key, value] of Object.entries(valid)) form.set(key, value)
     expect(parseInquiry(form).ok).toBe(true)
+  })
+})
+
+describe('Κωδικός αποστολής (διπλή αποστολή, κύμα 9.12)', () => {
+  it('νέος κωδικός: μοναδικός σε κάθε κλήση και πάντα έγκυρος', () => {
+    const ids = new Set(Array.from({ length: 50 }, () => newRequestId()))
+    expect(ids.size).toBe(50)
+    for (const id of ids) expect(parseRequestId(id)).toBe(id)
+  })
+
+  it('μόνο γράμματα, αριθμοί και παύλες, 8 έως 64 χαρακτήρες', () => {
+    expect(parseRequestId(' 0b6f3a52-1c3e-4f0e-9d5b-6e2d7b8c9a10 ')).toBe(
+      '0b6f3a52-1c3e-4f0e-9d5b-6e2d7b8c9a10',
+    )
+    expect(parseRequestId('')).toBeNull()
+    expect(parseRequestId('short')).toBeNull()
+    expect(parseRequestId('x'.repeat(65))).toBeNull()
+    expect(parseRequestId("abc' OR 1=1 --")).toBeNull()
+    expect(parseRequestId(null)).toBeNull()
   })
 })
 
@@ -339,6 +360,60 @@ describe('Καταχώριση αιτήματος (πραγματικό Payload)
       ipHash: hashIp('203.0.113.7', SECRET),
     })
     expect(JSON.stringify(doc)).not.toContain('203.0.113.7')
+  })
+
+  it('διπλή αποστολή με τον ίδιο κωδικό: ΕΝΑ αίτημα, ίδια επιβεβαίωση', async () => {
+    const requestId = newRequestId()
+    const name = 'Διπλό κλικ E2E'
+    const first = await submit(form({ name, requestId }))
+    expect(first.status).toBe('ok')
+    if (first.status !== 'ok') return
+
+    // Δεύτερη φορά (π.χ. επανάληψη μετά από timeout): "duplicate", ίδιο αίτημα.
+    const again = await submit(form({ name, requestId }))
+    expect(again).toEqual({
+      status: 'duplicate',
+      id: first.id,
+      reference: first.reference,
+      phone: first.phone,
+      email: first.email,
+    })
+    const { totalDocs } = await payload.count({
+      collection: 'inquiries',
+      where: { name: { equals: name } },
+      overrideAccess: true,
+    })
+    expect(totalDocs).toBe(1)
+  })
+
+  it('διπλή αποστολή ταυτόχρονα: ο μοναδικός κωδικός της βάσης κρατά ΕΝΑ αίτημα', async () => {
+    const requestId = newRequestId()
+    const name = 'Ταυτόχρονο διπλό E2E'
+    const results = await Promise.all([
+      submit(form({ name, requestId })),
+      submit(form({ name, requestId })),
+    ])
+    expect(results.map((result) => result.status).sort()).toEqual(['duplicate', 'ok'])
+    const { totalDocs } = await payload.count({
+      collection: 'inquiries',
+      where: { name: { equals: name } },
+      overrideAccess: true,
+    })
+    expect(totalDocs).toBe(1)
+  })
+
+  it('διαφορετικός ή κανένας κωδικός: κάθε αποστολή είναι νέο αίτημα', async () => {
+    const name = 'Δύο αιτήματα E2E'
+    expect((await submit(form({ name, requestId: newRequestId() }))).status).toBe('ok')
+    expect((await submit(form({ name, requestId: newRequestId() }))).status).toBe('ok')
+    expect((await submit(form({ name }))).status).toBe('ok')
+    expect((await submit(form({ name, requestId: 'άκυρο' }))).status).toBe('ok')
+    const { totalDocs } = await payload.count({
+      collection: 'inquiries',
+      where: { name: { equals: name } },
+      overrideAccess: true,
+    })
+    expect(totalDocs).toBe(4)
   })
 
   it('παγίδα συμπληρωμένη: "επιτυχία" για το bot, τίποτα στη βάση', async () => {

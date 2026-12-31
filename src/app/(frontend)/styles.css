@@ -216,4 +216,16 @@
     background-color: var(--color-paper);
     font-weight: 600;
   }
+
+  /*
+   * Η σταθερή μπάρα "Κλήση / Προσφορά" των υπηρεσιών (ServiceActionBar,
+   * μόνο έως 767 px): η σελίδα αφήνει στο τέλος όσο κενό πιάνει η μπάρα
+   * (κουμπί 44 px, περιθώρια 12 px και η γραμμή του iPhone), ώστε να μην
+   * κρύβει το footer.
+   */
+  @media (max-width: 47.9375rem) {
+    body:has([data-service-action-bar]) {
+      padding-bottom: calc(4.25rem + 1px + env(safe-area-inset-bottom));
+    }
+  }
 }

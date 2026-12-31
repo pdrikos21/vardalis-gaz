@@ -28,6 +28,8 @@ import {
   INQUIRY_KIND_LABELS,
   INQUIRY_KINDS,
   INQUIRY_LIMITS,
+  newRequestId,
+  REQUEST_ID_FIELD,
   type InquiryKind,
   type InquiryState,
 } from '@/lib/inquiry'
@@ -81,6 +83,7 @@ export function InquiryForm({
   // και δείχνει τη γραμμή βλαβών όταν διαλέξει κανείς "Βλάβη".
   const [kind, setKind] = useState<InquiryKind>(defaultKind)
   const formRef = useRef<HTMLFormElement>(null)
+  const requestIdRef = useRef<HTMLInputElement>(null)
   const alertRef = useRef<HTMLDivElement>(null)
   const successRef = useRef<HTMLDivElement>(null)
 
@@ -157,14 +160,18 @@ export function InquiryForm({
       action={formAction}
       noValidate
       className="relative grid gap-7"
-      onSubmit={
-        IS_DEMO
-          ? (event) => {
-              event.preventDefault()
-              setDemoBlocked(true)
-            }
-          : undefined
-      }
+      onSubmit={(event) => {
+        if (IS_DEMO) {
+          event.preventDefault()
+          setDemoBlocked(true)
+          return
+        }
+        // Κωδικός αποστολής (κύμα 9.12): μπαίνει στην πρώτη αποστολή και
+        // μένει ίδιος σε κάθε ξαναπάτημα (διπλό κλικ, επανάληψη), ώστε το
+        // αίτημα να σωθεί ΜΙΑ φορά. Το React διαβάζει τη φόρμα ΜΕΤΑ από αυτό.
+        const input = requestIdRef.current
+        if (input && !input.value) input.value = newRequestId()
+      }}
     >
       {demoBlocked ? (
         <p
@@ -197,6 +204,7 @@ export function InquiryForm({
 
       {/* Το "εισιτήριο" και η σελίδα: κρυφά, τα ελέγχει ο server. */}
       <input type="hidden" name="token" value={state.token} />
+      <input ref={requestIdRef} type="hidden" name={REQUEST_ID_FIELD} defaultValue="" />
       <input type="hidden" name="page" value={page} />
 
       {/*

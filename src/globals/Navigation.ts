@@ -33,7 +33,11 @@ export const Navigation: GlobalConfig = {
               type: 'array',
               maxRows: 7,
               labels: { singular: 'Επιλογή', plural: 'Επιλογές' },
-              admin: { initCollapsed: true },
+              admin: {
+                initCollapsed: true,
+                description:
+                  'Ιδανικά έως 4 επιλογές (π.χ. Υπηρεσίες, Έργα, Η εταιρεία, Επικοινωνία). Με περισσότερες, το πλήρες μενού εμφανίζεται μόνο σε οθόνες από 1280 px και το τηλέφωνο από 1536 px. Ο οδηγός και η εξοικονόμηση ταιριάζουν στο υπομενού των Υπηρεσιών.',
+              },
               fields: [
                 ...linkFields(),
                 {

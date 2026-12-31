@@ -47,6 +47,20 @@ export const HeroBlock: Block = {
         description: 'Οριζόντια φωτογραφία, ιδανικά 1600x1200 ή μεγαλύτερη.',
       },
     },
+    {
+      // Κύμα 9.11: άλλη λήψη για το κινητό (art direction). Η οριζόντια
+      // φωτογραφία, κομμένη σε στενή οθόνη, συχνά χάνει το θέμα της.
+      name: 'mobileImage',
+      label: 'Φωτογραφία για κινητό (προαιρετικό)',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        condition: (_, siblingData) =>
+          siblingData?.variant !== 'simple' && Boolean(siblingData?.image),
+        description:
+          'Κάθετη λήψη για οθόνες έως 767 px, ιδανικά 1000x1250 (αναλογία 4:5). Αν λείπει, το κινητό δείχνει την κύρια φωτογραφία.',
+      },
+    },
     actionsField(),
     {
       name: 'showEmergency',

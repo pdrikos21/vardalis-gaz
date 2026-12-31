@@ -20,6 +20,7 @@ import { faqJsonLd, type Crumb } from '@/lib/structured-data'
 
 import { BeforeAfterSection } from './BeforeAfterSection'
 import { CallToActionSection } from './CallToActionSection'
+import { CategoryCardsSection } from './CategoryCardsSection'
 import { ContactFormSection } from './ContactFormSection'
 import { ContentSection } from './ContentSection'
 import { FaqSection } from './FaqSection'
@@ -80,6 +81,8 @@ export function RenderBlocks({
             return <ContentSection key={key} block={block} ruled={ruled} />
           case 'serviceGrid':
             return <ServiceGridSection key={key} block={block} ruled={ruled} />
+          case 'categoryCards':
+            return <CategoryCardsSection key={key} block={block} ruled={ruled} />
           case 'projectGrid':
             return <ProjectGridSection key={key} block={block} ruled={ruled} />
           case 'beforeAfter':

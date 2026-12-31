@@ -5,6 +5,7 @@
  */
 import { BeforeAfterBlock } from './before-after'
 import { CallToActionBlock } from './call-to-action'
+import { CategoryCardsBlock } from './category-cards'
 import { ContactFormBlock } from './contact-form'
 import { ContentBlock } from './content'
 import { FaqBlock } from './faq'
@@ -26,6 +27,7 @@ export const PAGE_BLOCKS = [
   HeroBlock,
   ContentBlock,
   ServiceGridBlock,
+  CategoryCardsBlock,
   ProjectGridBlock,
   BeforeAfterBlock,
   StatsBlock,

@@ -90,12 +90,14 @@ export default async function ProjectsPage({ searchParams }: Props) {
                       href={listHref(service?.slug ?? null)}
                       aria-current={current ? 'page' : undefined}
                       className={cn(
-                        'inline-flex min-h-11 items-center rounded-control border px-4 text-base font-semibold no-underline',
+                        'inline-flex min-h-11 items-center gap-1.5 rounded-control border px-4 text-base font-semibold no-underline',
                         current
                           ? 'border-pipe bg-pipe text-white'
                           : 'border-rule bg-white text-night hover:border-pipe',
                       )}
                     >
+                      {/* Η ενεργή επιλογή έχει και σημάδι, όχι μόνο χρώμα (κύμα 9.11). */}
+                      {current ? <Icon name="check" size={18} className="shrink-0" /> : null}
                       {service?.title ?? 'Όλα'}
                     </Link>
                   </li>

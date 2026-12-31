@@ -160,6 +160,17 @@ export const Inquiries: CollectionConfig = {
       admin: { position: 'sidebar', readOnly: true },
     },
     {
+      // Κύμα 9.12: ο κωδικός της αποστολής, που φτιάχνει η φόρμα στον browser.
+      // Μοναδικός στη βάση: αν το ίδιο αίτημα φτάσει δύο φορές (διπλό κλικ,
+      // επανάληψη μετά από timeout), σώζεται και ειδοποιεί ΜΙΑ φορά. Κρυφό.
+      name: 'requestId',
+      type: 'text',
+      unique: true,
+      index: true,
+      maxLength: 64,
+      admin: { hidden: true },
+    },
+    {
       // Αποτύπωμα της IP (όχι η IP): μόνο για το όριο αιτημάτων. Κρυφό.
       name: 'ipHash',
       type: 'text',

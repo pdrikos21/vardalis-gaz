@@ -132,6 +132,41 @@ describe('Blocks στη συλλογή "Σελίδες"', () => {
     ).rejects.toThrow()
   })
 
+  it('Κάρτες κατηγοριών: από 2 έως 4, με κατηγορία και εικονίδιο (κύμα 9.12)', async () => {
+    const categories = await Promise.all(
+      [1, 2, 3, 4, 5].map((index) =>
+        payload.create({
+          collection: 'service-categories',
+          data: { title: `Κάρτα ${index} (blocks test)`, slug: `karta-${index}-blocks-test` },
+        }),
+      ),
+    )
+    const items = (count: number) =>
+      categories.slice(0, count).map((category) => ({
+        category: category.id,
+        icon: 'flame' as const,
+      }))
+    try {
+      const doc = await page(
+        [{ blockType: 'categoryCards', title: 'Τι χρειάζεστε;', tone: 'paper', items: items(4) }],
+        'Κάρτες κατηγοριών (blocks test)',
+      )
+      created.push(doc.id)
+      expect(doc.layout[0]).toMatchObject({ blockType: 'categoryCards' })
+      await expect(
+        page([{ blockType: 'categoryCards', tone: 'paper', items: items(1) }], 'Μία κάρτα'),
+      ).rejects.toThrow()
+      await expect(
+        page([{ blockType: 'categoryCards', tone: 'paper', items: items(5) }], 'Πέντε κάρτες'),
+      ).rejects.toThrow()
+    } finally {
+      for (const id of created.splice(0)) await payload.delete({ collection: 'pages', id })
+      for (const category of categories) {
+        await payload.delete({ collection: 'service-categories', id: category.id })
+      }
+    }
+  })
+
   it('Έργα "Επιλεγμένα": χρειάζεται τουλάχιστον ένα έργο', async () => {
     await expect(
       page(

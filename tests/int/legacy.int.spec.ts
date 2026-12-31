@@ -143,6 +143,32 @@ describe('Το καθάρισμα του HTML του παλιού site', () => {
     expect(html).toContain('href="https://www.vardalisgaz.gr.example.com/x"')
   })
 
+  it('επαναλήψεις του τίτλου και "UNDER CONSTRUCTION": φεύγουν (κύμα 9.11)', () => {
+    const { html, firstParagraph } = cleanLegacyHtml(
+      `<h1 class="title">Κατασκευή πισίνας</h1>
+      <p><strong>ΚΑΤΑΣΚΕΥΗ ΠΙΣΙΝΑΣ.</strong></p>
+      <h3>UNDER CONSTRUCTION</h3>
+      <p>Under construction!</p>
+      <p>Υπό κατασκευή</p>
+      <p>Η κατασκευή πισίνας ξεκινά από την αυτοψία και τη μελέτη του χώρου σας.</p>`,
+      parse,
+      { title: 'Κατασκευή πισίνας' },
+    )
+    expect(html).toBe(
+      '<p>Η κατασκευή πισίνας ξεκινά από την αυτοψία και τη μελέτη του χώρου σας.</p>',
+    )
+    expect(firstParagraph).toMatch(/^Η κατασκευή πισίνας ξεκινά/)
+  })
+
+  it('ο τίτλος μέσα σε πρόταση μένει: φεύγει μόνο όταν είναι όλο το κείμενο', () => {
+    const { html } = cleanLegacyHtml(
+      '<p>Κατασκευή πισίνας με μελέτη.</p><h2>Under construction και άλλα</h2>',
+      parse,
+      { title: 'Κατασκευή πισίνας' },
+    )
+    expect(html).toBe('<p>Κατασκευή πισίνας με μελέτη.</p><h2>Under construction και άλλα</h2>')
+  })
+
   it('οι φωτογραφίες σε πλήρες μέγεθος, χωρίς διπλές και μόνο του WordPress', () => {
     expect(cleaned.images).toEqual([
       { url: `${UPLOADS}/fvto-077.jpg`, title: 'fvto-077' },

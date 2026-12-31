@@ -10,11 +10,16 @@
  *  1. Δημοσιεύονται όλα τα πρόχειρα (υπηρεσίες, έργα, σελίδες), π.χ. όσα
  *     έφερε το "pnpm legacy:import" από το παλιό site.
  *  2. Φτιάχνεται η αρχική σελίδα από τα blocks του Page Builder (hero,
- *     υπηρεσίες, 3D διαδρομή του αερίου, υπολογιστής εξοικονόμησης, έργα,
+ *     κάρτες κατηγοριών "Τι χρειάζεστε;", 3D διαδρομή του αερίου, υπολογιστής εξοικονόμησης, έργα,
  *     οδηγός "Τι χρειάζομαι;", συχνές ερωτήσεις, πρόσκληση, φόρμα) και
  *     ορίζεται ως "Αρχική σελίδα" στις Ρυθμίσεις site.
- *  3. Το κύριο μενού παίρνει όλες τις δημόσιες σελίδες του site (κρατώντας
- *     ό,τι έφτιαξε η εισαγωγή, π.χ. το υπομενού των υπηρεσιών).
+ *  3. Το κύριο μενού παίρνει 4 επιλογές (Υπηρεσίες, Έργα, Η εταιρεία,
+ *     Επικοινωνία), κρατώντας ό,τι έφτιαξε η εισαγωγή (π.χ. το υπομενού
+ *     των υπηρεσιών). Ο οδηγός και η εξοικονόμηση μπαίνουν στο υπομενού
+ *     των Υπηρεσιών και στην αρχική (κύμα 9.11).
+ *  4. Κάθε υπηρεσία χωρίς τεχνικό σχέδιο ή βήματα παίρνει ένα ενδεικτικό
+ *     σχέδιο (scripts/demo-diagrams.ts) και τα βασικά βήματα "Πώς
+ *     δουλεύουμε" (κύμα 9.12).
  *
  * Οι προμηθευτές μένουν κρυφοί: τα λογότυπα θέλουν πρώτα άδεια.
  * Ξανατρέχει με ασφάλεια: η αρχική ενημερώνεται, δεν φτιάχνεται διπλή.
@@ -24,8 +29,11 @@
  */
 import config from '@payload-config'
 import { getPayload } from 'payload'
+import sharp from 'sharp'
 
 import type { Navigation, Page } from '../src/payload-types'
+
+import { DIAGRAM_ALT, diagramFor, diagramSvg, type DiagramKind } from './demo-diagrams'
 
 // ---------------------------------------------------------------------------
 // 0. Ασφάλεια: μόνο σε βάση "_demo".
@@ -84,6 +92,103 @@ const services = await count('services')
 const projects = await count('projects')
 report.push(`Δημοσιευμένα: ${services} υπηρεσίες, ${projects} έργα`)
 
+// ---------------------------------------------------------------------------
+// 1β. Τεχνικό σχέδιο και "Πώς δουλεύουμε" στις υπηρεσίες (κύμα 9.12).
+// ---------------------------------------------------------------------------
+// Κάθε είδος σχεδίου ανεβαίνει ΜΙΑ φορά (και ξαναχρησιμοποιείται σε κάθε
+// νέα εκτέλεση: βρίσκεται από το όνομα του αρχείου).
+const diagramIds = new Map<DiagramKind, number>()
+async function diagramId(kind: DiagramKind): Promise<number> {
+  const cached = diagramIds.get(kind)
+  if (cached) return cached
+  const name = `demo-diagram-${kind}.png`
+  const found = await payload.find({
+    collection: 'media',
+    where: { filename: { equals: name } },
+    limit: 1,
+    depth: 0,
+  })
+  let id = found.docs[0]?.id
+  if (!id) {
+    const data = await sharp(Buffer.from(diagramSvg(kind)))
+      .png()
+      .toBuffer()
+    const created = await payload.create({
+      collection: 'media',
+      data: { alt: DIAGRAM_ALT[kind] },
+      file: { data, mimetype: 'image/png', name, size: data.length },
+    } as Parameters<typeof payload.create>[0])
+    id = created.id as number
+  }
+  diagramIds.set(kind, id)
+  return id
+}
+
+const servicesWithParts = await payload.find({
+  collection: 'services',
+  where: { _status: { equals: 'published' } },
+  limit: 500,
+  depth: 1,
+  pagination: false,
+})
+let enriched = 0
+for (const service of servicesWithParts.docs) {
+  const categoryTitle =
+    typeof service.category === 'object' && service.category ? service.category.title : ''
+  const kind = diagramFor(`${service.title} ${categoryTitle}`)
+  const data: Record<string, unknown> = {}
+  if (!service.technicalDiagram) {
+    data.technicalDiagram = await diagramId(kind)
+    data.diagramCaption = 'Ενδεικτικό σχέδιο'
+  }
+  if (!service.steps?.length) {
+    data.steps = [
+      {
+        title: 'Αυτοψία και μελέτη',
+        text: 'Βλέπουμε τον χώρο, ακούμε τι χρειάζεστε και σας δίνουμε γραπτή πρόταση με το κόστος.',
+      },
+      {
+        title: kind === 'pool' ? 'Κατασκευή και εξοπλισμός' : 'Εγκατάσταση',
+        text: 'Η εργασία γίνεται σύμφωνα με τη μελέτη, με τα υλικά που συμφωνήσαμε.',
+      },
+      {
+        title: 'Έλεγχος και παράδοση',
+        text: 'Ελέγχουμε τη λειτουργία, σας εξηγούμε πώς να τη χρησιμοποιείτε και παραδίδουμε τον χώρο καθαρό.',
+      },
+    ]
+  }
+  if (Object.keys(data).length === 0) continue
+  await payload.update({
+    collection: 'services',
+    id: service.id,
+    data: { ...data, _status: 'published' },
+  })
+  enriched++
+}
+report.push(`Τεχνικό σχέδιο ή βήματα: ${enriched} υπηρεσίες`)
+
+// Οι κύριες κατηγορίες (χωρίς γονική), για τις κάρτες "Τι χρειάζεστε;".
+const topCategories = (
+  await payload.find({
+    collection: 'service-categories',
+    where: { parent: { exists: false } },
+    sort: '_order',
+    limit: 4,
+    depth: 0,
+  })
+).docs
+/** Το εικονίδιο κάθε κάρτας, από τον τίτλο της κατηγορίας. */
+function categoryIcon(title: string): 'flame' | 'radiator' | 'snowflake' | 'faucet' | 'wrench' {
+  const kind = diagramFor(title)
+  if (kind === 'gas') return 'flame'
+  if (kind === 'heating') return 'radiator'
+  if (kind === 'cooling') return 'snowflake'
+  if (/υδραυλ|πισιν|κατασκευ/.test(title.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase())) {
+    return 'faucet'
+  }
+  return 'wrench'
+}
+
 // Η φωτογραφία του hero: της πρώτης υπηρεσίας που έχει (αν υπάρχει καμία).
 const withImage = await payload.find({
   collection: 'services',
@@ -123,19 +228,34 @@ const layout: Layout = [
       },
     ],
   },
-  ...(services > 0
+  // "Τι χρειάζεστε;": μία μεγάλη κάρτα για κάθε κύρια κατηγορία (κύμα 9.12).
+  // Χωρίς κατηγορίες (π.χ. χωρίς εισαγωγή), το απλό πλέγμα υπηρεσιών.
+  ...(topCategories.length >= 2
     ? ([
         {
-          blockType: 'serviceGrid',
-          title: 'Τι αναλαμβάνουμε',
-          intro: 'Κάθε εργασία ξεκινά από αυτοψία και τελειώνει με έλεγχο και παράδοση.',
-          source: 'all',
-          limit: 6,
-          showAllLink: true,
+          blockType: 'categoryCards',
+          title: 'Τι χρειάζεστε;',
+          intro: "Διαλέξτε τι σας απασχολεί και δείτε τις υπηρεσίες μας γι' αυτό.",
+          items: topCategories.map((category) => ({
+            category: category.id,
+            icon: categoryIcon(category.title),
+          })),
           tone: 'paper',
         },
       ] satisfies Layout)
-    : []),
+    : services > 0
+      ? ([
+          {
+            blockType: 'serviceGrid',
+            title: 'Τι αναλαμβάνουμε',
+            intro: 'Κάθε εργασία ξεκινά από αυτοψία και τελειώνει με έλεγχο και παράδοση.',
+            source: 'all',
+            limit: 6,
+            showAllLink: true,
+            tone: 'paper',
+          },
+        ] satisfies Layout)
+      : []),
   {
     blockType: 'gasJourney',
     title: 'Από τον δρόμο ως το καλοριφέρ',
@@ -248,18 +368,34 @@ const find = (label: string) => current.find((item) => plain(item.label) === pla
 const link = (label: string, url: string): HeaderItem =>
   find(label) ?? { label, type: 'custom', url, newTab: false }
 
-const wanted: HeaderItem[] = [
-  link('Υπηρεσίες', '/ypiresies'),
+// Υπηρεσίες: ο οδηγός και η εξοικονόμηση στο υπομενού (κύμα 9.11).
+type ChildItem = NonNullable<HeaderItem['children']>[number]
+const servicesItem = link('Υπηρεσίες', '/ypiresies')
+const children: ChildItem[] = [...(servicesItem.children ?? [])]
+for (const [label, url] of [
+  ['Τι χρειάζομαι;', '/ti-xreiazomai'],
+  ['Εξοικονόμηση', '/exoikonomisi'],
+] as const) {
+  if (!children.some((child) => plain(child.label) === plain(label))) {
+    children.push({ label, type: 'custom', url, newTab: false })
+  }
+}
+// Χωρίς δικό του προορισμό, το "Υπηρεσίες" δείχνει τη σελίδα όλων των υπηρεσιών.
+const servicesMenuItem = {
+  ...servicesItem,
+  ...(servicesItem.url || servicesItem.reference
+    ? {}
+    : { type: 'custom' as const, url: '/ypiresies' }),
+  children: children.slice(0, 12),
+}
+// Τέσσερις επιλογές, ώστε το μενού να χωρά δίπλα στο τηλέφωνο και στο κουμπί.
+const header: HeaderItem[] = [
+  servicesMenuItem,
   ...(projects > 0 ? [link('Έργα', '/erga')] : []),
-  link('Εξοικονόμηση', '/exoikonomisi'),
-  link('Τι χρειάζομαι;', '/ti-xreiazomai'),
   // "Η εταιρεία" (Προφίλ, Συνεργάτες) μένει, αν το έφτιαξε η εισαγωγή.
   ...(find('Η εταιρεία') ? [find('Η εταιρεία')!] : []),
   link('Επικοινωνία', '/epikoinonia'),
 ]
-// Ό,τι άλλο είχε το μενού μένει πριν την "Επικοινωνία" (έως 7 συνολικά).
-const extra = current.filter((item) => !wanted.includes(item))
-const header = [...wanted.slice(0, -1), ...extra, wanted[wanted.length - 1]!].slice(0, 7)
 await payload.updateGlobal({
   slug: 'navigation',
   data: {

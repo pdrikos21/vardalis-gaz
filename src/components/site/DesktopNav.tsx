@@ -21,7 +21,7 @@ import { NavLink } from './NavLink'
 
 /** Στυλ των επιλογών του μενού (κοινό για links και κουμπιά υπομενού). */
 const itemClasses =
-  'inline-flex min-h-11 items-center gap-1 rounded-control px-3 font-semibold text-night ' +
+  'inline-flex min-h-11 items-center gap-1 rounded-control px-3 font-semibold whitespace-nowrap text-night ' +
   'no-underline hover:bg-paper aria-[current=page]:text-pipe ' +
   // Η τρέχουσα σελίδα: πράσινη γραμμή στη βάση, όπως η γραμμή στάθμης ενός μετρητή.
   'aria-[current=page]:shadow-[inset_0_-2px_0_var(--color-meter)]'

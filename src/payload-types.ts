@@ -176,6 +176,7 @@ export interface Inquiry {
    */
   emailStatus?: ('pending' | 'sent' | 'partial' | 'failed' | 'skipped') | null;
   page?: string | null;
+  requestId?: string | null;
   ipHash?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -217,6 +218,14 @@ export interface Service {
    */
   excerpt: string;
   image?: (number | null) | Media;
+  /**
+   * Τομή ή διάγραμμα της εγκατάστασης, σε οριζόντια μορφή (αναλογία 4:3). Με φωτογραφία ΚΑΙ σχέδιο, ο επισκέπτης διαλέγει τι θα βλέπει.
+   */
+  technicalDiagram?: (number | null) | Media;
+  /**
+   * Π.χ. "Ενδεικτικό σχέδιο" όταν το σχέδιο δεν είναι του ίδιου έργου με τη φωτογραφία.
+   */
+  diagramCaption?: string | null;
   content?: {
     root: {
       type: string;
@@ -232,6 +241,19 @@ export interface Service {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Τα βήματα της δουλειάς, με τη σειρά (π.χ. Αυτοψία, Εγκατάσταση, Παράδοση). Χωρίς βήματα, η ενότητα δεν εμφανίζεται.
+   */
+  steps?:
+    | {
+        title: string;
+        /**
+         * Προαιρετική. Ανοίγει με ένα πάτημα στον τίτλο του βήματος.
+         */
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   meta?: {
     title?: string | null;
     description?: string | null;
@@ -344,6 +366,7 @@ export interface Page {
     | HeroBlock
     | ContentBlock
     | ServiceGridBlock
+    | CategoryCardsBlock
     | ProjectGridBlock
     | BeforeAfterBlock
     | StatsBlock
@@ -387,6 +410,10 @@ export interface HeroBlock {
    * Οριζόντια φωτογραφία, ιδανικά 1600x1200 ή μεγαλύτερη.
    */
   image?: (number | null) | Media;
+  /**
+   * Κάθετη λήψη για οθόνες έως 767 px, ιδανικά 1000x1250 (αναλογία 4:5). Αν λείπει, το κινητό δείχνει την κύρια φωτογραφία.
+   */
+  mobileImage?: (number | null) | Media;
   actions?:
     | {
         label: string;
@@ -538,6 +565,29 @@ export interface ServiceGridBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'serviceGrid';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CategoryCardsBlock".
+ */
+export interface CategoryCardsBlock {
+  title?: string | null;
+  /**
+   * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
+   */
+  intro?: string | null;
+  /**
+   * Από 2 έως 4 κάρτες, με τη σειρά που θα εμφανιστούν.
+   */
+  items: {
+    category: number | ServiceCategory;
+    icon: 'flame' | 'radiator' | 'snowflake' | 'faucet' | 'boiler' | 'pipe' | 'wrench' | 'shield';
+    id?: string | null;
+  }[];
+  tone: 'paper' | 'white' | 'night';
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'categoryCards';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1202,6 +1252,7 @@ export interface InquiriesSelect<T extends boolean = true> {
   status?: T;
   emailStatus?: T;
   page?: T;
+  requestId?: T;
   ipHash?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1219,6 +1270,7 @@ export interface PagesSelect<T extends boolean = true> {
         hero?: T | HeroBlockSelect<T>;
         content?: T | ContentBlockSelect<T>;
         serviceGrid?: T | ServiceGridBlockSelect<T>;
+        categoryCards?: T | CategoryCardsBlockSelect<T>;
         projectGrid?: T | ProjectGridBlockSelect<T>;
         beforeAfter?: T | BeforeAfterBlockSelect<T>;
         stats?: T | StatsBlockSelect<T>;
@@ -1255,6 +1307,7 @@ export interface HeroBlockSelect<T extends boolean = true> {
   heading?: T;
   lead?: T;
   image?: T;
+  mobileImage?: T;
   actions?:
     | T
     | {
@@ -1294,6 +1347,24 @@ export interface ServiceGridBlockSelect<T extends boolean = true> {
   services?: T;
   limit?: T;
   showAllLink?: T;
+  tone?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CategoryCardsBlock_select".
+ */
+export interface CategoryCardsBlockSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  items?:
+    | T
+    | {
+        category?: T;
+        icon?: T;
+        id?: T;
+      };
   tone?: T;
   id?: T;
   blockName?: T;
@@ -1565,7 +1636,16 @@ export interface ServicesSelect<T extends boolean = true> {
   wizardResults?: T;
   excerpt?: T;
   image?: T;
+  technicalDiagram?: T;
+  diagramCaption?: T;
   content?: T;
+  steps?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        id?: T;
+      };
   meta?:
     | T
     | {
@@ -1957,6 +2037,9 @@ export interface Contact {
  */
 export interface Navigation {
   id: number;
+  /**
+   * Ιδανικά έως 4 επιλογές (π.χ. Υπηρεσίες, Έργα, Η εταιρεία, Επικοινωνία). Με περισσότερες, το πλήρες μενού εμφανίζεται μόνο σε οθόνες από 1280 px και το τηλέφωνο από 1536 px. Ο οδηγός και η εξοικονόμηση ταιριάζουν στο υπομενού των Υπηρεσιών.
+   */
   header?:
     | {
         label: string;

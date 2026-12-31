@@ -75,6 +75,32 @@ export function inquiryHref(kind: InquiryKind, serviceSlug?: string | null): str
 }
 
 /** Τα όρια μήκους κάθε πεδίου (ίδια στον browser και στον server). */
+/**
+ * Κωδικός αποστολής (κύμα 9.12): η φόρμα τον φτιάχνει στην πρώτη αποστολή
+ * και τον ξαναστέλνει ίδιο σε κάθε ξαναπάτημα του ίδιου αιτήματος, ώστε ο
+ * server να σώσει το αίτημα ΜΙΑ φορά (lib/submit-inquiry.ts).
+ */
+export const REQUEST_ID_FIELD = 'requestId'
+
+/**
+ * Ο κωδικός αποστολής, αν είναι έγκυρος (8-64 χαρακτήρες: γράμματα, αριθμοί,
+ * παύλες, π.χ. ένα UUID). Κάθε άλλη τιμή αγνοείται: το αίτημα σώζεται
+ * κανονικά, απλώς χωρίς προστασία από διπλή αποστολή.
+ */
+export function parseRequestId(value: FormDataEntryValue | null | undefined): string | null {
+  if (typeof value !== 'string') return null
+  const id = value.trim()
+  return /^[A-Za-z0-9-]{8,64}$/.test(id) ? id : null
+}
+
+/** Νέος κωδικός αποστολής: UUID, ή (σε παλιό browser) τυχαίο κείμενο. */
+export function newRequestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+}
+
 export const INQUIRY_LIMITS = {
   name: { min: 2, max: 80 },
   email: { max: 120 },

@@ -10,12 +10,26 @@
  *
  * Το αίτημα γράφεται με overrideAccess: ο επισκέπτης δεν έχει δικαίωμα
  * εγγραφής στη συλλογή. Μόνο αυτός ο κώδικας, μετά τους ελέγχους.
+ *
+ * Διπλή αποστολή (κύμα 9.12): η φόρμα στέλνει έναν κωδικό αποστολής
+ * (requestId), ίδιο σε κάθε ξαναπάτημα του ίδιου αιτήματος. Αν υπάρχει ήδη
+ * αίτημα με αυτόν τον κωδικό (π.χ. διπλό κλικ, επανάληψη μετά από timeout),
+ * δεν σώζεται δεύτερο: ο επισκέπτης βλέπει την ίδια επιβεβαίωση και τα email
+ * ΔΕΝ ξαναφεύγουν. Ο μοναδικός περιορισμός της βάσης πιάνει και τις δύο
+ * αποστολές που φτάνουν ταυτόχρονα.
  * ΜΟΝΟ για τον server.
  */
 import type { Payload } from 'payload'
 
 import { companyEmail, customerEmail, type InquiryEmailData } from './inquiry-email'
-import { inquiryReference, parseInquiry, type InquiryErrors, type InquiryValues } from './inquiry'
+import {
+  inquiryReference,
+  parseInquiry,
+  parseRequestId,
+  REQUEST_ID_FIELD,
+  type InquiryErrors,
+  type InquiryValues,
+} from './inquiry'
 import { safePreviewPath } from './preview'
 import { checkFormToken, hashIp, HONEYPOT_FIELD, looksLikeSpam, RATE_LIMIT } from './spam'
 
@@ -32,6 +46,8 @@ export interface SubmitContext {
 export type SubmitResult =
   /** Αποθηκεύτηκε: στείλε τα email με το deliverInquiryEmails. */
   | { status: 'ok'; id: number; reference: string; phone: string; email: string | null }
+  /** Το ίδιο αίτημα είχε ήδη σωθεί: ίδια επιβεβαίωση, ΧΩΡΙΣ νέα email. */
+  | { status: 'duplicate'; id: number; reference: string; phone: string; email: string | null }
   /** Spam: ο επισκέπτης βλέπει "επιτυχία", αλλά δεν ειδοποιείται κανείς. */
   | { status: 'spam' }
   | { status: 'invalid'; errors: InquiryErrors; values: InquiryValues }
@@ -44,6 +60,30 @@ export const EXPIRED_MESSAGE =
   'Η σελίδα έμεινε ανοιχτή πολλή ώρα. Τα στοιχεία σας είναι στη θέση τους: πατήστε ξανά "Αποστολή".'
 export const LIMITED_MESSAGE =
   'Λάβαμε ήδη αρκετά μηνύματα από αυτή τη σύνδεση. Δοκιμάστε ξανά σε λίγα λεπτά ή καλέστε μας.'
+
+/** Το αίτημα που έχει ήδη σωθεί με αυτόν τον κωδικό αποστολής, ως "duplicate". */
+async function findDuplicate(
+  payload: Payload,
+  requestId: string,
+): Promise<Extract<SubmitResult, { status: 'duplicate' }> | null> {
+  const { docs } = await payload.find({
+    collection: 'inquiries',
+    where: { requestId: { equals: requestId } },
+    limit: 1,
+    depth: 0,
+    select: { phone: true, email: true },
+    overrideAccess: true,
+  })
+  const doc = docs[0]
+  if (!doc) return null
+  return {
+    status: 'duplicate',
+    id: doc.id,
+    reference: inquiryReference(doc.id),
+    phone: doc.phone,
+    email: doc.email ?? null,
+  }
+}
 
 /** Το slug υπηρεσίας σε υπηρεσία του CMS (μόνο δημοσιευμένη), ή null. */
 async function findServiceId(payload: Payload, slug: string | null): Promise<number | null> {
@@ -103,32 +143,50 @@ export async function submitInquiry(form: FormLike, ctx: SubmitContext): Promise
   if (check === 'expired') return { status: 'retry', message: EXPIRED_MESSAGE, values }
   if (check !== 'ok') return { status: 'retry', message: RETRY_MESSAGE, values }
 
-  // 4. Όριο ανά σύνδεση (μετρά και όσα κρίθηκαν spam).
+  // 4. Το ίδιο αίτημα ξανά (διπλό κλικ, επανάληψη): η ίδια επιβεβαίωση.
+  //    Πριν από το όριο: ένα ξαναπάτημα δεν "τρώει" αιτήματα από το όριο.
+  const requestId = parseRequestId(form.get(REQUEST_ID_FIELD))
+  if (requestId) {
+    const duplicate = await findDuplicate(payload, requestId)
+    if (duplicate) return duplicate
+  }
+
+  // 5. Όριο ανά σύνδεση (μετρά και όσα κρίθηκαν spam).
   const ipHash = hashIp(ip, secret)
   if ((await recentCount(payload, ipHash, now)) >= RATE_LIMIT.max) {
     return { status: 'limited', message: LIMITED_MESSAGE, values }
   }
 
-  // 5. Αποθήκευση. Ύποπτο περιεχόμενο: σώζεται ως "spam", χωρίς email.
+  // 6. Αποθήκευση. Ύποπτο περιεχόμενο: σώζεται ως "spam", χωρίς email.
   const spam = looksLikeSpam(data.message)
   const page = safePreviewPath(form.get('page'))
-  const doc = await payload.create({
-    collection: 'inquiries',
-    data: {
-      kind: data.kind,
-      name: data.name,
-      phone: data.phone,
-      email: data.email,
-      area: data.area,
-      service: await findServiceId(payload, data.serviceSlug),
-      message: data.message,
-      page: page ? page.slice(0, 300) : null,
-      status: spam ? 'spam' : 'new',
-      emailStatus: spam ? 'skipped' : 'pending',
-      ipHash,
-    },
-    overrideAccess: true,
-  })
+  let doc
+  try {
+    doc = await payload.create({
+      collection: 'inquiries',
+      data: {
+        kind: data.kind,
+        name: data.name,
+        phone: data.phone,
+        email: data.email,
+        area: data.area,
+        service: await findServiceId(payload, data.serviceSlug),
+        message: data.message,
+        page: page ? page.slice(0, 300) : null,
+        status: spam ? 'spam' : 'new',
+        emailStatus: spam ? 'skipped' : 'pending',
+        requestId,
+        ipHash,
+      },
+      overrideAccess: true,
+    })
+  } catch (error) {
+    // Δύο αποστολές του ίδιου αιτήματος ταυτόχρονα: η δεύτερη "σκοντάφτει"
+    // στον μοναδικό κωδικό. Αν το αίτημα υπάρχει πια, είναι επανάληψη.
+    const duplicate = requestId ? await findDuplicate(payload, requestId) : null
+    if (duplicate) return duplicate
+    throw error
+  }
 
   if (spam) return { status: 'spam' }
   return {

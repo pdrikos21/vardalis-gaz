@@ -36,6 +36,17 @@ test.describe('Blocks: έργα, προμηθευτές, ερωτήσεις, χ�
     const main = page.getByRole('main')
     await expect(page.getByRole('heading', { level: 1, name: blocksPage.title })).toBeVisible()
 
+    // Τι χρειάζεστε; (κύμα 9.12): μία κάρτα ανά κατηγορία, με εικονίδιο,
+    // σύνδεσμο προς την κατηγορία και την περιγραφή της.
+    const cards = main.getByRole('region', { name: 'Τι χρειάζεστε;' })
+    await expect(cards.getByRole('article')).toHaveCount(2)
+    await expect(cards.getByRole('link', { name: testContent.category.title })).toHaveAttribute(
+      'href',
+      `/katigories/${testContent.category.slug}`,
+    )
+    await expect(cards.locator('svg[data-icon="radiator"], svg[data-icon="boiler"]')).toHaveCount(2)
+    await expect(cards.getByText(/^Λέβητες, θερμοσίφωνες και καλοριφέρ/)).toBeVisible()
+
     // Πριν και μετά: slider και σύνδεσμος προς το έργο.
     await expect(main.getByRole('slider', { name: 'Σύγκριση πριν και μετά' })).toBeAttached()
     await expect(

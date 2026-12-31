@@ -78,6 +78,71 @@ test.describe('Σελίδες περιεχομένου', () => {
     await noHorizontalScroll(page)
   })
 
+  test('υπηρεσία: φωτογραφία ή τεχνικό σχέδιο, "Πώς δουλεύουμε" (κύμα 9.12)', async ({ page }) => {
+    await page.goto(servicePath)
+    const header = page.locator('header').filter({ has: page.locator('h1') })
+    const photo = header.getByRole('img', { name: 'Λεβητοστάσιο μετά την εγκατάσταση' })
+    const drawing = header.getByRole('img', { name: testContent.diagramAlt })
+    const view = header.getByRole('group', { name: 'Προβολή' })
+    const photoButton = view.getByRole('button', { name: 'Φωτογραφία' })
+    const drawingButton = view.getByRole('button', { name: 'Τεχνικό σχέδιο' })
+
+    // Αρχικά η φωτογραφία. Το πλαίσιο δεν αλλάζει μέγεθος στην εναλλαγή.
+    await expect(photoButton).toHaveAttribute('aria-pressed', 'true')
+    await expect(photo).toBeVisible()
+    await expect(drawing).toBeHidden()
+    const before = await photo.boundingBox()
+
+    await drawingButton.click()
+    await expect(drawingButton).toHaveAttribute('aria-pressed', 'true')
+    await expect(photoButton).toHaveAttribute('aria-pressed', 'false')
+    await expect(drawing).toBeVisible()
+    await expect(photo).toBeHidden()
+    await expect(header.getByText(testContent.diagramCaption)).toBeVisible()
+    const after = await drawing.boundingBox()
+    expect(after?.height).toBeCloseTo(before?.height ?? 0, 0)
+
+    // Πώς δουλεύουμε: αριθμημένα βήματα, με περιγραφή που ανοίγει.
+    const steps = page.getByRole('region', { name: 'Πώς δουλεύουμε' }).getByRole('listitem')
+    await expect(steps).toHaveCount(testContent.steps.length)
+    const text = page.getByText(testContent.steps[0]!.text)
+    await expect(text).toBeHidden()
+    await steps.first().getByText(testContent.steps[0]!.title).click()
+    await expect(text).toBeVisible()
+    await expect(steps.nth(1)).toContainText(testContent.steps[1]!.title)
+    await noHorizontalScroll(page)
+  })
+
+  test('υπηρεσία στο κινητό: σταθερή μπάρα "Κλήση / Προσφορά" (κύμα 9.11)', async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto(servicePath)
+    const bar = page.getByRole('complementary', { name: 'Κλήση και προσφορά' })
+    if (!isMobile) {
+      // Σε μεγάλη οθόνη υπάρχουν τα κουμπιά της κεφαλίδας: η μπάρα δεν φαίνεται.
+      await expect(bar).toBeHidden()
+      return
+    }
+    await expect(bar).toBeVisible()
+    await expect(bar.getByRole('link', { name: /^Κλήση/ })).toHaveAttribute('href', /^tel:/)
+    await expect(bar.getByRole('link', { name: 'Προσφορά' })).toHaveAttribute(
+      'href',
+      `/epikoinonia?eidos=prosfora&ypiresia=${service.slug}`,
+    )
+    // Στόχοι αφής τουλάχιστον 44 x 44 px.
+    for (const link of await bar.getByRole('link').all()) {
+      const box = await link.boundingBox()
+      expect(box?.height).toBeGreaterThanOrEqual(44)
+      expect(box?.width).toBeGreaterThanOrEqual(44)
+    }
+    // Στο τέλος της σελίδας, η μπάρα δεν κρύβει το footer.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    const footer = await page.locator('footer').last().boundingBox()
+    const barBox = await bar.boundingBox()
+    expect((footer?.y ?? 0) + (footer?.height ?? 0)).toBeLessThanOrEqual((barBox?.y ?? 0) + 1)
+  })
+
   test('κατηγορία: υποκατηγορίες και υπηρεσίες', async ({ page }) => {
     await page.goto(`/katigories/${category.slug}`)
     await expect(page.getByRole('heading', { level: 1, name: category.title })).toBeVisible()

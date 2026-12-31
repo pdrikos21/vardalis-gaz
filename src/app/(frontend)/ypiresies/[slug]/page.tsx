@@ -1,9 +1,12 @@
 /**
  * Σελίδα υπηρεσίας (/ypiresies/<slug>):
  *  - Κεφαλίδα: διαδρομή (Υπηρεσίες / κατηγορίες), τίτλος, σύντομη
- *    περιγραφή, κλήση με ένα πάτημα και φωτογραφία.
+ *    περιγραφή, κλήση με ένα πάτημα και φωτογραφία. Με φωτογραφία ΚΑΙ
+ *    τεχνικό σχέδιο: επιλογή "Φωτογραφία / Τεχνικό σχέδιο" (κύμα 9.12).
  *  - Το κείμενο της υπηρεσίας από το CMS, με πλαίσιο επικοινωνίας στο πλάι
  *    (σταθερό όσο διαβάζει κανείς, σε μεγάλη οθόνη).
+ *  - "Πώς δουλεύουμε": τα βήματα της υπηρεσίας (κύμα 9.12).
+ *  - Στο κινητό: σταθερή μπάρα "Κλήση / Προσφορά" κάτω (κύμα 9.11).
  *  - Έργα που έγιναν με αυτή την υπηρεσία και άλλες υπηρεσίες της ίδιας
  *    κατηγορίας.
  *  - Δομημένα δεδομένα Service για τη Google.
@@ -22,6 +25,9 @@ import { JsonLd } from '@/components/site/JsonLd'
 import { PageHeader } from '@/components/site/PageHeader'
 import { ProjectCard } from '@/components/site/ProjectCard'
 import { RichText } from '@/components/site/RichText'
+import { ServiceActionBar } from '@/components/site/ServiceActionBar'
+import { ServiceMedia } from '@/components/site/ServiceMedia'
+import { ServiceSteps } from '@/components/site/ServiceSteps'
 import { ButtonLink, Card, Container, Icon, Section } from '@/components/ui'
 import { categoryAncestors, categoryCrumbs, relationId } from '@/lib/catalog'
 import { env } from '@/lib/env'
@@ -76,7 +82,12 @@ export default async function ServicePage({ params }: Props) {
     .filter((item) => item.category === categoryId && item.id !== service.id)
     .slice(0, 3)
   const image = toImage(service.image)
+  const diagram = toImage(service.technicalDiagram)
+  const diagramCaption = service.diagramCaption?.trim() || null
   const content = service.content as SerializedEditorState | null | undefined
+  const hasContent = Boolean(content?.root?.children?.length)
+  const steps = service.steps ?? []
+  const quoteHref = inquiryHref('quote', slug)
   const { phone, emergency } = chrome
 
   return (
@@ -86,7 +97,26 @@ export default async function ServicePage({ params }: Props) {
         title={service.title}
         lead={service.excerpt}
         aside={
-          image ? (
+          image && diagram ? (
+            <ServiceMedia photo={image} diagram={diagram} caption={diagramCaption} />
+          ) : diagram ? (
+            <figure>
+              <div className="aspect-[4/3] overflow-hidden rounded-card bg-white">
+                <Image
+                  src={diagram.url}
+                  width={diagram.width}
+                  height={diagram.height}
+                  alt={diagram.alt}
+                  preload
+                  sizes="(min-width: 1024px) 30rem, 100vw"
+                  className="size-full object-contain p-3"
+                />
+              </div>
+              {diagramCaption ? (
+                <figcaption className="mt-3 text-sm text-steel">{diagramCaption}</figcaption>
+              ) : null}
+            </figure>
+          ) : image ? (
             <div className="aspect-[4/3] overflow-hidden rounded-card bg-paper">
               <Image
                 src={image.url}
@@ -109,13 +139,13 @@ export default async function ServicePage({ params }: Props) {
             </ButtonLink>
           ) : null}
           {/* Η φόρμα ανοίγει ήδη με "Αίτηση προσφοράς" και αυτή την υπηρεσία. */}
-          <ButtonLink href={inquiryHref('quote', slug)} variant="secondary" size="lg">
+          <ButtonLink href={quoteHref} variant="secondary" size="lg">
             Ζητήστε προσφορά
           </ButtonLink>
         </div>
       </PageHeader>
 
-      {content?.root?.children?.length ? (
+      {hasContent ? (
         <Container className="grid gap-12 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <RichText data={content} />
           {emergency ? (
@@ -140,8 +170,10 @@ export default async function ServicePage({ params }: Props) {
         </Container>
       ) : null}
 
+      <ServiceSteps steps={steps} ruled={hasContent} />
+
       {projects.docs.length > 0 ? (
-        <Section title="Έργα με αυτή την υπηρεσία" ruled={Boolean(content?.root?.children?.length)}>
+        <Section title="Έργα με αυτή την υπηρεσία" ruled={hasContent || steps.length > 0}>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {projects.docs.map((project) => (
               <ProjectCard key={project.id} project={project} />
@@ -170,6 +202,8 @@ export default async function ServicePage({ params }: Props) {
       ) : null}
 
       <ContactCta chrome={chrome} />
+
+      <ServiceActionBar phone={phone} quoteHref={quoteHref} />
 
       <JsonLd
         data={serviceJsonLd(

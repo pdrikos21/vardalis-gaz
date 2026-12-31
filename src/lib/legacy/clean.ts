@@ -33,6 +33,21 @@ export interface CleanedLegacyHtml {
   firstParagraph: string
 }
 
+/**
+ * Κείμενα "κράτησης θέσης" του παλιού site, που δεν είναι περιεχόμενο (κύμα
+ * 9.11): π.χ. το "UNDER CONSTRUCTION" που είχαν σελίδες χωρίς κείμενο.
+ */
+const PLACEHOLDERS = new Set(['under construction', 'υπο κατασκευη'])
+
+/** Κείμενο για σύγκριση: μικρά, χωρίς τόνους, κενά και τελική στίξη. */
+function comparable(text: string): string {
+  return squash(text)
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[\s.!:;,\-]+$/u, '')
+}
+
 /** Τα tags που κρατάμε. Όλα τα άλλα "ξετυλίγονται" (μένει το περιεχόμενό τους). */
 const KEEP = new Set(['P', 'H2', 'H3', 'H4', 'UL', 'OL', 'LI', 'STRONG', 'EM', 'BR', 'A'])
 /** Tags που γίνονται άλλα: π.χ. το h1 (ένα ανά σελίδα, το βάζει το site) γίνεται h2. */
@@ -127,10 +142,13 @@ function rename(document: Document, element: Element, tag: string): Element {
 /**
  * Καθαρίζει το HTML μιας σελίδας του παλιού site.
  * parse: φτιάχνει DOM από HTML (π.χ. `(html) => new JSDOM(html).window.document`).
+ * title: ο τίτλος της σελίδας. Παράγραφος ή τίτλος με ΜΟΝΟ αυτό το κείμενο
+ *   φεύγει, γιατί το site τον δείχνει ήδη ως κύριο τίτλο (h1).
  */
 export function cleanLegacyHtml(
   html: string,
   parse: (html: string) => Document,
+  { title }: { title?: string } = {},
 ): CleanedLegacyHtml {
   const document = parse(`<!DOCTYPE html><html><body>${html}</body></html>`)
   const body = document.body
@@ -215,6 +233,16 @@ export function cleanLegacyHtml(
   ).reverse()) {
     trimBreaks(element)
     if (!squash(element.textContent ?? '')) element.remove()
+  }
+
+  // 6β. Επαναλήψεις και "κρατήσεις θέσης" (κύμα 9.11): ο τίτλος της σελίδας
+  //     ξανά μέσα στο κείμενο (το site τον δείχνει ήδη ως h1) και κείμενα
+  //     όπως "UNDER CONSTRUCTION". Φεύγουν μόνο όταν είναι ΟΛΟ το κείμενο
+  //     της παραγράφου ή του τίτλου, ποτέ από τη μέση μιας πρότασης.
+  const repeatedTitle = title ? comparable(title) : ''
+  for (const element of Array.from(body.querySelectorAll('p, h2, h3, h4'))) {
+    const text = comparable(element.textContent ?? '')
+    if (PLACEHOLDERS.has(text) || (repeatedTitle && text === repeatedTitle)) element.remove()
   }
 
   // 7. Πολλά κενά στη σειρά (και &nbsp;) σε ένα απλό κενό.

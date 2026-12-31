@@ -88,9 +88,56 @@ export const Services: CollectionConfig = {
       relationTo: 'media',
     },
     {
+      // Κύμα 9.12: τεχνικό σχέδιο (τομή, διάγραμμα) δίπλα στη φωτογραφία. Με
+      // ΚΑΙ τα δύο, η σελίδα δείχνει επιλογή "Φωτογραφία / Τεχνικό σχέδιο".
+      name: 'technicalDiagram',
+      label: 'Τεχνικό σχέδιο (προαιρετικό)',
+      type: 'upload',
+      relationTo: 'media',
+      admin: {
+        description:
+          'Τομή ή διάγραμμα της εγκατάστασης, σε οριζόντια μορφή (αναλογία 4:3). Με φωτογραφία ΚΑΙ σχέδιο, ο επισκέπτης διαλέγει τι θα βλέπει.',
+      },
+    },
+    {
+      name: 'diagramCaption',
+      label: 'Λεζάντα σχεδίου',
+      type: 'text',
+      maxLength: 80,
+      defaultValue: 'Ενδεικτικό σχέδιο',
+      admin: {
+        condition: (_, siblingData) => Boolean(siblingData?.technicalDiagram),
+        description:
+          'Π.χ. "Ενδεικτικό σχέδιο" όταν το σχέδιο δεν είναι του ίδιου έργου με τη φωτογραφία.',
+      },
+    },
+    {
       name: 'content',
       label: 'Περιεχόμενο',
       type: 'richText',
+    },
+    {
+      // Κύμα 9.12: "Πώς δουλεύουμε", τα βήματα της υπηρεσίας με τη σειρά.
+      name: 'steps',
+      label: 'Πώς δουλεύουμε (βήματα)',
+      type: 'array',
+      maxRows: 6,
+      labels: { singular: 'Βήμα', plural: 'Βήματα' },
+      admin: {
+        initCollapsed: true,
+        description:
+          'Τα βήματα της δουλειάς, με τη σειρά (π.χ. Αυτοψία, Εγκατάσταση, Παράδοση). Χωρίς βήματα, η ενότητα δεν εμφανίζεται.',
+      },
+      fields: [
+        { name: 'title', label: 'Τίτλος', type: 'text', required: true, maxLength: 60 },
+        {
+          name: 'text',
+          label: 'Περιγραφή',
+          type: 'textarea',
+          maxLength: 300,
+          admin: { description: 'Προαιρετική. Ανοίγει με ένα πάτημα στον τίτλο του βήματος.' },
+        },
+      ],
     },
   ],
 }

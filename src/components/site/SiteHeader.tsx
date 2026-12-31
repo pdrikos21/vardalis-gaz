@@ -10,6 +10,12 @@
  *     λογότυπο, μενού, τηλέφωνο, κουμπί δράσης. Στο κινητό: λογότυπο,
  *     κλήση με ένα πάτημα και κουμπί "Μενού".
  *
+ * Κανένα στοιχείο δεν "σπάει" σε δύο γραμμές (κύμα 9.11): οι επιλογές και
+ * το τηλέφωνο είναι whitespace-nowrap, και με πάνω από 4 επιλογές στο μενού
+ * το πλήρες μενού εμφανίζεται από τα 1280 px (αντί για 1024) και το
+ * τηλέφωνο από τα 1536 px (αντί για 1280), πριν συγκρουστούν τα στοιχεία.
+ * Μέχρι εκεί δουλεύει το μενού του κινητού.
+ *
  * Server component: όλα τα δεδομένα έρχονται έτοιμα από το CMS (SiteChrome).
  * Client είναι μόνο τα κομμάτια που αλλάζουν στον browser: μενού, υπομενού
  * και "Ανοιχτά τώρα".
@@ -19,6 +25,7 @@ import Link from 'next/link'
 import React from 'react'
 
 import { ButtonLink, Container, Icon } from '@/components/ui'
+import { cn } from '@/lib/cn'
 import type { SiteChrome } from '@/lib/site-chrome'
 
 import { DesktopNav } from './DesktopNav'
@@ -72,9 +79,15 @@ function AnnouncementBar({
   )
 }
 
+/** Πόσες επιλογές χωρούν στο μενού από τα 1024 px χωρίς να συγκρουστούν. */
+export const NAV_ROOMY_MAX = 4
+
 export function SiteHeader({ chrome }: { chrome: SiteChrome }) {
   const { announcement, nav, cta, phone, emergency, hours } = chrome
   const hasServiceStrip = hours.length > 0 || emergency
+  // Πολλές επιλογές: το πλήρες μενού και το τηλέφωνο εμφανίζονται ένα "σκαλί"
+  // αργότερα. Οι κλάσεις γράφονται ολόκληρες, για να τις βρει το Tailwind.
+  const crowded = nav.length > NAV_ROOMY_MAX
 
   return (
     <>
@@ -105,13 +118,16 @@ export function SiteHeader({ chrome }: { chrome: SiteChrome }) {
         <Container className="flex h-16 items-center gap-6 lg:h-20">
           <Logo chrome={chrome} />
 
-          <DesktopNav items={nav} className="hidden lg:block" />
+          <DesktopNav items={nav} className={crowded ? 'hidden xl:block' : 'hidden lg:block'} />
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {phone ? (
               <a
                 href={phone.href}
-                className="hidden items-center gap-2 font-semibold text-night no-underline hover:text-pipe xl:flex"
+                className={cn(
+                  'hidden items-center gap-2 font-semibold whitespace-nowrap text-night no-underline hover:text-pipe',
+                  crowded ? '2xl:flex' : 'xl:flex',
+                )}
               >
                 <Icon name="phone" size={20} className="text-pipe" />
                 {phone.display}
@@ -123,7 +139,12 @@ export function SiteHeader({ chrome }: { chrome: SiteChrome }) {
                 με το δικό του inline-flex. */}
             {cta ? (
               <div className="hidden md:block">
-                <ButtonLink href={cta.href} variant="accent" external={cta.newTab}>
+                <ButtonLink
+                  href={cta.href}
+                  variant="accent"
+                  external={cta.newTab}
+                  className="whitespace-nowrap"
+                >
                   {cta.label}
                 </ButtonLink>
               </div>
@@ -134,7 +155,10 @@ export function SiteHeader({ chrome }: { chrome: SiteChrome }) {
               <a
                 href={phone.href}
                 aria-label={`Κλήση ${phone.display}`}
-                className="inline-flex size-11 items-center justify-center rounded-control text-pipe ring-1 ring-pipe ring-inset hover:bg-pipe hover:text-white lg:hidden"
+                className={cn(
+                  'inline-flex size-11 items-center justify-center rounded-control text-pipe ring-1 ring-pipe ring-inset hover:bg-pipe hover:text-white',
+                  crowded ? 'xl:hidden' : 'lg:hidden',
+                )}
               >
                 <Icon name="phone" size={22} />
               </a>
@@ -145,7 +169,7 @@ export function SiteHeader({ chrome }: { chrome: SiteChrome }) {
               cta={cta}
               phone={phone}
               emergency={emergency}
-              className="lg:hidden"
+              className={crowded ? 'xl:hidden' : 'lg:hidden'}
             />
           </div>
         </Container>

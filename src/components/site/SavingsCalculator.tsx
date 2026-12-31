@@ -291,7 +291,8 @@ export function SavingsCalculator({
               onChange={(event) => setAmountText(event.target.value)}
               aria-label={`${AMOUNT_QUESTIONS[basis]} (ρυθμιστικό)`}
               aria-valuetext={`${formatNumber(sliderValue)} ${BASIS_UNITS[basis]}`}
-              className="mt-4 block w-full accent-pipe"
+              // h-11: στόχος αφής 44 px (κύμα 9.11), με τη γραμμή στη μέση.
+              className="mt-2 block h-11 w-full cursor-pointer accent-pipe"
             />
           </div>
 

@@ -233,7 +233,7 @@ export async function importLegacy({
       continue
     }
     const title = target.kind === 'service' ? decodeTitle(wp.title.rendered) : target.title
-    const cleaned = cleanLegacyHtml(wp.content.rendered, parse)
+    const cleaned = cleanLegacyHtml(wp.content.rendered, parse, { title })
     for (const pdf of cleaned.pdfs) {
       report.notes.push(
         `"${title}": το PDF ${pdf} δεν μεταφέρθηκε (έμεινε μόνο το κείμενο του link)`,

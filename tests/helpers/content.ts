@@ -29,6 +29,13 @@ export const testContent = {
     completedAt: '2026-03-15T12:00:00.000Z',
     caption: 'Ο νέος λέβητας στο λεβητοστάσιο',
   },
+  // Κύμα 9.12: τεχνικό σχέδιο και "Πώς δουλεύουμε" στην υπηρεσία δοκιμής.
+  diagramAlt: 'Σχέδιο του λεβητοστασίου E2E',
+  diagramCaption: 'Ενδεικτικό σχέδιο E2E',
+  steps: [
+    { title: 'Αυτοψία E2E', text: 'Βλέπουμε τον λέβητα και το λεβητοστάσιο.' },
+    { title: 'Παράδοση E2E', text: '' },
+  ],
   redirectFrom: '/palia-selida-e2e.html',
   // Όπως τα URL του παλιού site (κύμα 8.2): ελληνικά, χωρίς κατάληξη.
   greekRedirectFrom: '/παλια-υπηρεσια-e2e',
@@ -97,11 +104,12 @@ export async function seedContent(): Promise<void> {
   const payload = await getPayload({ config })
   const published = { _status: 'published' as const }
 
-  const [cover, before, after, photo] = await Promise.all([
+  const [cover, before, after, photo, diagram] = await Promise.all([
     createImage(payload, 'pages-e2e-cover.jpg', '#103d77', 'Λεβητοστάσιο μετά την εγκατάσταση'),
     createImage(payload, 'pages-e2e-before.jpg', '#56677d', 'Το λεβητοστάσιο πριν'),
     createImage(payload, 'pages-e2e-after.jpg', '#80b62e', 'Το λεβητοστάσιο μετά'),
     createImage(payload, 'pages-e2e-photo.jpg', '#0c192c', 'Ο νέος λέβητας'),
+    createImage(payload, 'pages-e2e-diagram.jpg', '#ffffff', testContent.diagramAlt),
   ])
 
   const category = await payload.create({
@@ -123,6 +131,9 @@ export async function seedContent(): Promise<void> {
       ...published,
       category: subcategory.id,
       image: cover.id,
+      technicalDiagram: diagram.id,
+      diagramCaption: testContent.diagramCaption,
+      steps: testContent.steps,
       content: richText('Τι περιλαμβάνει', 'Έλεγχο στεγανότητας, καθαρισμό και μέτρηση καύσης.'),
     },
   })

@@ -188,8 +188,8 @@ pnpm dev
 | `pnpm lhci`                                | Lighthouse budgets (after `pnpm build`)                     |
 | `pnpm portfolio`                           | Screenshots and the 3D animation for this README            |
 | `pnpm portfolio:lighthouse`                | Lighthouse scores table for this README (after `pnpm lhci`) |
-| `pnpm demo` | Static demo of the public pages in `demo-dist/` |
-| `pnpm demo:publish` | The same, published to GitHub Pages (branch `gh-pages`) |
+| `pnpm demo`                                | Static demo of the public pages in `demo-dist/`             |
+| `pnpm demo:publish`                        | The same, published to GitHub Pages (branch `gh-pages`)     |
 | `pnpm migrate:create`                      | New database migration after a collection change            |
 | `pnpm prod:up` / `pnpm prod:down`          | The production image locally on port 3001                   |
 | `pnpm legacy:fetch` / `pnpm legacy:import` | Migration of the old WordPress site (done once)             |

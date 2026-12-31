@@ -63,3 +63,7 @@ node_modules/
 
 # Κύμα 8.1: ό,τι κατεβάζει το "pnpm legacy:fetch" από το παλιό site (μόνο τοπικά).
 /legacy-import
+
+# Στατικό demo (pnpm demo): build και αρχεία για το GitHub Pages
+/.next-demo/
+/demo-dist/

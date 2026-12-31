@@ -29,6 +29,8 @@
     "lhci": "lhci autorun",
     "portfolio": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.portfolio.config.ts",
     "portfolio:lighthouse": "node scripts/lighthouse-table.mjs",
+    "demo": "node scripts/demo.mjs",
+    "demo:publish": "node scripts/demo.mjs --publish",
     "user:make-admin": "payload run scripts/make-admin.ts",
     "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create",

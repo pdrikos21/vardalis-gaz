@@ -1,6 +1,8 @@
 # Αρχεία που δεν μορφοποιεί το Prettier (παράγονται αυτόματα ή είναι builds).
 .next
 .next-e2e
+.next-demo
+demo-dist
 node_modules
 pnpm-lock.yaml
 playwright-report

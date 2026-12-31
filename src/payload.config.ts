@@ -124,7 +124,10 @@ export default buildConfig({
       connectionString: env.DATABASE_URL,
     },
     migrationDir: path.resolve(dirname, 'migrations'),
-    prodMigrations: migrations,
+    // Το στατικό demo (pnpm demo, κύμα 9.10) διαβάζει τη βάση ΑΝΑΠΤΥΞΗΣ, που
+    // φτιάχτηκε με push: εκεί δεν τρέχουν migrations (θα ζητούσαν επιβεβαίωση
+    // και θα την άλλαζαν). Ο server του demo μόνο διαβάζει.
+    prodMigrations: process.env.NEXT_PUBLIC_DEMO === '1' ? undefined : migrations,
   }),
 
   // Επεξεργασία εικόνων (resize, crop, μετατροπή μορφής) στα uploads.

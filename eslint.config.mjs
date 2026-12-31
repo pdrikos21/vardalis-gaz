@@ -36,6 +36,8 @@ export default defineConfig([
   globalIgnores([
     '.next/**',
     '.next-e2e/**',
+    '.next-demo/**',
+    'demo-dist/**',
     'node_modules/**',
     'playwright-report/**',
     'test-results/**',

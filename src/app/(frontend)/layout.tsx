@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from 'next'
 import React from 'react'
 
+import { DemoBar } from '@/components/site/DemoBar'
 import { PreviewBar } from '@/components/site/PreviewBar'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { ErrorReporter } from '@/components/site/ErrorReporter'
 import { SiteHeader } from '@/components/site/SiteHeader'
 import { VisitTracker } from '@/components/site/VisitTracker'
 import { colors } from '@/design/tokens'
+import { IS_DEMO } from '@/lib/demo'
 import { getPreviewUser } from '@/lib/draft'
 import { env } from '@/lib/env'
 import { getSiteChrome } from '@/lib/get-site-chrome'
@@ -73,6 +75,8 @@ export const viewport: Viewport = {
  *   "Προεπισκόπηση" και η αυτόματη ανανέωση σε κάθε αποθήκευση.
  * - Μετρήσεις επισκεψιμότητας χωρίς cookies (VisitTracker, κύμα 6.2).
  * - Αναφορά σφαλμάτων του browser στο admin (ErrorReporter, κύμα 7.3).
+ * - Στο στατικό demo (lib/demo.ts): η μπάρα "Demo" στην κορυφή, και χωρίς
+ *   μετρήσεις ή αναφορά σφαλμάτων (δεν υπάρχει server να τις δεχτεί).
  */
 export default async function FrontendLayout({ children }: { children: React.ReactNode }) {
   const [chrome, previewUser] = await Promise.all([getSiteChrome(), getPreviewUser()])
@@ -80,6 +84,7 @@ export default async function FrontendLayout({ children }: { children: React.Rea
   return (
     <html lang="el" className={`${commissionerLatin.variable} ${commissionerGreek.variable}`}>
       <body>
+        {IS_DEMO ? <DemoBar /> : null}
         <a
           href="#main"
           className="sr-only rounded-control bg-white px-4 py-3 font-semibold shadow-float focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
@@ -93,8 +98,8 @@ export default async function FrontendLayout({ children }: { children: React.Rea
         </main>
         <SiteFooter chrome={chrome} />
         {previewUser ? <PreviewBar /> : null}
-        <VisitTracker />
-        <ErrorReporter />
+        {IS_DEMO ? null : <VisitTracker />}
+        {IS_DEMO ? null : <ErrorReporter />}
         <script
           type="application/ld+json"
           // Ασφαλές: το jsonLdScript "απενεργοποιεί" κάθε "<" του κειμένου.

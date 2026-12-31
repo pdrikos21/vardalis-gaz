@@ -11,7 +11,15 @@ import { ADMIN_CSP, securityHeaders } from './src/lib/security-headers'
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
+// Στατικό demo στο GitHub Pages (κύμα 9.10, scripts/demo.mjs): το site
+// ζει κάτω από /vardalis-gaz και δεν υπάρχει server. Στο κανονικό site
+// και οι δύο τιμές είναι κενές και δεν αλλάζουν τίποτα.
+const demoBasePath = process.env.DEMO_BASE_PATH || ''
+const isDemo = process.env.NEXT_PUBLIC_DEMO === '1'
+
 const nextConfig: NextConfig = {
+  // Στο demo όλες οι διευθύνσεις (σελίδες, JS, CSS) ξεκινούν από /vardalis-gaz.
+  ...(demoBasePath ? { basePath: demoBasePath } : {}),
   // Φάκελος του build. Τα E2E tests χρησιμοποιούν δικό τους (.next-e2e),
   // ώστε να τρέχουν ΠΑΡΑΛΛΗΛΑ με το "pnpm dev": το Next 16 επιτρέπει
   // μόνο έναν dev server ανά φάκελο build.
@@ -44,6 +52,8 @@ const nextConfig: NextConfig = {
     // Το <Image> σερβίρει κάθε εικόνα σε AVIF (το μικρότερο) ή WebP, ανάλογα
     // με το τι υποστηρίζει ο browser του επισκέπτη, στο μέγεθος της οθόνης του.
     formats: ['image/avif', 'image/webp'],
+    // Στο demo οι εικόνες σερβίρονται όπως είναι: η βελτιστοποίηση θέλει server.
+    unoptimized: isDemo,
     // Επιτρέπει στο <Image> να βελτιστοποιεί τα αρχεία που σερβίρει το Payload.
     localPatterns: [
       {

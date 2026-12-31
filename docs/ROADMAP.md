@@ -121,9 +121,15 @@ Dependabot.
 - **9.9** (έγινε) Portfolio: screenshots σε desktop και κινητό, κινούμενη
   εικόνα της 3D διαδρομής, βαθμοί Lighthouse στο README (`pnpm portfolio`,
   `pnpm portfolio:lighthouse`), υπογραφή "Designed by" στο footer.
+- **9.10** (έγινε) Στατικό demo των δημόσιων σελίδων στο GitHub Pages
+  (`pnpm demo:publish`): μπάρα "Demo", φόρμες απενεργοποιημένες, `noindex`,
+  μαζί ο οδηγός σχεδίασης και οι 3D ενότητες.
 
 ## Εκκρεμότητες για το τέλος
 
+- Όταν βγει το πραγματικό site: τα links του README (και του portfolio)
+  από το demo στο vardalisgaz.gr. Μετά από κάθε μεγάλη αλλαγή στο
+  περιεχόμενο, νέο `pnpm demo:publish`.
 - Όταν δημοσιευτούν τα έργα: `pnpm portfolio` και επιστροφή της ενότητας
   "Projects" (screenshots project-desktop/mobile) στο README.
 - Τα secrets του CD (`DEPLOY_*`) μόλις υπάρξει server.

@@ -2,6 +2,12 @@
 
 [![CI](https://github.com/pdrikos21/vardalis-gaz/actions/workflows/ci.yml/badge.svg)](https://github.com/pdrikos21/vardalis-gaz/actions/workflows/ci.yml)
 
+**[Live demo](https://pdrikos21.github.io/vardalis-gaz/)**: a static copy of the
+public pages on GitHub Pages, including the
+[3D sections](https://pdrikos21.github.io/vardalis-gaz/styleguide/3d) and the
+[design system](https://pdrikos21.github.io/vardalis-gaz/styleguide). Forms and
+the step-by-step guide need the server, so they are turned off there.
+
 The website and content management system of **Vardalis Gaz**, a natural gas,
 heating and plumbing company in Athens, Greece. Built end to end by
 [Panagiotis Drikos](https://github.com/pdrikos21): design system, frontend,
@@ -182,6 +188,8 @@ pnpm dev
 | `pnpm lhci`                                | Lighthouse budgets (after `pnpm build`)                     |
 | `pnpm portfolio`                           | Screenshots and the 3D animation for this README            |
 | `pnpm portfolio:lighthouse`                | Lighthouse scores table for this README (after `pnpm lhci`) |
+| `pnpm demo` | Static demo of the public pages in `demo-dist/` |
+| `pnpm demo:publish` | The same, published to GitHub Pages (branch `gh-pages`) |
 | `pnpm migrate:create`                      | New database migration after a collection change            |
 | `pnpm prod:up` / `pnpm prod:down`          | The production image locally on port 3001                   |
 | `pnpm legacy:fetch` / `pnpm legacy:import` | Migration of the old WordPress site (done once)             |

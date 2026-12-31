@@ -1042,3 +1042,32 @@ security updates, CodeQL (default setup), private vulnerability reporting.
 **Υπογραφή στο footer**: "Designed by Panagiotis Drikos", ήσυχη ετικέτα στο
 τέλος κάθε σελίδας με link στο portfolio του δημιουργού
 (`https://pdrikos21.github.io/`, νέα καρτέλα, `lang="en"`), με E2E test.
+
+## 35. Στατικό demo στο GitHub Pages
+
+Ένα αντίγραφο των δημόσιων σελίδων στο
+https://pdrikos21.github.io/vardalis-gaz/, για το portfolio, μέχρι να βγει
+το πραγματικό site. Το φτιάχνει το `pnpm demo` (`scripts/demo.mjs`) και το
+ανεβάζει το `pnpm demo:publish` (force push στο branch `gh-pages`, που κρατά
+μόνο την τελευταία έκδοση):
+
+1. Production build στον φάκελο `.next-demo`, με `DEMO_BASE_PATH=/vardalis-gaz`
+   (`basePath` του Next.js) και `NEXT_PUBLIC_DEMO=1` (`src/lib/demo.ts`).
+2. Ο server ξεκινά τοπικά (θύρα 3500) στη βάση **ανάπτυξης**. Στο demo δεν
+   τρέχουν `prodMigrations` (η βάση ανάπτυξης φτιάχτηκε με push) και το
+   `ALLOW_INDEXING` είναι πάντα `false`: κάθε σελίδα έχει `noindex`, ώστε το
+   demo να μην ανταγωνίζεται το πραγματικό site στη Google.
+3. Crawl από την αρχική (και ρητά οι βασικές σελίδες, ο οδηγός σχεδίασης
+   και οι 3D ενότητες): κάθε σελίδα σώζεται ως `σελίδα.html` και
+   `σελίδα/index.html`. Τα `/api/media/...` του Payload και τα links του CMS
+   παίρνουν το basePath. Μαζί όλο το `.next-demo/static` (και τα chunks που
+   φορτώνουν αργότερα, π.χ. το three.js), οι φωτογραφίες, το `404.html` και
+   το `.nojekyll` (αλλιώς το GitHub Pages αγνοεί τον φάκελο `_next`).
+
+Στο demo (`IS_DEMO`): μπάρα "Demo" στην κορυφή με link στον κώδικα, φόρμες
+που δεν στέλνουν (μήνυμα στη θέση της αποστολής), χωρίς μετρήσεις
+επισκεψιμότητας και αναφορά σφαλμάτων, εικόνες χωρίς βελτιστοποίηση. Ο
+οδηγός "Τι χρειάζομαι;" και τα φίλτρα των έργων αλλάζουν με παραμέτρους στη
+διεύθυνση (`?`), που ένα στατικό site δεν διαβάζει: δείχνουν μόνο την αρχική
+τους μορφή. Δεν μπαίνουν ποτέ: admin, API, πρόχειρα, αιτήματα πελατών. Όταν
+βγει το πραγματικό site, τα links του README δείχνουν σε αυτό.

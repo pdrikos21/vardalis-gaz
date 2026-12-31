@@ -22,6 +22,7 @@ import React, { useActionState, useEffect, useRef, useState } from 'react'
 
 import { Button, ButtonLink, Field, Icon } from '@/components/ui'
 import { cn } from '@/lib/cn'
+import { IS_DEMO } from '@/lib/demo'
 import {
   INQUIRY_KIND_HINTS,
   INQUIRY_KIND_LABELS,
@@ -82,6 +83,10 @@ export function InquiryForm({
   const formRef = useRef<HTMLFormElement>(null)
   const alertRef = useRef<HTMLDivElement>(null)
   const successRef = useRef<HTMLDivElement>(null)
+
+  // Στο στατικό demo (lib/demo.ts) δεν υπάρχει server: η αποστολή δεν
+  // γίνεται και εμφανίζεται μήνυμα στη θέση της.
+  const [demoBlocked, setDemoBlocked] = useState(false)
 
   const values = state.values ?? {}
   const errors = state.errors ?? {}
@@ -147,7 +152,29 @@ export function InquiryForm({
   return (
     // noValidate: τα μηνύματα λάθους είναι τα δικά μας (ελληνικά, ίδια παντού),
     // όχι τα "συννεφάκια" του browser. Το required μένει για τους αναγνώστες οθόνης.
-    <form ref={formRef} action={formAction} noValidate className="relative grid gap-7">
+    <form
+      ref={formRef}
+      action={formAction}
+      noValidate
+      className="relative grid gap-7"
+      onSubmit={
+        IS_DEMO
+          ? (event) => {
+              event.preventDefault()
+              setDemoBlocked(true)
+            }
+          : undefined
+      }
+    >
+      {demoBlocked ? (
+        <p
+          role="status"
+          data-testid="inquiry-demo"
+          className="rounded-control border border-rule bg-white p-4 font-semibold text-night"
+        >
+          Αυτό είναι demo: η φόρμα δεν στέλνει μηνύματα.
+        </p>
+      ) : null}
       {state.status === 'error' ? (
         <div
           ref={alertRef}

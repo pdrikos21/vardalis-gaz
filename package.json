@@ -31,6 +31,7 @@
     "portfolio:lighthouse": "node scripts/lighthouse-table.mjs",
     "demo": "node scripts/demo.mjs",
     "demo:publish": "node scripts/demo.mjs --publish",
+    "demo:seed": "cross-env NODE_OPTIONS=--no-deprecation PAYLOAD_MIGRATING=true payload run scripts/demo-seed.ts",
     "user:make-admin": "payload run scripts/make-admin.ts",
     "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create",

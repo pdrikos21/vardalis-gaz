@@ -75,6 +75,11 @@ function gitOutput(args) {
 // Το "next build" με άλλον φάκελο build προσθέτει μόνο του γραμμές στο
 // tsconfig.json (και αλλάζει το next-env.d.ts). Κρατάμε τα αρχεία όπως ήταν
 // και τα επαναφέρουμε μετά, ώστε το demo να μην αφήνει αλλαγές στο git.
+// Κάθε build του demo ξεκινά από καθαρό φάκελο: το Next.js κρατά στο
+// .next-demo/cache τα δεδομένα της βάσης από το προηγούμενο build, και θα
+// έδειχνε παλιό περιεχόμενο (π.χ. από άλλη βάση).
+rmSync(DIST, { recursive: true, force: true })
+
 const keep = ['tsconfig.json', 'next-env.d.ts'].filter((file) => existsSync(file))
 const saved = new Map(keep.map((file) => [file, readFileSync(file, 'utf8')]))
 try {

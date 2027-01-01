@@ -19,7 +19,11 @@
  *     των Υπηρεσιών και στην αρχική (κύμα 9.11).
  *  4. Κάθε υπηρεσία χωρίς τεχνικό σχέδιο ή βήματα παίρνει ένα ενδεικτικό
  *     σχέδιο (scripts/demo-diagrams.ts) και τα βασικά βήματα "Πώς
- *     δουλεύουμε" (κύμα 9.12).
+ *     δουλεύουμε" (κύμα 9.12), και σημεία πληροφοριών στο σχέδιο (9.14).
+ *  5. Κύμα 9.14: έτος ίδρυσης 1987 (αληθινό), το νέο λογότυπο, 3D hero με
+ *     στατιστικά, ενδεικτικές αξιολογήσεις, ενδεικτικά case studies στα 3
+ *     πρώτα έργα και ενδεικτικό χρονολόγιο στη σελίδα της εταιρείας. Ό,τι
+ *     είναι ενδεικτικό το γράφει καθαρά η σελίδα (ετικέτα "demo").
  *
  * Οι προμηθευτές μένουν κρυφοί: τα λογότυπα θέλουν πρώτα άδεια.
  * Ξανατρέχει με ασφάλεια: η αρχική ενημερώνεται, δεν φτιάχνεται διπλή.
@@ -33,7 +37,13 @@ import sharp from 'sharp'
 
 import type { Navigation, Page } from '../src/payload-types'
 
-import { DIAGRAM_ALT, diagramFor, diagramSvg, type DiagramKind } from './demo-diagrams'
+import {
+  DIAGRAM_ALT,
+  DIAGRAM_POINTS,
+  diagramFor,
+  diagramSvg,
+  type DiagramKind,
+} from './demo-diagrams'
 
 // ---------------------------------------------------------------------------
 // 0. Ασφάλεια: μόνο σε βάση "_demo".
@@ -141,6 +151,12 @@ for (const service of servicesWithParts.docs) {
     data.technicalDiagram = await diagramId(kind)
     data.diagramCaption = 'Ενδεικτικό σχέδιο'
   }
+  // Κύμα 9.14: τα σημεία πληροφοριών του σχεδίου (μόνο στο δικό μας σχέδιο).
+  const ownDiagram =
+    Boolean(data.technicalDiagram) ||
+    (typeof service.technicalDiagram === 'object' &&
+      Boolean(service.technicalDiagram?.filename?.startsWith('demo-diagram-')))
+  if (!service.diagramPoints?.length && ownDiagram) data.diagramPoints = DIAGRAM_POINTS[kind]
   if (!service.steps?.length) {
     data.steps = [
       {
@@ -166,6 +182,280 @@ for (const service of servicesWithParts.docs) {
   enriched++
 }
 report.push(`Τεχνικό σχέδιο ή βήματα: ${enriched} υπηρεσίες`)
+
+// ---------------------------------------------------------------------------
+// 1γ. Κύμα 9.14: στοιχεία εταιρείας, λογότυπο, αξιολογήσεις, case studies.
+// ---------------------------------------------------------------------------
+// Το έτος ίδρυσης (αληθινό: 1987): από εδώ βγαίνουν τα "χρόνια εμπειρίας".
+const contactGlobal = await payload.findGlobal({ slug: 'contact', depth: 0 })
+await payload.updateGlobal({
+  slug: 'contact',
+  data: { company: { ...(contactGlobal.company ?? {}), foundedYear: 1987 } },
+})
+// Το νέο λογότυπο (BrandLogo): χωρίς λογότυπο από το CMS, το site δείχνει το δικό του.
+await payload.updateGlobal({ slug: 'site-settings', data: { logo: null, logoOnDark: null } })
+report.push('Εταιρεία: έτος ίδρυσης 1987, νέο λογότυπο')
+
+// Τα έργα για τα case studies: τα 3 πρώτα (προβεβλημένα, πιο πρόσφατα).
+const caseProjects = (
+  await payload.find({
+    collection: 'projects',
+    where: { _status: { equals: 'published' } },
+    sort: ['-featured', '-completedAt'],
+    limit: 3,
+    depth: 1,
+  })
+).docs
+
+/** Ενδεικτικό case study (ΜΟΝΟ για το demo, η σελίδα το λέει καθαρά). */
+function demoCaseStudy(index: number) {
+  const studies = [
+    {
+      overview:
+        'Μετατροπή κεντρικής θέρμανσης από πετρέλαιο σε φυσικό αέριο, με νέο λέβητα συμπύκνωσης.',
+      challenge:
+        'Ο παλιός λέβητας πετρελαίου ήταν 25 ετών, με υψηλή κατανάλωση και συχνές βλάβες. Ο πελάτης ήθελε λιγότερα έξοδα χωρίς να αλλάξει τα σώματα.',
+      solution:
+        'Μελέτη και σύνδεση με το δίκτυο, επιτοίχιος λέβητας συμπύκνωσης με αντιστάθμιση εξωτερικής θερμοκρασίας και νέος κυκλοφορητής ηλεκτρονικών στροφών. Τα υπάρχοντα σώματα κράτησαν, με θερμοστατικές κεφαλές.',
+      results:
+        'Ομοιόμορφη θέρμανση σε όλους τους χώρους, χωρίς δεξαμενή και παραγγελίες πετρελαίου, και σημαντικά μικρότερο ετήσιο κόστος.',
+      durationDays: 12,
+      areaSqm: 240,
+      metrics: [
+        { label: 'Ετήσια εξοικονόμηση', value: 38, unit: '%', source: 'Ενδεικτικό παράδειγμα' },
+        { label: 'Εγκατεστημένη ισχύς', value: 24, unit: 'kW', source: 'Ενδεικτικό παράδειγμα' },
+        { label: 'Διάρκεια εργασιών', value: 12, unit: 'ημέρες', source: 'Ενδεικτικό παράδειγμα' },
+      ],
+      phases: [
+        {
+          title: 'Αυτοψία και μελέτη',
+          duration: '2 ημέρες',
+          text: 'Έλεγχος του κτιρίου και μελέτη από αδειούχο μηχανικό.',
+        },
+        {
+          title: 'Σύνδεση με το δίκτυο',
+          duration: '4 ημέρες',
+          text: 'Αίτηση στον διαχειριστή, εσωτερική σωλήνωση, έλεγχος στεγανότητας.',
+        },
+        {
+          title: 'Νέος λέβητας',
+          duration: '3 ημέρες',
+          text: 'Αποξήλωση του παλιού, εγκατάσταση και καπναγωγός.',
+        },
+        {
+          title: 'Ρύθμιση και παράδοση',
+          duration: '3 ημέρες',
+          text: 'Μέτρηση καυσαερίων, ρύθμιση, εκπαίδευση του πελάτη.',
+        },
+      ],
+    },
+    {
+      overview: 'Νέα αυτόνομη θέρμανση σε διαμέρισμα, με ενδοδαπέδιο στα υπνοδωμάτια.',
+      challenge:
+        'Το διαμέρισμα ανακαινιζόταν πλήρως και ο πελάτης ήθελε αυτονομία, χαμηλή κατανάλωση και άνεση χωρίς ορατά σώματα στα υπνοδωμάτια.',
+      solution:
+        'Λέβητας συμπύκνωσης, συλλέκτης με βάνες ανά χώρο, ενδοδαπέδιο στα υπνοδωμάτια και σώματα χαμηλής θερμοκρασίας στο σαλόνι.',
+      results:
+        'Σταθερή θερμοκρασία ανά δωμάτιο και έλεγχος από το κινητό, με μικρή κατανάλωση αερίου.',
+      durationDays: 9,
+      areaSqm: 110,
+      metrics: [
+        {
+          label: 'Χώροι με δική τους θερμοκρασία',
+          value: 5,
+          unit: '',
+          source: 'Ενδεικτικό παράδειγμα',
+        },
+        {
+          label: 'Θερμοκρασία λειτουργίας',
+          value: 45,
+          unit: '°C',
+          source: 'Ενδεικτικό παράδειγμα',
+        },
+      ],
+      phases: [
+        {
+          title: 'Μελέτη θερμικών απωλειών',
+          duration: '1 ημέρα',
+          text: 'Υπολογισμός ανά χώρο για τη σωστή ισχύ.',
+        },
+        {
+          title: 'Δίκτυα και ενδοδαπέδιο',
+          duration: '5 ημέρες',
+          text: 'Σωληνώσεις, συλλέκτης, κυκλώματα δαπέδου.',
+        },
+        {
+          title: 'Λέβητας και ρυθμίσεις',
+          duration: '3 ημέρες',
+          text: 'Εγκατάσταση, θερμοστάτες, δοκιμή λειτουργίας.',
+        },
+      ],
+    },
+    {
+      overview:
+        'Αντικατάσταση παλιού λέβητα σε μονοκατοικία, με νέο δοχείο διαστολής και μανόμετρα.',
+      challenge:
+        'Ο λέβητας έχανε πίεση και το δοχείο διαστολής είχε αστοχήσει, με αποτέλεσμα βλάβες μέσα στον χειμώνα.',
+      solution:
+        'Νέος λέβητας, νέο δοχείο διαστολής, βάνες απομόνωσης και μανόμετρα, ξέπλυμα του δικτύου και φίλτρο λάσπης.',
+      results: 'Σταθερή πίεση και ήσυχη λειτουργία, χωρίς βλάβες από τότε.',
+      durationDays: 3,
+      areaSqm: 160,
+      metrics: [
+        { label: 'Πίεση λειτουργίας', value: 1.5, unit: 'bar', source: 'Ενδεικτικό παράδειγμα' },
+        { label: 'Διάρκεια εργασιών', value: 3, unit: 'ημέρες', source: 'Ενδεικτικό παράδειγμα' },
+      ],
+      phases: [
+        { title: 'Διάγνωση', duration: '1 ημέρα', text: 'Έλεγχος πίεσης, δοχείου και δικτύου.' },
+        {
+          title: 'Αντικατάσταση',
+          duration: '2 ημέρες',
+          text: 'Λέβητας, δοχείο, βάνες, ξέπλυμα και παράδοση.',
+        },
+      ],
+    },
+  ]
+  return studies[index % studies.length]!
+}
+
+let studies = 0
+for (const [index, project] of caseProjects.entries()) {
+  if (project.overview?.trim()) continue
+  const gallery = (project.gallery ?? []).map((item, position, list) => ({
+    ...item,
+    image: typeof item.image === 'object' && item.image ? item.image.id : item.image,
+    stage:
+      item.stage ??
+      (list.length >= 3
+        ? position === 0
+          ? ('before' as const)
+          : position === list.length - 1
+            ? ('after' as const)
+            : ('during' as const)
+        : null),
+  }))
+  await payload.update({
+    collection: 'projects',
+    id: project.id,
+    data: { ...demoCaseStudy(index), gallery, _status: 'published' },
+  })
+  studies++
+}
+report.push(`Case studies (ενδεικτικά): ${studies} έργα`)
+
+// Ενδεικτικές αξιολογήσεις (μόνο αν δεν υπάρχει καμία): η ενότητα τις
+// δείχνει με την ετικέτα "Ενδεικτικές αξιολογήσεις (demo)".
+const existingTestimonials = await payload.count({ collection: 'testimonials' })
+if (existingTestimonials.totalDocs === 0) {
+  const someServices = servicesWithParts.docs.slice(0, 4)
+  const demoTestimonials = [
+    {
+      name: 'Μαρία Κ.',
+      area: 'Νίκαια',
+      quote:
+        'Ήρθαν στην ώρα τους, εξήγησαν τα πάντα και άφησαν το λεβητοστάσιο πεντακάθαρο. Ο λογαριασμός της θέρμανσης μειώθηκε αισθητά.',
+      rating: 5,
+      source: 'direct' as const,
+    },
+    {
+      name: 'Γιώργος Π.',
+      area: 'Κορυδαλλός',
+      quote:
+        'Καθαρή προσφορά χωρίς εκπλήξεις. Η μετατροπή σε φυσικό αέριο έγινε όπως μας είπαν, στις ημέρες που μας είπαν.',
+      rating: 5,
+      source: 'google' as const,
+    },
+    {
+      name: 'Ελένη Μ.',
+      area: 'Αιγάλεω',
+      quote: 'Βλάβη Κυριακή βράδυ και σε μία ώρα ήταν εδώ. Σοβαροί επαγγελματίες.',
+      rating: 5,
+      source: 'direct' as const,
+    },
+    {
+      name: 'Νίκος Α.',
+      area: 'Πειραιάς',
+      quote:
+        'Πολύ καλή συνεργασία στην ανακαίνιση του μπάνιου. Τα υδραυλικά έγιναν σωστά και τακτοποιημένα.',
+      rating: 4,
+      source: 'google' as const,
+    },
+  ]
+  for (const [index, item] of demoTestimonials.entries()) {
+    await payload.create({
+      collection: 'testimonials',
+      data: {
+        ...item,
+        publishedAt: new Date(Date.UTC(2026, 2 + index * 2, 10)).toISOString(),
+        service: someServices[index % Math.max(1, someServices.length)]?.id ?? null,
+        project: caseProjects[index]?.id ?? null,
+        featured: index < 3,
+        consent: true,
+        visible: true,
+      },
+    })
+  }
+  report.push(`Αξιολογήσεις (ενδεικτικές): ${demoTestimonials.length}`)
+}
+
+// Χρονολόγιο στη σελίδα της εταιρείας (αν υπάρχει): μόνο η ίδρυση (1987)
+// είναι αληθινή, η ενότητα το λέει καθαρά.
+const companyPages = await payload.find({
+  collection: 'pages',
+  where: { _status: { equals: 'published' } },
+  limit: 100,
+  depth: 0,
+  pagination: false,
+})
+const companyPage = companyPages.docs.find((page) =>
+  /προφιλ|εταιρ|profil|etaireia/.test(
+    `${page.title} ${page.slug}`.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(),
+  ),
+)
+if (companyPage && !(companyPage.layout ?? []).some((block) => block.blockType === 'timeline')) {
+  const years = new Date().getFullYear() - 1987
+  await payload.update({
+    collection: 'pages',
+    id: companyPage.id,
+    data: {
+      layout: [
+        ...(companyPage.layout ?? []),
+        {
+          blockType: 'timeline',
+          title: 'Η πορεία μας',
+          intro:
+            'Ενδεικτικό χρονολόγιο (demo): μόνο το έτος ίδρυσης είναι πραγματικό, οι υπόλοιποι σταθμοί είναι παράδειγμα.',
+          tone: 'white',
+          items: [
+            { year: '1987', title: 'Η αρχή', text: 'Ιδρύεται η εταιρεία.' },
+            {
+              year: '1995',
+              title: 'Κεντρικές θερμάνσεις',
+              text: 'Εγκαταστάσεις θέρμανσης σε πολυκατοικίες.',
+            },
+            {
+              year: '2005',
+              title: 'Φυσικό αέριο',
+              text: 'Οι πρώτες συνδέσεις κατοικιών με το δίκτυο.',
+            },
+            {
+              year: '2015',
+              title: 'Συμπύκνωση',
+              text: 'Λέβητες συμπύκνωσης και αντλίες θερμότητας.',
+            },
+            {
+              year: String(1987 + years),
+              title: `${years} χρόνια`,
+              text: 'Με την ίδια φροντίδα σε κάθε έργο.',
+            },
+          ],
+        },
+      ],
+      _status: 'published',
+    },
+  })
+  report.push(`Χρονολόγιο (ενδεικτικό): στη σελίδα "${companyPage.title}"`)
+}
 
 // Οι κύριες κατηγορίες (χωρίς γονική), για τις κάρτες "Τι χρειάζεστε;".
 const topCategories = (
@@ -205,10 +495,12 @@ type Layout = Page['layout']
 
 const layout: Layout = [
   {
+    // Κύμα 9.14: η 3D εγκατάσταση σε όλο το πλάτος, με τον νέο σύντομο τίτλο.
     blockType: 'hero',
-    variant: heroImage ? 'split' : 'night',
-    heading: 'Φυσικό αέριο, θέρμανση και υδραυλικά, με μελέτη και ευθύνη',
-    lead: 'Μελέτη, εγκατάσταση, μετατροπή και συντήρηση, για σπίτια και επιχειρήσεις. Από την πρώτη αυτοψία ως τη σύνδεση με το δίκτυο.',
+    variant: 'night',
+    visual: 'engine',
+    heading: 'Ενέργεια. Θέρμανση. Τεχνογνωσία.',
+    lead: 'Από το 1987 σχεδιάζουμε και κατασκευάζουμε σύγχρονες ενεργειακές και μηχανολογικές εγκαταστάσεις για κατοικίες και επιχειρήσεις.',
     image: heroImage,
     showEmergency: false,
     actions: [
@@ -220,12 +512,23 @@ const layout: Layout = [
         newTab: false,
       },
       {
-        label: 'Οι υπηρεσίες μας',
+        label: 'Δείτε τις υπηρεσίες',
         type: 'custom',
         url: '/ypiresies',
         appearance: 'secondary',
         newTab: false,
       },
+    ],
+  },
+  // Κύμα 9.14: τέσσερα μεγάλα στατιστικά, όλα αυτόματα.
+  {
+    blockType: 'stats',
+    tone: 'white',
+    items: [
+      { source: 'years', label: 'χρόνια εμπειρίας' },
+      { source: 'projects', label: 'ολοκληρωμένα έργα' },
+      { source: 'suppliers', label: 'συνεργαζόμενες εταιρείες' },
+      { source: 'services', label: 'υπηρεσίες' },
     ],
   },
   // "Τι χρειάζεστε;": μία μεγάλη κάρτα για κάθε κύρια κατηγορία (κύμα 9.12).
@@ -281,6 +584,15 @@ const layout: Layout = [
         },
       ] satisfies Layout)
     : []),
+  // Κύμα 9.14: αξιολογήσεις (οι προβεβλημένες).
+  {
+    blockType: 'testimonials',
+    title: 'Τι λένε οι πελάτες μας',
+    source: 'featured',
+    limit: 6,
+    showReviewLink: true,
+    tone: 'paper',
+  },
   {
     blockType: 'wizard',
     title: 'Δεν ξέρετε τι χρειάζεστε;',

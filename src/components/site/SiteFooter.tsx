@@ -23,6 +23,8 @@ import { isInternalHref, type ResolvedLink } from '@/lib/links'
 import { formatOpeningHours } from '@/lib/openingHours'
 import type { SiteChrome } from '@/lib/site-chrome'
 
+import { BrandLogo } from './BrandLogo'
+
 /** Τίτλος στήλης: μικρός, ήσυχος (οι στήλες είναι λίστες, όχι ενότητες κειμένου). */
 function ColumnTitle({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-4 text-base font-semibold text-white">{children}</h2>
@@ -80,9 +82,7 @@ export function SiteFooter({ chrome }: { chrome: SiteChrome }) {
                   className="h-11 w-auto"
                 />
               ) : (
-                <span className="text-2xl font-heading text-white [font-variation-settings:var(--font-heading-axes)]">
-                  {chrome.siteName}
-                </span>
+                <BrandLogo tone="white" title={chrome.siteName} className="h-10 w-auto" />
               )}
             </Link>
             {chrome.tagline ? (

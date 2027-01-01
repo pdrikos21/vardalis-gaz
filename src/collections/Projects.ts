@@ -8,6 +8,11 @@ import { redirectOnSlugChange, rememberPublishedSlug } from '../hooks/redirectOn
 /**
  * Έργα (portfolio): ολοκληρωμένες εγκαταστάσεις με φωτογραφίες,
  * τεχνική περιγραφή και προαιρετικά σύγκριση "πριν / μετά".
+ *
+ * Κύμα 9.14, case study: διάρκεια και επιφάνεια, επισκόπηση, το πρόβλημα
+ * του πελάτη, η τεχνική λύση, τα αποτελέσματα, μετρήσιμα στοιχεία (με την
+ * πηγή τους), οι φάσεις των εργασιών και οι προμηθευτές. Όλα προαιρετικά:
+ * η σελίδα δείχνει μόνο ό,τι έχει συμπληρωθεί. ΜΟΝΟ επιβεβαιωμένα στοιχεία.
  */
 export const Projects: CollectionConfig = {
   slug: 'projects',
@@ -74,6 +79,28 @@ export const Projects: CollectionConfig = {
       },
     },
     {
+      type: 'row',
+      admin: { position: 'sidebar' },
+      fields: [
+        {
+          name: 'durationDays',
+          label: 'Διάρκεια (ημέρες)',
+          type: 'number',
+          min: 1,
+          max: 3650,
+          admin: { width: '50%' },
+        },
+        {
+          name: 'areaSqm',
+          label: 'Επιφάνεια (m²)',
+          type: 'number',
+          min: 1,
+          max: 1000000,
+          admin: { width: '50%' },
+        },
+      ],
+    },
+    {
       name: 'services',
       label: 'Υπηρεσίες',
       type: 'relationship',
@@ -99,6 +126,124 @@ export const Projects: CollectionConfig = {
       admin: { description: 'Εμφανίζεται στις κάρτες έργων. Έως 200 χαρακτήρες.' },
     },
     {
+      // Κύμα 9.14: το case study του έργου.
+      type: 'collapsible',
+      label: 'Case study (πρόβλημα, λύση, αποτελέσματα)',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'overview',
+          label: 'Επισκόπηση',
+          type: 'textarea',
+          maxLength: 500,
+          admin: { description: 'Μία-δύο προτάσεις: τι ήταν το έργο.' },
+        },
+        {
+          name: 'challenge',
+          label: 'Το πρόβλημα του πελάτη',
+          type: 'textarea',
+          maxLength: 1000,
+        },
+        {
+          name: 'solution',
+          label: 'Η τεχνική λύση',
+          type: 'textarea',
+          maxLength: 1000,
+        },
+        {
+          name: 'results',
+          label: 'Τα αποτελέσματα',
+          type: 'textarea',
+          maxLength: 1000,
+        },
+        {
+          name: 'metrics',
+          label: 'Μετρήσιμα αποτελέσματα',
+          type: 'array',
+          maxRows: 6,
+          labels: { singular: 'Μέτρηση', plural: 'Μετρήσεις' },
+          admin: {
+            description:
+              'ΜΟΝΟ επιβεβαιωμένα στοιχεία (π.χ. από λογαριασμούς ή μετρήσεις), με την πηγή τους.',
+          },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'label',
+                  label: 'Τι μετράει',
+                  type: 'text',
+                  required: true,
+                  maxLength: 40,
+                  admin: { width: '40%' },
+                },
+                {
+                  name: 'value',
+                  label: 'Τιμή',
+                  type: 'number',
+                  required: true,
+                  admin: { width: '30%' },
+                },
+                {
+                  name: 'unit',
+                  label: 'Μονάδα',
+                  type: 'text',
+                  maxLength: 12,
+                  admin: { width: '30%', description: 'π.χ. %, kW, m²' },
+                },
+              ],
+            },
+            {
+              name: 'source',
+              label: 'Πηγή',
+              type: 'text',
+              maxLength: 80,
+              admin: { description: 'π.χ. "Λογαριασμοί αερίου 2025-2026".' },
+            },
+          ],
+        },
+        {
+          name: 'phases',
+          label: 'Φάσεις των εργασιών',
+          type: 'array',
+          maxRows: 8,
+          labels: { singular: 'Φάση', plural: 'Φάσεις' },
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'title',
+                  label: 'Τίτλος',
+                  type: 'text',
+                  required: true,
+                  maxLength: 60,
+                  admin: { width: '65%' },
+                },
+                {
+                  name: 'duration',
+                  label: 'Διάρκεια',
+                  type: 'text',
+                  maxLength: 24,
+                  admin: { width: '35%', description: 'π.χ. 2 ημέρες' },
+                },
+              ],
+            },
+            { name: 'text', label: 'Περιγραφή', type: 'textarea', maxLength: 300 },
+          ],
+        },
+        {
+          name: 'suppliers',
+          label: 'Προμηθευτές',
+          type: 'relationship',
+          relationTo: 'suppliers',
+          hasMany: true,
+          admin: { description: 'Οι κατασκευαστές του εξοπλισμού που μπήκε.' },
+        },
+      ],
+    },
+    {
       name: 'content',
       label: 'Τεχνική περιγραφή',
       type: 'richText',
@@ -120,6 +265,17 @@ export const Projects: CollectionConfig = {
           name: 'caption',
           label: 'Λεζάντα',
           type: 'text',
+        },
+        {
+          // Κύμα 9.14: φίλτρα στο gallery (πριν, κατά τη διάρκεια, μετά).
+          name: 'stage',
+          label: 'Φάση',
+          type: 'select',
+          options: [
+            { label: 'Πριν', value: 'before' },
+            { label: 'Κατά τη διάρκεια', value: 'during' },
+            { label: 'Μετά', value: 'after' },
+          ],
         },
       ],
     },

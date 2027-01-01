@@ -31,6 +31,8 @@
     "portfolio:lighthouse": "node scripts/lighthouse-table.mjs",
     "demo": "node scripts/demo.mjs",
     "demo:publish": "node scripts/demo.mjs --publish",
+    "hero:poster": "node scripts/hero-poster.mjs",
+    "media:regenerate": "cross-env NODE_OPTIONS=--no-deprecation PAYLOAD_MIGRATING=true payload run scripts/media-regenerate.ts",
     "demo:seed": "cross-env NODE_OPTIONS=--no-deprecation PAYLOAD_MIGRATING=true payload run scripts/demo-seed.ts",
     "user:make-admin": "payload run scripts/make-admin.ts",
     "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
@@ -61,6 +63,7 @@
     "react-dom": "19.3.1",
     "sharp": "0.35.6",
     "three": "0.188.0",
+    "yet-another-react-lightbox": "3.33.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -82,6 +85,7 @@
     "tailwindcss": "4.3.5",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
+    "vite": "7.3.8",
     "vite-tsconfig-paths": "6.1.1",
     "vitest": "4.1.12"
   },

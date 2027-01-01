@@ -222,7 +222,7 @@ function WizardResultView({
           {result.kind === 'repair' ? 'Δηλώστε τη βλάβη' : 'Ζητήστε προσφορά'}
         </ButtonLink>
         {chrome.phone ? (
-          <ButtonLink href={chrome.phone.href} variant="secondary" size="lg" icon="phone">
+          <ButtonLink href={chrome.phone.href} variant="contact" size="lg" icon="phone">
             {chrome.phone.display}
           </ButtonLink>
         ) : null}

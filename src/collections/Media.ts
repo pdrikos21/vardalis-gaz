@@ -1,4 +1,5 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
+import sharp from 'sharp'
 
 import { anyone } from '../access/anyone'
 import { authenticated } from '../access/authenticated'
@@ -18,12 +19,45 @@ import { authenticated } from '../access/authenticated'
  *     GPS, δηλαδή τη διεύθυνση του πελάτη όπου έγινε το έργο. Δεν πρέπει
  *     να φτάνουν δημόσια στο website.
  *  4. Έτοιμα κομμένα μεγέθη (thumbnail, κάρτα, social) γύρω από το focal point.
+ *  5. Κύμα 9.14: πλάτη 480 (κινητό), 1200 (gallery), 1600 (desktop), 1920
+ *     (hero) και 2560 (lightbox) σε WebP, για το lightbox και το στατικό
+ *     demo, και μια μικροσκοπική θολή εκδοχή (blurDataURL, ~300 bytes) που
+ *     φαίνεται αμέσως, όσο φορτώνει η φωτογραφία.
  *
  * Τα responsive μεγέθη για κάθε οθόνη σε AVIF/WebP τα φτιάχνει το Next.js
  * (<Image>) από το αρχικό, βλ. next.config.ts.
  *
  * Η αποθήκευση στο Cloudflare R2 (CDN) έρχεται σε επόμενο βήμα του Κύματος 2.
  */
+/**
+ * Η θολή προεπισκόπηση: η εικόνα σε 16 px, ως data URL. Φτιάχνεται μόνο όταν
+ * ανεβαίνει νέο αρχείο (όχι σε κάθε αλλαγή του alt).
+ */
+export const addBlurPlaceholder: CollectionBeforeChangeHook = async ({ data, req }) => {
+  const file = req.file
+  if (!file?.data || !file.mimetype?.startsWith('image/')) return data
+  try {
+    const tiny = await sharp(file.data)
+      .rotate()
+      .resize(16, 16, { fit: 'inside' })
+      .webp({ quality: 45 })
+      .toBuffer()
+    return { ...data, blurDataURL: `data:image/webp;base64,${tiny.toString('base64')}` }
+  } catch {
+    // Μια εικόνα που δεν διαβάζεται: απλώς χωρίς θολή προεπισκόπηση.
+    return data
+  }
+}
+
+/** Τα πλάτη χωρίς κόψιμο (κρατούν την αναλογία της φωτογραφίας). */
+const WIDTHS = [
+  ['small', 480],
+  ['medium', 1200],
+  ['large', 1600],
+  ['hero', 1920],
+  ['fullscreen', 2560],
+] as const
+
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: {
@@ -39,6 +73,9 @@ export const Media: CollectionConfig = {
     create: authenticated,
     update: authenticated,
     delete: authenticated,
+  },
+  hooks: {
+    beforeChange: [addBlurPlaceholder],
   },
   upload: {
     // ΜΟΝΟ εικόνες raster. Το SVG αποκλείεται σκόπιμα: είναι κώδικας (XML)
@@ -88,6 +125,12 @@ export const Media: CollectionConfig = {
         height: 630,
         formatOptions: { format: 'jpeg', options: { quality: 85 } },
       },
+      ...WIDTHS.map(([name, width]) => ({
+        name,
+        width,
+        withoutEnlargement: true,
+        formatOptions: { format: 'webp' as const, options: { quality: 80 } },
+      })),
     ],
   },
   fields: [
@@ -108,6 +151,12 @@ export const Media: CollectionConfig = {
       name: 'caption',
       label: 'Λεζάντα',
       type: 'text',
+    },
+    {
+      // Η θολή προεπισκόπηση (φτιάχνεται αυτόματα, κύμα 9.14).
+      name: 'blurDataURL',
+      type: 'text',
+      admin: { hidden: true },
     },
   ],
 }

@@ -67,6 +67,11 @@ export interface Company {
   taxOffice: string | null
   gemi: string | null
   licenses: string | null
+  /** Έτος ίδρυσης και (προαιρετικά) ακριβής ημερομηνία (ISO), κύμα 9.14. */
+  foundedYear: number | null
+  foundedOn: string | null
+  /** Σύνδεσμος "Αξιολογήστε μας" (Google Business Profile). */
+  reviewUrl: string | null
 }
 
 export interface SiteChrome {
@@ -113,7 +118,16 @@ export const DEFAULT_CHROME: SiteChrome = {
   hours: [],
   hoursNote: null,
   social: [],
-  company: { legalName: null, vatNumber: null, taxOffice: null, gemi: null, licenses: null },
+  company: {
+    legalName: null,
+    vatNumber: null,
+    taxOffice: null,
+    gemi: null,
+    licenses: null,
+    foundedYear: null,
+    foundedOn: null,
+    reviewUrl: null,
+  },
   footerColumns: [],
   seo: { titleSuffix: ' | Vardalis Gaz', defaultDescription: null, ogImage: null },
   homePageId: null,
@@ -266,6 +280,9 @@ export function toSiteChrome({
       taxOffice: text(company?.taxOffice),
       gemi: text(company?.gemi),
       licenses: text(company?.licenses),
+      foundedYear: typeof company?.foundedYear === 'number' ? company.foundedYear : null,
+      foundedOn: text(company?.foundedOn),
+      reviewUrl: text(company?.reviewUrl),
     },
     footerColumns: toFooterColumns(navigation?.footerColumns),
     seo: {

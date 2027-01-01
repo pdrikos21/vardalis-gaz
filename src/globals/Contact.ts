@@ -310,6 +310,46 @@ export const Contact: GlobalConfig = {
               type: 'textarea',
               admin: { description: 'Π.χ. αριθμοί αδειών αερίων καυσίμων, πιστοποιήσεις.' },
             },
+            {
+              // Κύμα 9.14: από εδώ βγαίνουν αυτόματα τα "χρόνια εμπειρίας".
+              type: 'row',
+              fields: [
+                {
+                  name: 'foundedYear',
+                  label: 'Έτος ίδρυσης',
+                  type: 'number',
+                  min: 1900,
+                  max: 2100,
+                  admin: {
+                    width: '40%',
+                    description: 'Π.χ. 1987. Τα χρόνια εμπειρίας υπολογίζονται αυτόματα.',
+                  },
+                },
+                {
+                  name: 'foundedOn',
+                  label: 'Ακριβής ημερομηνία ίδρυσης (προαιρετικό)',
+                  type: 'date',
+                  admin: {
+                    width: '60%',
+                    date: { pickerAppearance: 'dayOnly', displayFormat: 'dd/MM/yyyy' },
+                    description: 'Αν συμπληρωθεί, μετρώνται μόνο τα πλήρη συμπληρωμένα έτη.',
+                  },
+                },
+              ],
+            },
+            {
+              name: 'reviewUrl',
+              label: 'Σύνδεσμος "Αξιολογήστε μας" (Google)',
+              type: 'text',
+              admin: {
+                description:
+                  'Ο σύνδεσμος αξιολόγησης από το Google Business Profile (π.χ. https://g.page/r/...). Χωρίς αυτόν, το κουμπί δεν εμφανίζεται.',
+              },
+              validate: (value: unknown) =>
+                !value ||
+                /^https:\/\/\S+$/.test(String(value)) ||
+                'Χρειάζεται πλήρης διεύθυνση https://',
+            },
           ],
         },
       ],

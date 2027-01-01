@@ -9,14 +9,18 @@
  * Ο σωστός τύπος στοιχείου μετρά: ο αναγνώστης οθόνης λέει "κουμπί" ή
  * "σύνδεσμος", και το πληκτρολόγιο συμπεριφέρεται αντίστοιχα.
  *
- * Παραλλαγές (variant):
- *  - primary:   μπλε, η κύρια ενέργεια της σελίδας (μία ανά ενότητα)
- *  - accent:    πράσινο του λογοτύπου, με σκούρο κείμενο (π.χ. "Ζητήστε προσφορά")
- *  - secondary: περίγραμμα, για δευτερεύουσες ενέργειες
+ * Παραλλαγές (variant), ένα ενιαίο σύστημα (κύμα 9.14):
+ *  - primary:   μπλε, η κύρια ενέργεια ("Ζητήστε προσφορά"), μία ανά ενότητα
+ *  - secondary: απαλό μπλε φόντο ("Δείτε τις υπηρεσίες")
+ *  - outline:   μπλε περίγραμμα ("Περισσότερες πληροφορίες")
+ *  - ghost:     μόνο κείμενο, για δευτερεύουσες ενέργειες
+ *  - contact:   λευκό με λεπτό περίγραμμα, για τηλέφωνο και email
  *  - emergency: κίτρινο, ΜΟΝΟ για τη γραμμή βλαβών 24/7
  *  - inverse:   λευκό περίγραμμα, για σκούρες ενότητες (.on-night)
+ * Το πράσινο δεν είναι πια χρώμα κουμπιού: μένει για ενέργεια και εξοικονόμηση.
  *
- * Ελάχιστο ύψος 44px (md) και 52px (lg): άνετο για δάχτυλο στο κινητό.
+ * Ύψος 48 px (md) και 56 px (lg): άνετο για δάχτυλο στο κινητό. Στο hover το
+ * κύριο κουμπί ανεβαίνει 2 px με μια απαλή μπλε σκιά (όχι με μειωμένη κίνηση).
  */
 import Link from 'next/link'
 import React from 'react'
@@ -25,13 +29,15 @@ import { cn } from '@/lib/cn'
 
 import { Icon, type IconName } from './Icon'
 
-export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'emergency' | 'inverse'
+export type ButtonVariant =
+  'primary' | 'secondary' | 'outline' | 'ghost' | 'contact' | 'emergency' | 'inverse'
 export type ButtonSize = 'md' | 'lg'
 
 /** Κοινή βάση: διάταξη, τυπογραφία, γωνίες, μετάβαση χρώματος. */
 const base =
-  'inline-flex items-center justify-center gap-2.5 rounded-control font-semibold leading-tight ' +
-  'no-underline transition-[background-color,color,box-shadow] duration-150 ease-precise ' +
+  'inline-flex items-center justify-center gap-2.5 rounded-control font-[650] leading-tight ' +
+  'no-underline transition-[background-color,color,box-shadow,transform] duration-200 ease-precise ' +
+  'active:translate-y-0 motion-reduce:transform-none motion-reduce:transition-colors ' +
   'disabled:cursor-not-allowed disabled:opacity-60'
 
 /**
@@ -41,9 +47,14 @@ const base =
  * του κουμπιού, οπότε τίποτα δεν "πηδάει" στο hover.
  */
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-pipe text-white hover:bg-night',
-  accent: 'bg-meter text-night hover:bg-meter-deep hover:text-white',
-  secondary: 'bg-transparent text-pipe ring-1 ring-pipe ring-inset hover:bg-pipe hover:text-white',
+  primary:
+    'bg-pipe text-white hover:-translate-y-0.5 hover:bg-pipe-deep ' +
+    'hover:shadow-[0_8px_24px_rgb(18_71_131/0.2)]',
+  secondary: 'bg-pipe-soft text-pipe hover:bg-pipe hover:text-white',
+  outline:
+    'bg-transparent text-pipe ring-[1.5px] ring-pipe ring-inset hover:bg-pipe hover:text-white',
+  ghost: 'bg-transparent px-2 text-pipe underline-offset-4 hover:bg-pipe-soft',
+  contact: 'bg-white text-night ring-1 ring-rule ring-inset hover:ring-pipe hover:text-pipe',
   // Το κίτρινο δεν σκουραίνει (θα έβγαινε εκτός παλέτας): στο hover
   // αποκτά έντονο σκούρο περίγραμμα, σαν ταμπέλα προειδοποίησης.
   emergency: 'bg-gasline text-night hover:ring-2 hover:ring-night hover:ring-inset',
@@ -51,8 +62,8 @@ const variants: Record<ButtonVariant, string> = {
 }
 
 const sizes: Record<ButtonSize, string> = {
-  md: 'min-h-11 px-4.5 text-base',
-  lg: 'min-h-13 px-6 text-lg',
+  md: 'min-h-12 px-6.5 text-base',
+  lg: 'min-h-14 px-7 text-lg',
 }
 
 /** Οι κλάσεις ενός κουμπιού (εξάγεται για χρήση και σε άλλα στοιχεία). */
@@ -105,6 +116,7 @@ export function Button({
     <button
       type={type}
       data-ui="button"
+      data-variant={variant ?? 'primary'}
       className={cn(buttonClasses({ variant, size }), className)}
       {...rest}
     >
@@ -148,7 +160,13 @@ export function ButtonLink({
   // και προφόρτωση της σελίδας όταν φανεί ο σύνδεσμος).
   if (isInternal(href) && !external) {
     return (
-      <Link href={href} data-ui="button" className={classes} {...rest}>
+      <Link
+        href={href}
+        data-ui="button"
+        data-variant={variant ?? 'primary'}
+        className={classes}
+        {...rest}
+      >
         {content}
       </Link>
     )
@@ -159,6 +177,7 @@ export function ButtonLink({
     <a
       href={href}
       data-ui="button"
+      data-variant={variant ?? 'primary'}
       className={classes}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       {...rest}

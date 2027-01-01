@@ -14,6 +14,7 @@
 import type { Payload, TypedUser } from 'payload'
 import React from 'react'
 
+import { ACTION_TYPES, HIT_TYPE_LABELS } from '@/lib/visits'
 import { getVisitsSummary, type Ranked } from '@/lib/visits-db'
 
 type Props = { payload: Payload; user?: TypedUser | null }
@@ -152,6 +153,21 @@ export async function VisitsDashboard({ payload, user }: Props) {
         <Stat value={summary.calls} label='Πατήματα "Κλήση"' />
         <Stat value={summary.inquiries} label="Αιτήματα (φόρμα)" note={conversion} />
         <Stat value={summary.wizard} label='Αποτελέσματα "Τι χρειάζομαι;"' />
+      </div>
+
+      {/* Κύμα 9.14: τι κάνουν οι επισκέπτες στο site (ενέργειες). */}
+      <h3 style={{ margin: 'calc(var(--base) * 1.5) 0 0', fontSize: '1rem' }}>Ενέργειες</h3>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 'var(--base) calc(var(--base) * 2)',
+          marginTop: 'calc(var(--base) * 0.5)',
+        }}
+      >
+        {ACTION_TYPES.map((type) => (
+          <Stat key={type} value={summary.actions[type]} label={HIT_TYPE_LABELS[type]} />
+        ))}
       </div>
 
       <DailyChart daily={summary.daily} />

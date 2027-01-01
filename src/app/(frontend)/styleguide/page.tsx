@@ -23,6 +23,7 @@ import {
   Section,
   type ButtonVariant,
 } from '@/components/ui'
+import { BrandLogo } from '@/components/site/BrandLogo'
 import { contrastRatio } from '@/design/contrast'
 import { colors, contrastPairs, radius, shadow } from '@/design/tokens'
 
@@ -35,7 +36,9 @@ export const metadata: Metadata = {
 /** Πού χρησιμοποιείται κάθε χρώμα (ίδιο με τον πίνακα του docs/ARCHITECTURE.md). */
 const colorUse: Record<keyof typeof colors, string> = {
   pipe: 'Κύριο μπλε: links, κύρια κουμπιά, focus',
-  meter: 'Πράσινο λογοτύπου: φόντο κουμπιών, με σκούρο κείμενο',
+  'pipe-deep': 'Hover του κύριου κουμπιού',
+  'pipe-soft': 'Φόντο δευτερεύοντος κουμπιού, επιλογές',
+  meter: 'Πράσινο λογοτύπου: ενέργεια, εξοικονόμηση, εικονίδια',
   'meter-deep': 'Το πράσινο όταν είναι κείμενο ή hover',
   night: 'Κείμενο και σκούρες ενότητες',
   paper: 'Φόντο σελίδας',
@@ -49,18 +52,21 @@ const colorUse: Record<keyof typeof colors, string> = {
 }
 
 /** Τα χρώματα που είναι αρκετά σκούρα για λευκή γραφή πάνω τους. */
-const darkSwatches = new Set(['pipe', 'meter-deep', 'night', 'steel', 'error'])
+const darkSwatches = new Set(['pipe', 'pipe-deep', 'meter-deep', 'night', 'steel', 'error'])
 
-const buttonVariants: { variant: ButtonVariant; label: string }[] = [
-  { variant: 'primary', label: 'Ζητήστε προσφορά' },
-  { variant: 'accent', label: 'Δείτε τις υπηρεσίες' },
-  { variant: 'secondary', label: 'Περισσότερα' },
+/** Το σύστημα κουμπιών (κύμα 9.14): μία χρήση ανά παραλλαγή. */
+const buttonVariants: { variant: ButtonVariant; label: string; use: string }[] = [
+  { variant: 'primary', label: 'Ζητήστε προσφορά', use: 'Primary: η κύρια ενέργεια' },
+  { variant: 'secondary', label: 'Δείτε τις υπηρεσίες', use: 'Secondary' },
+  { variant: 'outline', label: 'Περισσότερες πληροφορίες', use: 'Outline' },
+  { variant: 'ghost', label: 'Όλα τα έργα', use: 'Ghost: δευτερεύουσες ενέργειες' },
+  { variant: 'contact', label: '210 000 0000', use: 'Contact: τηλέφωνο, email' },
 ]
 
 const typeScale = [
   { tag: 'h1', note: 'h1, 38 έως 64px' },
-  { tag: 'h2', note: 'h2, 31 έως 42px' },
-  { tag: 'h3', note: 'h3, 26 έως 33px' },
+  { tag: 'h2', note: 'h2 (ενότητες), 36 έως 48px' },
+  { tag: 'h3', note: 'h3 (κάρτες), 22 έως 26px' },
   { tag: 'h4', note: 'h4, 22 έως 26px' },
 ] as const
 
@@ -74,6 +80,30 @@ export default function StyleguidePage() {
         intro="Τα δομικά στοιχεία του νέου site σε ένα σημείο. Εσωτερική σελίδα, δεν εμφανίζεται στις μηχανές αναζήτησης."
       >
         <Dimension label="Vardalis Gaz, design system" className="max-w-xl" />
+      </Section>
+
+      {/* 0. Λογότυπο (κύμα 9.14) */}
+      <Section
+        tone="white"
+        title="Λογότυπο"
+        intro="Το V με τη φλόγα, το όνομα, η πράσινη γραμμή και το Energy solutions. Στο header η οριζόντια εκδοχή, σε σκούρο φόντο η λευκή. Τα αρχεία είναι στο /brand."
+      >
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid place-items-center rounded-card border border-rule bg-white p-10">
+            <BrandLogo variant="primary" className="h-24 w-auto max-w-full" />
+          </div>
+          <div className="on-night grid place-items-center rounded-card p-10">
+            <BrandLogo variant="primary" tone="white" className="h-24 w-auto max-w-full" />
+          </div>
+          <div className="grid place-items-center rounded-card border border-rule bg-paper p-8">
+            <BrandLogo className="h-12 w-auto max-w-full" />
+          </div>
+          <div className="flex items-center justify-center gap-8 rounded-card border border-rule bg-white p-8">
+            <BrandLogo variant="symbol" className="size-20" />
+            <BrandLogo variant="symbol" className="size-10" />
+            <BrandLogo variant="symbol" className="size-6" />
+          </div>
+        </div>
       </Section>
 
       {/* 1. Χρώματα */}
@@ -179,6 +209,15 @@ export default function StyleguidePage() {
         intro="Commissioner, ελληνική μεταβλητή γραμματοσειρά. Οι τίτλοι έχουν πεπλατυσμένες απολήξεις, το κείμενο όχι."
       >
         <div className="grid gap-8">
+          <div className="grid gap-2 border-b border-rule pb-8">
+            <p className="text-sm text-steel">Τίτλος hero, 56 έως 80px, βάρος 750</p>
+            <p
+              aria-hidden="true"
+              className="max-w-[20ch] text-(length:--text-display) leading-(--text-display--line-height) font-[750] tracking-[-0.035em] text-balance [font-variation-settings:var(--font-heading-axes)]"
+            >
+              Ενέργεια. Θέρμανση. Τεχνογνωσία.
+            </p>
+          </div>
           {typeScale.map(({ tag: Tag, note }) => (
             <div key={Tag} className="grid gap-2 border-b border-rule pb-8">
               <p className="text-sm text-steel">{note}</p>
@@ -209,19 +248,25 @@ export default function StyleguidePage() {
         id="buttons"
         tone="white"
         title="Κουμπιά"
-        intro="Μία κύρια ενέργεια ανά ενότητα. Το κίτρινο υπάρχει μόνο για τη γραμμή βλαβών."
+        intro="Ένα σύστημα παντού: μπλε η κύρια ενέργεια, μία ανά ενότητα. Το πράσινο μένει για ενέργεια και εξοικονόμηση, το κίτρινο μόνο για τη γραμμή βλαβών."
       >
         <div className="grid gap-8">
-          <div className="flex flex-wrap items-center gap-4">
-            {buttonVariants.map(({ variant, label }) => (
-              <Button key={variant} variant={variant}>
-                {label}
-              </Button>
+          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {buttonVariants.map(({ variant, label, use }) => (
+              <li key={variant} className="grid justify-items-start gap-2">
+                <p className="text-sm text-steel">{use}</p>
+                <Button variant={variant} icon={variant === 'contact' ? 'phone' : undefined}>
+                  {label}
+                </Button>
+              </li>
             ))}
-            <Button variant="primary" disabled>
-              Μη διαθέσιμο
-            </Button>
-          </div>
+            <li className="grid justify-items-start gap-2">
+              <p className="text-sm text-steel">Μη διαθέσιμο</p>
+              <Button variant="primary" disabled>
+                Ζητήστε προσφορά
+              </Button>
+            </li>
+          </ul>
           <div className="flex flex-wrap items-center gap-4">
             <ButtonLink href="tel:+302100000000" variant="emergency" size="lg" icon="phone">
               Βλάβη; Καλέστε 24/7
@@ -243,7 +288,7 @@ export default function StyleguidePage() {
           <ButtonLink href="tel:+302100000000" variant="emergency" icon="phone">
             Γραμμή βλαβών 24/7
           </ButtonLink>
-          <Button variant="accent">Ζητήστε προσφορά</Button>
+          <Button variant="primary">Ζητήστε προσφορά</Button>
           <Button variant="inverse">Επικοινωνία</Button>
         </div>
         <p className="mt-8 max-w-(--container-measure)">

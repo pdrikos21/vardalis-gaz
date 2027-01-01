@@ -78,12 +78,12 @@ test.describe('Οδηγός σχεδίασης (/styleguide)', () => {
     }
     expect(isButton).toBe(true)
 
-    // Περίγραμμα focus: συμπαγές, 2px (styles.css, :focus-visible).
+    // Περίγραμμα focus: συμπαγές, 3px (styles.css, :focus-visible, κύμα 9.14).
     const outline = await page.evaluate(() => {
       const style = getComputedStyle(document.activeElement as Element)
       return `${style.outlineStyle} ${style.outlineWidth}`
     })
-    expect(outline).toBe('solid 2px')
+    expect(outline).toBe('solid 3px')
   })
 
   test('το πεδίο με σφάλμα ανακοινώνει το μήνυμά του', async ({ page }) => {

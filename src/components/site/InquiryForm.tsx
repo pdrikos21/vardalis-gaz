@@ -36,6 +36,8 @@ import {
 import { LEGAL_DOCS } from '@/lib/legal'
 import type { PhoneLink } from '@/lib/site-chrome'
 
+import { sendHit } from './VisitTracker'
+
 type InquiryAction = (state: InquiryState, formData: FormData) => Promise<InquiryState>
 
 type InquiryFormProps = {
@@ -99,6 +101,8 @@ export function InquiryForm({
   useEffect(() => {
     if (state.status === 'success') {
       successRef.current?.focus()
+      // Κύμα 9.14: μέτρηση "αίτημα από τη φόρμα" (χωρίς κανένα στοιχείο του επισκέπτη).
+      sendHit('contact')
     } else if (state.status === 'error') {
       const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
       ;(invalid ?? alertRef.current)?.focus()

@@ -20,6 +20,7 @@
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 
+import { IS_DEMO } from '@/lib/demo'
 import { type HitType, referrerHost, VISITS_ENDPOINT } from '@/lib/visits'
 
 // Μόνο η πρώτη σελίδα της επίσκεψης έχει "προέλευση" (το document.referrer
@@ -51,7 +52,8 @@ function trackingAllowed(): boolean {
 /** Στέλνει μία μέτρηση στον server, στο παρασκήνιο. Δεν πετά ποτέ σφάλμα. */
 export function sendHit(type: HitType, label = '', path = window.location.pathname): void {
   try {
-    if (!trackingAllowed()) return
+    // Στο στατικό demo δεν υπάρχει server για τις μετρήσεις.
+    if (IS_DEMO || !trackingAllowed()) return
     // Η προέλευση δεν μετρά στη σύγκριση: μία σελίδα, μία προβολή.
     const key = `${type}|${path}|${type === 'pageview' ? '' : label}`
     const now = Date.now()
@@ -87,6 +89,11 @@ export function VisitTracker() {
       const href = link?.getAttribute('href') ?? ''
       if (href.startsWith('tel:')) sendHit('call', href.slice(4).replace(/[^\d+]/g, ''))
       else if (href.startsWith('mailto:')) sendHit('email')
+      else if (href.includes('eidos=prosfora')) {
+        // Κύμα 9.14: "Ζητήστε προσφορά" (και για ποια υπηρεσία, αν φαίνεται).
+        const service = new URL(href, window.location.origin).searchParams.get('ypiresia') ?? ''
+        sendHit('quote', /^[a-z0-9-]{1,80}$/.test(service) ? service : '')
+      }
     }
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)

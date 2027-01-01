@@ -112,12 +112,12 @@ export default function MobileMenuPanel({
 
                 <div className="mt-8 grid gap-3">
                   {cta ? (
-                    <ButtonLink href={cta.href} variant="accent" size="lg" external={cta.newTab}>
+                    <ButtonLink href={cta.href} variant="primary" size="lg" external={cta.newTab}>
                       {cta.label}
                     </ButtonLink>
                   ) : null}
                   {phone ? (
-                    <ButtonLink href={phone.href} variant="secondary" size="lg" icon="phone">
+                    <ButtonLink href={phone.href} variant="contact" size="lg" icon="phone">
                       Κλήση {phone.display}
                     </ButtonLink>
                   ) : null}

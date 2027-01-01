@@ -11,6 +11,11 @@
  * Όταν είναι το πρώτο block, ο τίτλος του είναι ο κύριος τίτλος της σελίδας
  * (h1) και η φωτογραφία φορτώνει αμέσως (είναι το LCP της σελίδας).
  *
+ * Εικόνα (κύμα 9.14): φωτογραφία, 3D εγκατάσταση ή τεχνικό σχέδιο. Η 3D
+ * εγκατάσταση και το σχέδιο γίνονται "σκηνή": από τα 1024 px πιάνουν όλο
+ * το πλάτος (αναλογία 12:5), με τον τίτλο αριστερά πάνω σε μια σκούρα
+ * διαβάθμιση. Στο κινητό: κείμενο, και από κάτω το κουτί 4:3.
+ *
  * Φωτογραφία για κινητό (κύμα 9.11, προαιρετική): με <picture> ο browser
  * κατεβάζει ΜΟΝΟ τη λήψη που ταιριάζει στην οθόνη (κάθετη έως 767 px,
  * οριζόντια από εκεί και πάνω). Το πλαίσιο έχει σταθερή αναλογία σε κάθε
@@ -27,7 +32,94 @@ import type { SiteChrome } from '@/lib/site-chrome'
 import type { Crumb } from '@/lib/structured-data'
 import type { HeroBlock } from '@/payload-types'
 
+import { HeroBlueprint } from '@/components/site/hero3d/HeroBlueprint'
+import { HeroEngine } from '@/components/site/hero3d/HeroEngine'
+import { heroHotspots } from '@/components/site/hero3d/hotspots-content'
+
 import { BlockActions, type BlockAction } from './BlockActions'
+
+/** Ο τίτλος του hero: μεγάλος, βαρύς, σφιχτός, ισορροπημένες γραμμές (κύμα 9.14). */
+const TITLE =
+  'max-w-[20ch] text-balance text-(length:--text-display) leading-(--text-display--line-height) font-[750] tracking-[-0.035em]'
+/** Το εισαγωγικό κείμενο: λίγο μεγαλύτερο, με άνετο διάστιχο. */
+const LEAD = 'mt-6 max-w-[55ch] text-(length:--text-lead) leading-(--text-lead--line-height)'
+
+/** Η "σκηνή": 3D εγκατάσταση ή σχέδιο σε όλο το πλάτος, ο τίτλος αριστερά. */
+function HeroStage({
+  block,
+  chrome,
+  first,
+  crumbs,
+}: {
+  block: HeroBlock
+  chrome: SiteChrome
+  first: boolean
+  crumbs?: Crumb[]
+}) {
+  const engine = block.visual === 'engine'
+  // Η 3D σκηνή είναι πάντα σε σκούρο blueprint. Το σχέδιο ακολουθεί την παραλλαγή.
+  const night = engine || block.variant === 'night'
+  const Heading = first ? 'h1' : 'h2'
+  const hotspots = heroHotspots(block.hotspots)
+  return (
+    <section
+      data-hero-stage={engine ? 'engine' : 'blueprint'}
+      className={cn(
+        'relative isolate overflow-hidden lg:aspect-[12/5] lg:min-h-[30rem]',
+        night ? 'on-night bg-night' : 'border-b border-rule bg-paper',
+      )}
+      aria-label={first ? undefined : block.heading}
+    >
+      {/* Σκούρα (ή ανοιχτή) διαβάθμιση από αριστερά: ο τίτλος διαβάζεται πάνω στη σκηνή. */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-y-0 left-0 z-[1] hidden w-[64%] lg:block',
+          night
+            ? 'bg-[linear-gradient(90deg,var(--color-night)_0%,rgb(11_29_54/0.82)_42%,rgb(11_29_54/0)_100%)]'
+            : 'bg-[linear-gradient(90deg,var(--color-paper)_0%,rgb(244_247_250/0.85)_42%,rgb(244_247_250/0)_100%)]',
+        )}
+      />
+      <Container
+        className={cn(
+          'pt-8 pb-14 sm:pb-20 lg:flex lg:h-full lg:flex-col lg:justify-center lg:py-12',
+          crumbs?.length ? 'sm:pt-10' : 'sm:pt-16',
+        )}
+      >
+        <div className="relative z-10 lg:max-w-[36rem]">
+          {crumbs?.length ? <Breadcrumbs crumbs={crumbs} onNight={night} /> : null}
+          <Heading className={cn(TITLE, Boolean(crumbs?.length) && 'mt-8')}>
+            {block.heading}
+          </Heading>
+          {block.lead ? (
+            <p className={cn(LEAD, night ? 'text-steel-night' : 'text-steel')}>{block.lead}</p>
+          ) : null}
+          <div className="mt-8">
+            <BlockActions
+              actions={block.actions as BlockAction[] | null}
+              onNight={night}
+              emergency={block.showEmergency ? chrome.emergency : null}
+            />
+          </div>
+          {block.measure ? <Dimension label={block.measure} className="mt-10" /> : null}
+        </div>
+        {/* Το κουτί στο κινητό. Από 1024 px γίνεται φόντο όλης της ενότητας. */}
+        <div className="mt-10 lg:mt-0">
+          {engine ? (
+            <HeroEngine
+              stage
+              first={first}
+              hotspots={hotspots}
+              alt="Επιτοίχιος λέβητας αερίου με χαλκοσωλήνες, κυκλοφορητή, βάνες, μανόμετρα και δοχείο διαστολής, σε τοίχο με πλέγμα τεχνικού σχεδίου."
+            />
+          ) : (
+            <HeroBlueprint stage night={night} hotspots={hotspots} />
+          )}
+        </div>
+      </Container>
+    </section>
+  )
+}
 
 /**
  * Το πλάτος της φωτογραφίας σε κάθε οθόνη: όλο το πλάτος μείον τα περιθώρια
@@ -90,6 +182,9 @@ export function HeroSection({
   first: boolean
   crumbs?: Crumb[]
 }) {
+  if (block.variant !== 'simple' && (block.visual === 'engine' || block.visual === 'blueprint')) {
+    return <HeroStage block={block} chrome={chrome} first={first} crumbs={crumbs} />
+  }
   const night = block.variant === 'night'
   const image = block.variant === 'simple' ? null : toImage(block.image)
   const mobileImage = image ? toImage(block.mobileImage) : null
@@ -101,7 +196,7 @@ export function HeroSection({
       aria-label={first ? undefined : block.heading}
     >
       <Container className={cn('pt-8 pb-14 sm:pb-20', crumbs?.length ? 'sm:pt-10' : 'sm:pt-16')}>
-        {crumbs?.length ? <Breadcrumbs crumbs={crumbs} /> : null}
+        {crumbs?.length ? <Breadcrumbs crumbs={crumbs} onNight={night} /> : null}
         <div
           className={cn(
             'grid gap-10',
@@ -110,18 +205,9 @@ export function HeroSection({
           )}
         >
           <div>
-            <Heading className="max-w-[20ch] text-(length:--text-h1) leading-(--text-h1--line-height)">
-              {block.heading}
-            </Heading>
+            <Heading className={TITLE}>{block.heading}</Heading>
             {block.lead ? (
-              <p
-                className={cn(
-                  'mt-6 max-w-(--container-measure) text-lg',
-                  night ? 'text-steel-night' : 'text-steel',
-                )}
-              >
-                {block.lead}
-              </p>
+              <p className={cn(LEAD, night ? 'text-steel-night' : 'text-steel')}>{block.lead}</p>
             ) : null}
             <div className="mt-8">
               <BlockActions

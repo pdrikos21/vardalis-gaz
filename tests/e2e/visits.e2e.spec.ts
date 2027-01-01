@@ -97,8 +97,16 @@ test.describe('Μετρήσεις επισκεψιμότητας', () => {
         box.getByRole('heading', { name: 'Επισκέψεις: τελευταίες 30 ημέρες' }),
       ).toBeVisible()
       await expect(box.getByRole('img', { name: /Προβολές σελίδων ανά ημέρα/ })).toBeVisible()
-      // Η σελίδα του πρώτου test, και η προέλευσή της.
-      await expect(box.getByRole('listitem').filter({ hasText: '/erga' })).toBeVisible()
+      // Οι πιο δημοφιλείς σελίδες (μορφή "/διαδρομή (αριθμός)") και η
+      // προέλευση του πρώτου test. Ποιες 5 σελίδες φαίνονται εξαρτάται από
+      // τα υπόλοιπα tests (που ανοίγουν κι αυτά σελίδες), άρα όχι
+      // συγκεκριμένη διαδρομή.
+      await expect(
+        box
+          .getByRole('listitem')
+          .filter({ hasText: /^\s*\/\S*\s*\(\d+\)\s*$/ })
+          .first(),
+      ).toBeVisible()
       await expect(box.getByRole('listitem').filter({ hasText: 'google.com' })).toBeVisible()
     })
   })

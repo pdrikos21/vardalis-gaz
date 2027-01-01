@@ -223,6 +223,18 @@ export interface Service {
    */
   technicalDiagram?: (number | null) | Media;
   /**
+   * Προαιρετικό. Η θέση σε ποσοστό του πλάτους και του ύψους του σχεδίου (0 = αριστερά/πάνω, 100 = δεξιά/κάτω).
+   */
+  diagramPoints?:
+    | {
+        x: number;
+        y: number;
+        title: string;
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Π.χ. "Ενδεικτικό σχέδιο" όταν το σχέδιο δεν είναι του ίδιου έργου με τη φωτογραφία.
    */
   diagramCaption?: string | null;
@@ -305,6 +317,7 @@ export interface Media {
    */
   alt: string;
   caption?: string | null;
+  blurDataURL?: string | null;
   prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
@@ -336,6 +349,46 @@ export interface Media {
       filename?: string | null;
     };
     og?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    small?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    medium?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    large?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    hero?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    fullscreen?: {
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -402,6 +455,10 @@ export interface Page {
 export interface HeroBlock {
   variant: 'split' | 'night' | 'simple';
   /**
+   * Η 3D εγκατάσταση και το σχέδιο πιάνουν όλο το πλάτος στις μεγάλες οθόνες. Η 3D σκηνή φορτώνει μόνο σε ικανούς υπολογιστές, αλλιώς φαίνεται η στατική της εικόνα.
+   */
+  visual?: ('image' | 'engine' | 'blueprint') | null;
+  /**
    * Σύντομος και συγκεκριμένος. Έως 90 χαρακτήρες.
    */
   heading: string;
@@ -414,6 +471,17 @@ export interface HeroBlock {
    * Κάθετη λήψη για οθόνες έως 767 px, ιδανικά 1000x1250 (αναλογία 4:5). Αν λείπει, το κινητό δείχνει την κύρια φωτογραφία.
    */
   mobileImage?: (number | null) | Media;
+  /**
+   * Προαιρετικό. Αν μείνει κενό, εμφανίζονται τα έτοιμα κείμενα για λέβητα, κυκλοφορητή, δοχείο, μανόμετρο, βάνα αερίου και σωληνώσεις.
+   */
+  hotspots?:
+    | {
+        part: 'boiler' | 'pump' | 'vessel' | 'gauge' | 'gasValve' | 'pipes';
+        title: string;
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
   actions?:
     | {
         label: string;
@@ -470,6 +538,8 @@ export interface Project {
    * Μόνο η περιοχή (π.χ. Νίκαια), ΠΟΤΕ η διεύθυνση του πελάτη.
    */
   area?: string | null;
+  durationDays?: number | null;
+  areaSqm?: number | null;
   /**
    * Χρησιμοποιούνται για τα φίλτρα του portfolio.
    */
@@ -479,6 +549,46 @@ export interface Project {
    * Εμφανίζεται στις κάρτες έργων. Έως 200 χαρακτήρες.
    */
   excerpt?: string | null;
+  /**
+   * Μία-δύο προτάσεις: τι ήταν το έργο.
+   */
+  overview?: string | null;
+  challenge?: string | null;
+  solution?: string | null;
+  results?: string | null;
+  /**
+   * ΜΟΝΟ επιβεβαιωμένα στοιχεία (π.χ. από λογαριασμούς ή μετρήσεις), με την πηγή τους.
+   */
+  metrics?:
+    | {
+        label: string;
+        value: number;
+        /**
+         * π.χ. %, kW, m²
+         */
+        unit?: string | null;
+        /**
+         * π.χ. "Λογαριασμοί αερίου 2025-2026".
+         */
+        source?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  phases?:
+    | {
+        title: string;
+        /**
+         * π.χ. 2 ημέρες
+         */
+        duration?: string | null;
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Οι κατασκευαστές του εξοπλισμού που μπήκε.
+   */
+  suppliers?: (number | Supplier)[] | null;
   content?: {
     root: {
       type: string;
@@ -498,6 +608,7 @@ export interface Project {
     | {
         image: number | Media;
         caption?: string | null;
+        stage?: ('before' | 'during' | 'after') | null;
         id?: string | null;
       }[]
     | null;
@@ -516,6 +627,25 @@ export interface Project {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "suppliers".
+ */
+export interface Supplier {
+  id: number;
+  _order?: string | null;
+  name: string;
+  visible?: boolean | null;
+  /**
+   * PNG ή WebP, ιδανικά με διαφανές φόντο.
+   */
+  logo: number | Media;
+  website?: string | null;
+  categories?: (number | ServiceCategory)[] | null;
+  services?: (number | Service)[] | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -641,7 +771,8 @@ export interface StatsBlock {
    */
   intro?: string | null;
   items: {
-    value: number;
+    source?: ('manual' | 'years' | 'projects' | 'services' | 'suppliers') | null;
+    value?: number | null;
     /**
      * π.χ. +, %
      */
@@ -667,12 +798,16 @@ export interface TestimonialsBlock {
    * Μία με δύο προτάσεις κάτω από τον τίτλο. Έως 240 χαρακτήρες.
    */
   intro?: string | null;
-  source?: ('all' | 'manual') | null;
+  source?: ('all' | 'featured' | 'manual') | null;
   /**
    * Με τη σειρά που θα εμφανιστούν. Έως 9.
    */
   testimonials?: (number | Testimonial)[] | null;
   limit?: number | null;
+  /**
+   * Οδηγεί στη σελίδα αξιολόγησης Google (Επικοινωνία > Στοιχεία εταιρείας). Χωρίς σύνδεσμο εκεί, δεν εμφανίζεται.
+   */
+  showReviewLink?: boolean | null;
   tone: 'paper' | 'white' | 'night';
   id?: string | null;
   blockName?: string | null;
@@ -698,9 +833,27 @@ export interface Testimonial {
    */
   quote: string;
   /**
+   * 1 έως 5 (προαιρετικό).
+   */
+  rating?: number | null;
+  source?: ('direct' | 'google') | null;
+  publishedAt?: string | null;
+  /**
+   * Η διεύθυνση της αξιολόγησης στο Google (https://...).
+   */
+  sourceUrl?: string | null;
+  /**
    * Προαιρετικό: η υπηρεσία που έγινε (σύνδεσμος κάτω από τη μαρτυρία).
    */
   service?: (number | null) | Service;
+  /**
+   * Προαιρετικό: το έργο της αξιολόγησης (εμφανίζεται και στη σελίδα του έργου).
+   */
+  project?: (number | null) | Project;
+  /**
+   * Μπαίνει πρώτη στις ενότητες αξιολογήσεων.
+   */
+  featured?: boolean | null;
   consent?: boolean | null;
   visible?: boolean | null;
   updatedAt: string;
@@ -738,6 +891,7 @@ export interface TimelineBlock {
     year: string;
     title: string;
     text?: string | null;
+    image?: (number | null) | Media;
     id?: string | null;
   }[];
   tone: 'paper' | 'white' | 'night';
@@ -968,25 +1122,6 @@ export interface CallToActionBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'cta';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "suppliers".
- */
-export interface Supplier {
-  id: number;
-  _order?: string | null;
-  name: string;
-  visible?: boolean | null;
-  /**
-   * PNG ή WebP, ιδανικά με διαφανές φόντο.
-   */
-  logo: number | Media;
-  website?: string | null;
-  categories?: (number | ServiceCategory)[] | null;
-  services?: (number | Service)[] | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1304,10 +1439,19 @@ export interface PagesSelect<T extends boolean = true> {
  */
 export interface HeroBlockSelect<T extends boolean = true> {
   variant?: T;
+  visual?: T;
   heading?: T;
   lead?: T;
   image?: T;
   mobileImage?: T;
+  hotspots?:
+    | T
+    | {
+        part?: T;
+        title?: T;
+        text?: T;
+        id?: T;
+      };
   actions?:
     | T
     | {
@@ -1406,6 +1550,7 @@ export interface StatsBlockSelect<T extends boolean = true> {
   items?:
     | T
     | {
+        source?: T;
         value?: T;
         suffix?: T;
         label?: T;
@@ -1425,6 +1570,7 @@ export interface TestimonialsBlockSelect<T extends boolean = true> {
   source?: T;
   testimonials?: T;
   limit?: T;
+  showReviewLink?: T;
   tone?: T;
   id?: T;
   blockName?: T;
@@ -1453,6 +1599,7 @@ export interface TimelineBlockSelect<T extends boolean = true> {
         year?: T;
         title?: T;
         text?: T;
+        image?: T;
         id?: T;
       };
   tone?: T;
@@ -1637,6 +1784,15 @@ export interface ServicesSelect<T extends boolean = true> {
   excerpt?: T;
   image?: T;
   technicalDiagram?: T;
+  diagramPoints?:
+    | T
+    | {
+        x?: T;
+        y?: T;
+        title?: T;
+        text?: T;
+        id?: T;
+      };
   diagramCaption?: T;
   content?: T;
   steps?:
@@ -1687,15 +1843,40 @@ export interface ProjectsSelect<T extends boolean = true> {
   featured?: T;
   completedAt?: T;
   area?: T;
+  durationDays?: T;
+  areaSqm?: T;
   services?: T;
   coverImage?: T;
   excerpt?: T;
+  overview?: T;
+  challenge?: T;
+  solution?: T;
+  results?: T;
+  metrics?:
+    | T
+    | {
+        label?: T;
+        value?: T;
+        unit?: T;
+        source?: T;
+        id?: T;
+      };
+  phases?:
+    | T
+    | {
+        title?: T;
+        duration?: T;
+        text?: T;
+        id?: T;
+      };
+  suppliers?: T;
   content?: T;
   gallery?:
     | T
     | {
         image?: T;
         caption?: T;
+        stage?: T;
         id?: T;
       };
   beforeAfter?:
@@ -1739,7 +1920,13 @@ export interface TestimonialsSelect<T extends boolean = true> {
   name?: T;
   area?: T;
   quote?: T;
+  rating?: T;
+  source?: T;
+  publishedAt?: T;
+  sourceUrl?: T;
   service?: T;
+  project?: T;
+  featured?: T;
   consent?: T;
   visible?: T;
   updatedAt?: T;
@@ -1766,6 +1953,7 @@ export interface TeamMembersSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   caption?: T;
+  blurDataURL?: T;
   prefix?: T;
   _objectKey?: T;
   updatedAt?: T;
@@ -1803,6 +1991,56 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
         og?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        small?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        medium?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        large?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        hero?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        fullscreen?:
           | T
           | {
               url?: T;
@@ -2027,6 +2265,18 @@ export interface Contact {
      * Π.χ. αριθμοί αδειών αερίων καυσίμων, πιστοποιήσεις.
      */
     licenses?: string | null;
+    /**
+     * Π.χ. 1987. Τα χρόνια εμπειρίας υπολογίζονται αυτόματα.
+     */
+    foundedYear?: number | null;
+    /**
+     * Αν συμπληρωθεί, μετρώνται μόνο τα πλήρη συμπληρωμένα έτη.
+     */
+    foundedOn?: string | null;
+    /**
+     * Ο σύνδεσμος αξιολόγησης από το Google Business Profile (π.χ. https://g.page/r/...). Χωρίς αυτόν, το κουμπί δεν εμφανίζεται.
+     */
+    reviewUrl?: string | null;
   };
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -2359,6 +2609,9 @@ export interface ContactSelect<T extends boolean = true> {
         taxOffice?: T;
         gemi?: T;
         licenses?: T;
+        foundedYear?: T;
+        foundedOn?: T;
+        reviewUrl?: T;
       };
   updatedAt?: T;
   createdAt?: T;

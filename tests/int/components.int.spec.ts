@@ -32,14 +32,22 @@ describe('cn', () => {
 
 describe('Button / ButtonLink', () => {
   it('κάθε παραλλαγή έχει δικά της χρώματα', () => {
-    const variants = ['primary', 'accent', 'secondary', 'emergency', 'inverse'] as const
+    const variants = [
+      'primary',
+      'secondary',
+      'outline',
+      'ghost',
+      'contact',
+      'emergency',
+      'inverse',
+    ] as const
     const classes = variants.map((variant) => buttonClasses({ variant }))
     expect(new Set(classes).size).toBe(variants.length)
   })
 
-  it('ελάχιστο ύψος για δάχτυλο: 44px (md) και 52px (lg)', () => {
-    expect(buttonClasses({ size: 'md' })).toContain('min-h-11')
-    expect(buttonClasses({ size: 'lg' })).toContain('min-h-13')
+  it('ελάχιστο ύψος για δάχτυλο: 48px (md) και 56px (lg)', () => {
+    expect(buttonClasses({ size: 'md' })).toContain('min-h-12')
+    expect(buttonClasses({ size: 'lg' })).toContain('min-h-14')
   })
 
   it('το κίτρινο (βλάβες) έχει σκούρο κείμενο', () => {

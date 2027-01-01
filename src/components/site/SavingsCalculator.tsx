@@ -50,6 +50,7 @@ import {
 } from '@/lib/savings'
 
 import { SavingsChart } from './SavingsChart'
+import { sendHit } from './VisitTracker'
 
 /**
  * "Δείτε τη διαφορά" σε δικό του κομμάτι κώδικα, μόνο στον browser: ο
@@ -205,6 +206,23 @@ export function SavingsCalculator({
     const timer = setTimeout(() => setAnnounced(summary), 500)
     return () => clearTimeout(timer)
   }, [summary])
+
+  // Κύμα 9.14: μέτρηση "χρήση του υπολογιστή", ΜΙΑ φορά, όταν ο επισκέπτης
+  // αλλάξει κάτι και "κάτσει" η τιμή (όχι με το άνοιγμα της σελίδας).
+  const touched = useRef(false)
+  const counted = useRef(false)
+  useEffect(() => {
+    if (!touched.current) {
+      touched.current = true
+      return
+    }
+    if (counted.current) return
+    const timer = setTimeout(() => {
+      counted.current = true
+      sendHit('calculator')
+    }, 1200)
+    return () => clearTimeout(timer)
+  }, [basis, amountText, age, insulation])
 
   /** Αλλαγή του "τι ξέρω": το ποσό ξεκινά από μια τυπική τιμή του νέου πεδίου. */
   const chooseBasis = (next: SavingsBasis) => {
@@ -421,7 +439,7 @@ export function SavingsCalculator({
           ) : null}
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href={quoteHref} variant="accent" size="lg" icon="mail">
+            <ButtonLink href={quoteHref} variant="primary" size="lg" icon="mail">
               Ζητήστε προσφορά
             </ButtonLink>
           </div>

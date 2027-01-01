@@ -7,7 +7,11 @@
  *    π.χ. google.com, μόνο στην πρώτη σελίδα της επίσκεψης),
  *  - call: πάτημα σε τηλέφωνο της εταιρείας (ποιο νούμερο),
  *  - email: πάτημα στο email της εταιρείας,
- *  - wizard: ο οδηγός "Τι χρειάζομαι;" έφτασε σε αποτέλεσμα (ποιο).
+ *  - wizard: ο οδηγός "Τι χρειάζομαι;" έφτασε σε αποτέλεσμα (ποιο),
+ *  - κύμα 9.14, ενέργειες: quote (πάτημα "Ζητήστε προσφορά"), calculator
+ *    (χρήση του υπολογιστή εξοικονόμησης), project (προβολή έργου), gallery
+ *    (άνοιγμα φωτογραφίας), hero (σημείο πληροφοριών στο hero), contact
+ *    (αίτημα που στάλθηκε από τη φόρμα).
  *
  * Δεν αποθηκεύεται τίποτα που ταυτοποιεί άνθρωπο: ούτε IP, ούτε cookie,
  * ούτε "αποτύπωμα" του browser. Γι' αυτό δεν χρειάζεται banner συγκατάθεσης.
@@ -19,14 +23,42 @@
 /** Η διεύθυνση όπου ο browser στέλνει κάθε μέτρηση (Payload endpoint). */
 export const VISITS_ENDPOINT = '/api/visits/hit'
 
-export const HIT_TYPES = ['pageview', 'call', 'email', 'wizard'] as const
+export const HIT_TYPES = [
+  'pageview',
+  'call',
+  'email',
+  'wizard',
+  'quote',
+  'calculator',
+  'project',
+  'gallery',
+  'hero',
+  'contact',
+] as const
 export type HitType = (typeof HIT_TYPES)[number]
+
+/** Οι ενέργειες του κύματος 9.14 (μετρώνται μαζί στο πλαίσιο του admin). */
+export const ACTION_TYPES = [
+  'quote',
+  'calculator',
+  'project',
+  'gallery',
+  'hero',
+  'contact',
+] as const
+export type ActionType = (typeof ACTION_TYPES)[number]
 
 export const HIT_TYPE_LABELS: Record<HitType, string> = {
   pageview: 'Προβολή σελίδας',
   call: 'Πάτημα "Κλήση"',
   email: 'Πάτημα email',
   wizard: 'Αποτέλεσμα οδηγού',
+  quote: 'Πάτημα "Ζητήστε προσφορά"',
+  calculator: 'Χρήση του υπολογιστή',
+  project: 'Προβολή έργου',
+  gallery: 'Άνοιγμα φωτογραφίας',
+  hero: 'Σημείο πληροφοριών (hero)',
+  contact: 'Αίτημα από τη φόρμα',
 }
 
 /** Μία μέτρηση, όπως την έστειλε ο browser και την ελέγξαμε. */
@@ -53,6 +85,10 @@ const PATH_PATTERN = /^\/[a-z0-9\-/]{0,150}$/
 const HOST_PATTERN = /^[a-z0-9.-]{1,100}$/
 const PHONE_PATTERN = /^\+?\d{3,15}$/
 const ID_PATTERN = /^[a-z0-9-]{1,40}$/
+// Slug σελίδας (έργο, υπηρεσία) ή id εξαρτήματος (hotspot).
+const SLUG_PATTERN = /^[a-z0-9-]{1,80}$/
+// Ετικέτα κενή ή slug.
+const optionalSlug = (label: string) => label === '' || SLUG_PATTERN.test(label)
 
 function isHitType(value: unknown): value is HitType {
   return HIT_TYPES.includes(value as HitType)
@@ -79,6 +115,15 @@ export function parseHit(raw: unknown, wizardResults: ReadonlySet<string>): Hit 
       return label === '' ? { type, path, label } : null
     case 'wizard':
       return ID_PATTERN.test(label) && wizardResults.has(label) ? { type, path, label } : null
+    case 'calculator':
+      return label === '' ? { type, path, label } : null
+    case 'quote':
+    case 'contact':
+      return optionalSlug(label) ? { type, path, label } : null
+    case 'project':
+    case 'gallery':
+    case 'hero':
+      return SLUG_PATTERN.test(label) ? { type, path, label } : null
   }
 }
 

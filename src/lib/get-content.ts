@@ -103,7 +103,7 @@ const PAGE_SOURCES: ContentSource[] = [
   'service-categories',
   'projects',
 ]
-const PROJECT_SOURCES: ContentSource[] = ['projects', 'services', 'media']
+const PROJECT_SOURCES: ContentSource[] = ['projects', 'services', 'media', 'suppliers']
 
 export function toCategoryItem(doc: ServiceCategory): CategoryItem {
   return {
@@ -232,10 +232,13 @@ export const getCategory = cache(
   ),
 )
 
-/** Ένα έργο (depth 1: φωτογραφίες και υπηρεσίες). */
+/**
+ * Ένα έργο (depth 2: φωτογραφίες, υπηρεσίες και το τεχνικό σχέδιό τους,
+ * προμηθευτές, κύμα 9.14).
+ */
 function findProject(payload: Payload, where: Where, options: ReadOptions) {
   return payload
-    .find({ collection: 'projects', where, depth: 1, limit: 1, ...options })
+    .find({ collection: 'projects', where, depth: 2, limit: 1, ...options })
     .then(({ docs }) => docs[0] ?? null)
 }
 
@@ -364,6 +367,32 @@ export const listWizardServices = cache(
   ),
 )
 
+/**
+ * Πόσα δημοσιευμένα έργα και υπηρεσίες, και πόσοι προμηθευτές υπάρχουν (κύμα
+ * 9.14): για τα αυτόματα στατιστικά του block "Αριθμοί". Οι προμηθευτές
+ * μετρούν όλοι (και όσοι δεν δείχνουν ακόμα το λογότυπό τους): φαίνεται μόνο
+ * ο αριθμός, όχι ονόματα.
+ */
+export const countContent = cache(
+  publicRead(
+    'countContent',
+    ['projects', 'services', 'suppliers'],
+    async (payload): Promise<{ projects: number; services: number; suppliers: number }> => {
+      const published = { _status: { equals: 'published' } } as const
+      const [projects, services, suppliers] = await Promise.all([
+        payload.count({ collection: 'projects', where: published, overrideAccess: true }),
+        payload.count({ collection: 'services', where: published, overrideAccess: true }),
+        payload.count({ collection: 'suppliers', overrideAccess: true }),
+      ])
+      return {
+        projects: projects.totalDocs,
+        services: services.totalDocs,
+        suppliers: suppliers.totalDocs,
+      }
+    },
+  ),
+)
+
 /** Ένας προμηθευτής για το block "Προμηθευτές". */
 export interface SupplierItem {
   id: number
@@ -402,6 +431,12 @@ export interface TestimonialItem {
   quote: string
   /** Η υπηρεσία που έγινε, αν είναι δημοσιευμένη (σύνδεσμος). */
   service: { title: string; slug: string } | null
+  /** Κύμα 9.14: αστέρια, πηγή, πρωτότυπο, ημερομηνία, έργο. */
+  rating: number | null
+  source: 'direct' | 'google'
+  sourceUrl: string | null
+  publishedAt: string | null
+  project: { title: string; slug: string } | null
 }
 
 /**
@@ -410,35 +445,64 @@ export interface TestimonialItem {
  */
 const publicTestimonials = publicRead(
   'listTestimonials',
-  ['testimonials', 'services'],
+  ['testimonials', 'services', 'projects'],
   async (
     payload,
-    { ids, limit = MAX_ITEMS }: { ids?: number[]; limit?: number },
+    {
+      ids,
+      limit = MAX_ITEMS,
+      featured,
+      project,
+    }: { ids?: number[]; limit?: number; featured?: boolean; project?: number },
   ): Promise<TestimonialItem[]> => {
+    const conditions: Where[] = [
+      ...(ids ? [{ id: { in: ids } }] : []),
+      ...(featured ? [{ featured: { equals: true } }] : []),
+      ...(project ? [{ project: { equals: project } }] : []),
+    ]
     const { docs } = await payload.find({
       collection: 'testimonials',
-      where: ids ? { id: { in: ids } } : undefined,
+      where: conditions.length > 0 ? { and: conditions } : undefined,
       depth: 1,
       limit,
-      sort: '_order',
-      select: { name: true, area: true, quote: true, service: true },
+      // Οι προβεβλημένες πρώτες, μετά η σειρά του CMS.
+      sort: ['-featured', '_order'],
+      select: {
+        name: true,
+        area: true,
+        quote: true,
+        service: true,
+        rating: true,
+        source: true,
+        sourceUrl: true,
+        publishedAt: true,
+        project: true,
+      },
       ...PUBLIC,
     })
     return docs.map((doc) => {
       // Μόνο δημοσιευμένη υπηρεσία: μια πρόχειρη έρχεται ως σκέτο id.
       const service = typeof doc.service === 'object' && doc.service?.slug ? doc.service : null
+      const project = typeof doc.project === 'object' && doc.project?.slug ? doc.project : null
       return {
         id: doc.id,
         name: doc.name,
         area: doc.area?.trim() || null,
         quote: doc.quote,
         service: service ? { title: service.title, slug: service.slug ?? '' } : null,
+        rating: typeof doc.rating === 'number' ? Math.round(doc.rating) : null,
+        source: doc.source === 'google' ? 'google' : 'direct',
+        sourceUrl: doc.sourceUrl?.trim() || null,
+        publishedAt: doc.publishedAt ?? null,
+        project: project ? { title: project.title, slug: project.slug ?? '' } : null,
       }
     })
   },
 )
 
-export function listTestimonials(query: { ids?: number[]; limit?: number } = {}) {
+export function listTestimonials(
+  query: { ids?: number[]; limit?: number; featured?: boolean; project?: number } = {},
+) {
   return publicTestimonials(query)
 }
 

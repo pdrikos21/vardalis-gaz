@@ -7,6 +7,7 @@ import { SiteFooter } from '@/components/site/SiteFooter'
 import { ErrorReporter } from '@/components/site/ErrorReporter'
 import { SiteHeader } from '@/components/site/SiteHeader'
 import { VisitTracker } from '@/components/site/VisitTracker'
+import { assetUrl } from '@/lib/asset-url'
 import { colors } from '@/design/tokens'
 import { IS_DEMO } from '@/lib/demo'
 import { getPreviewUser } from '@/lib/draft'
@@ -44,9 +45,17 @@ export async function generateMetadata(): Promise<Metadata> {
       locale: 'el_GR',
       siteName: chrome.siteName,
       description,
-      ...(image
-        ? { images: [{ url: image.url, width: image.width, height: image.height, alt: image.alt }] }
-        : {}),
+      // Χωρίς εικόνα από το CMS: η εικόνα κοινοποίησης με το λογότυπο (κύμα 9.14).
+      images: image
+        ? [{ url: image.url, width: image.width, height: image.height, alt: image.alt }]
+        : [
+            {
+              url: assetUrl('/brand/social-preview.webp'),
+              width: 1200,
+              height: 630,
+              alt: chrome.siteName,
+            },
+          ],
     },
     ...(env.ALLOW_INDEXING ? {} : { robots: { index: false, follow: false } }),
   }

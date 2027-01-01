@@ -100,6 +100,55 @@ export const Services: CollectionConfig = {
       },
     },
     {
+      // Κύμα 9.14: αριθμημένα σημεία πάνω στο σχέδιο, που ανοίγουν εξήγηση
+      // (στη σελίδα έργου: "Το τεχνικό σχέδιο").
+      name: 'diagramPoints',
+      label: 'Σημεία στο σχέδιο',
+      type: 'array',
+      maxRows: 8,
+      labels: { singular: 'Σημείο', plural: 'Σημεία' },
+      admin: {
+        condition: (_, siblingData) => Boolean(siblingData?.technicalDiagram),
+        initCollapsed: true,
+        description:
+          'Προαιρετικό. Η θέση σε ποσοστό του πλάτους και του ύψους του σχεδίου (0 = αριστερά/πάνω, 100 = δεξιά/κάτω).',
+      },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'x',
+              label: 'Θέση x (%)',
+              type: 'number',
+              min: 0,
+              max: 100,
+              required: true,
+              admin: { width: '20%' },
+            },
+            {
+              name: 'y',
+              label: 'Θέση y (%)',
+              type: 'number',
+              min: 0,
+              max: 100,
+              required: true,
+              admin: { width: '20%' },
+            },
+            {
+              name: 'title',
+              label: 'Τίτλος',
+              type: 'text',
+              required: true,
+              maxLength: 40,
+              admin: { width: '60%' },
+            },
+          ],
+        },
+        { name: 'text', label: 'Εξήγηση', type: 'textarea', required: true, maxLength: 200 },
+      ],
+    },
+    {
       name: 'diagramCaption',
       label: 'Λεζάντα σχεδίου',
       type: 'text',

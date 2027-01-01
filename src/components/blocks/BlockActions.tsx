@@ -43,14 +43,9 @@ export function BlockActions({
           href={link.href}
           size="lg"
           external={link.newTab}
+          // Ένα σύστημα παντού (κύμα 9.14): κύρια ενέργεια μπλε, δευτερεύουσα απαλή.
           variant={
-            link.appearance === 'secondary'
-              ? onNight
-                ? 'inverse'
-                : 'secondary'
-              : onNight
-                ? 'accent'
-                : 'primary'
+            link.appearance === 'secondary' ? (onNight ? 'inverse' : 'secondary') : 'primary'
           }
         >
           {link.label}
@@ -61,9 +56,7 @@ export function BlockActions({
           href={phone.href}
           size="lg"
           icon="phone"
-          variant={
-            links.length > 0 ? (onNight ? 'inverse' : 'secondary') : onNight ? 'accent' : 'primary'
-          }
+          variant={links.length > 0 ? (onNight ? 'inverse' : 'contact') : 'primary'}
         >
           {phone.display}
         </ButtonLink>

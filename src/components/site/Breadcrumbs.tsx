@@ -34,22 +34,31 @@ function Tick() {
   )
 }
 
-export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
+/**
+ * Η διαδρομή (breadcrumbs). Με onNight (σκούρο hero) τα χρώματα γίνονται
+ * ανοιχτά: το γκρι των συνδέσμων και το σκούρο της τρέχουσας σελίδας δεν
+ * διαβάζονται σε σκούρο φόντο (αντίθεση WCAG 4.5:1).
+ */
+export function Breadcrumbs({ crumbs, onNight = false }: { crumbs: Crumb[]; onNight?: boolean }) {
+  const muted = onNight ? 'text-steel-night' : 'text-steel'
   return (
     <>
       <nav aria-label="Διαδρομή" className="text-sm">
-        <ol className="flex flex-wrap items-center gap-y-1 text-steel">
+        <ol className={`flex flex-wrap items-center gap-y-1 ${muted}`}>
           {crumbs.map((crumb, index) => {
             const last = index === crumbs.length - 1
             return (
               <li key={crumb.href} className="flex items-center">
                 {index > 0 ? <Tick /> : null}
                 {last ? (
-                  <span aria-current="page" className="font-semibold text-night">
+                  <span
+                    aria-current="page"
+                    className={onNight ? 'font-semibold text-white' : 'font-semibold text-night'}
+                  >
                     {crumb.label}
                   </span>
                 ) : (
-                  <Link href={crumb.href} className="text-steel no-underline hover:underline">
+                  <Link href={crumb.href} className={`${muted} no-underline hover:underline`}>
                     {crumb.label}
                   </Link>
                 )}

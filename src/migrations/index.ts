@@ -10,6 +10,7 @@ import * as migration_20261222_094738_error_logs from './20261222_094738_error_l
 import * as migration_20261222_152103_savings_calculator from './20261222_152103_savings_calculator';
 import * as migration_20261222_163812_gas_journey from './20261222_163812_gas_journey';
 import * as migration_20261231_232417_ui_9_11_9_12 from './20261231_232417_ui_9_11_9_12';
+import * as migration_20270101_093657_wave_9_14 from './20270101_093657_wave_9_14';
 
 export const migrations = [
   {
@@ -70,6 +71,11 @@ export const migrations = [
   {
     up: migration_20261231_232417_ui_9_11_9_12.up,
     down: migration_20261231_232417_ui_9_11_9_12.down,
-    name: '20261231_232417_ui_9_11_9_12'
+    name: '20261231_232417_ui_9_11_9_12',
+  },
+  {
+    up: migration_20270101_093657_wave_9_14.up,
+    down: migration_20270101_093657_wave_9_14.down,
+    name: '20270101_093657_wave_9_14'
   },
 ];

@@ -28,11 +28,15 @@ import { ButtonLink, Container, Icon } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import type { SiteChrome } from '@/lib/site-chrome'
 
+import { BrandLogo } from './BrandLogo'
 import { DesktopNav } from './DesktopNav'
 import { MobileMenu } from './MobileMenu'
 import { OpenStatus } from './OpenStatus'
 
-/** Λογότυπο από το CMS, ή το όνομα του site ως κείμενο αν δεν έχει ανέβει. */
+/**
+ * Λογότυπο: αυτό που ανέβηκε στο CMS (έχει προτεραιότητα), αλλιώς το
+ * λογότυπο Vardalis Gaz σε SVG (κύμα 9.14).
+ */
 function Logo({ chrome }: { chrome: SiteChrome }) {
   const { logo, siteName } = chrome
   return (
@@ -48,9 +52,7 @@ function Logo({ chrome }: { chrome: SiteChrome }) {
           className="h-9 w-auto lg:h-11"
         />
       ) : (
-        <span className="text-xl font-heading text-pipe [font-variation-settings:var(--font-heading-axes)] lg:text-2xl">
-          {siteName}
-        </span>
+        <BrandLogo title={siteName} className="h-8 w-auto lg:h-10" />
       )}
     </Link>
   )
@@ -141,7 +143,7 @@ export function SiteHeader({ chrome }: { chrome: SiteChrome }) {
               <div className="hidden md:block">
                 <ButtonLink
                   href={cta.href}
-                  variant="accent"
+                  variant="primary"
                   external={cta.newTab}
                   className="whitespace-nowrap"
                 >

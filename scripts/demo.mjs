@@ -201,6 +201,10 @@ async function saveFile(url) {
 async function crawl() {
   rmSync(OUT, { recursive: true, force: true })
   mkdirSync(OUT, { recursive: true })
+  // Τα αρχεία του public/ (κύμα 9.14): λογότυπα, στατικές εικόνες και HDRI
+  // του 3D hero. Το HDRI το ζητά ο κώδικας (όχι το HTML), γι' αυτό αντιγράφονται
+  // όλα, όπως είναι.
+  if (existsSync('public')) cpSync('public', OUT, { recursive: true })
 
   // Από την αρχική ακολουθούνται τα links. Οι βασικές σελίδες μπαίνουν και
   // ρητά (αν το μενού δεν τις δείχνει), μαζί με τον οδηγό σχεδίασης και τις

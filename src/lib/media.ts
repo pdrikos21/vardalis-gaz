@@ -14,10 +14,38 @@ export interface ImageData {
   width: number
   height: number
   alt: string
+  /** Κύμα 9.14: η θολή προεπισκόπηση (data URL), αν υπάρχει. */
+  blurDataURL?: string
+  /** Το "σημαντικό σημείο" της φωτογραφίας, για object-position (π.χ. "40% 60%"). */
+  position?: string
 }
 
-/** Τα έτοιμα κομμένα μεγέθη του Media (collections/Media.ts). */
-export type MediaSize = 'thumbnail' | 'card' | 'og'
+/** Τα έτοιμα μεγέθη του Media (collections/Media.ts). */
+export type MediaSize =
+  'thumbnail' | 'card' | 'og' | 'small' | 'medium' | 'large' | 'hero' | 'fullscreen'
+
+/** Τα πλάτη χωρίς κόψιμο, από το μικρότερο στο μεγαλύτερο (για srcset). */
+const WIDTH_SIZES = ['small', 'medium', 'large', 'hero', 'fullscreen'] as const
+
+/**
+ * Τα διαθέσιμα πλάτη μιας εικόνας του CMS (κύμα 9.14), για srcset (π.χ. στο
+ * lightbox): κάθε πλάτος με τη διεύθυνσή του, και στο τέλος το αρχικό.
+ */
+export function imageSources(
+  value: unknown,
+): Array<{ src: string; width: number; height: number }> {
+  const media = value as Media | number | null | undefined
+  if (!media || typeof media !== 'object' || !media.url || !media.width || !media.height) return []
+  const list: Array<{ src: string; width: number; height: number }> = []
+  for (const name of WIDTH_SIZES) {
+    const sized = media.sizes?.[name]
+    if (sized?.url && sized.width && sized.height && sized.width < media.width) {
+      list.push({ src: sized.url, width: sized.width, height: sized.height })
+    }
+  }
+  list.push({ src: media.url, width: media.width, height: media.height })
+  return list
+}
 
 /**
  * Εικόνα του CMS -> δεδομένα για το <Image>.
@@ -28,10 +56,16 @@ export function toImage(value: unknown, size?: MediaSize): ImageData | null {
   const media = value as Media | number | null | undefined
   if (!media || typeof media !== 'object' || !media.url) return null
   const alt = media.alt?.trim() ?? ''
+  const extra = {
+    ...(media.blurDataURL ? { blurDataURL: media.blurDataURL } : {}),
+    ...(typeof media.focalX === 'number' && typeof media.focalY === 'number'
+      ? { position: `${Math.round(media.focalX)}% ${Math.round(media.focalY)}%` }
+      : {}),
+  }
   const sized = size ? media.sizes?.[size] : undefined
   if (sized?.url && sized.width && sized.height) {
-    return { url: sized.url, width: sized.width, height: sized.height, alt }
+    return { url: sized.url, width: sized.width, height: sized.height, alt, ...extra }
   }
   if (!media.width || !media.height) return null
-  return { url: media.url, width: media.width, height: media.height, alt }
+  return { url: media.url, width: media.width, height: media.height, alt, ...extra }
 }

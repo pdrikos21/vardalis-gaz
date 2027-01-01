@@ -13,7 +13,15 @@ import type { PostgresAdapter } from '@payloadcms/db-postgres'
 import { and, desc, eq, gte, lt, lte, ne, sql } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
-import { athensDay, type Hit, shiftDay, STATS_DAYS, VISIT_RETENTION_MONTHS } from './visits'
+import {
+  ACTION_TYPES,
+  type ActionType,
+  athensDay,
+  type Hit,
+  shiftDay,
+  STATS_DAYS,
+  VISIT_RETENTION_MONTHS,
+} from './visits'
 import { WIZARD_RESULTS } from './wizard'
 
 /** Ο πίνακας "visits" όπως τον έφτιαξε το Payload, και η σύνδεση Drizzle. */
@@ -67,6 +75,8 @@ export interface VisitsSummary {
   calls: number
   emails: number
   wizard: number
+  /** Κύμα 9.14: οι ενέργειες (προσφορά, υπολογιστής, έργο, gallery, hero, φόρμα). */
+  actions: Record<ActionType, number>
   /** Αιτήματα από τη φόρμα (χωρίς τα spam). */
   inquiries: number
   topPages: Ranked[]
@@ -151,6 +161,10 @@ export async function getVisitsSummary(payload: Payload, now: Date): Promise<Vis
     calls: totals.call ?? 0,
     emails: totals.email ?? 0,
     wizard: totals.wizard ?? 0,
+    actions: Object.fromEntries(ACTION_TYPES.map((type) => [type, totals[type] ?? 0])) as Record<
+      ActionType,
+      number
+    >,
     inquiries: inquiries.totalDocs,
     topPages,
     sources,

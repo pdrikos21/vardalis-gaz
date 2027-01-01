@@ -20,6 +20,8 @@ const isDemo = process.env.NEXT_PUBLIC_DEMO === '1'
 const nextConfig: NextConfig = {
   // Στο demo όλες οι διευθύνσεις (σελίδες, JS, CSS) ξεκινούν από /vardalis-gaz.
   ...(demoBasePath ? { basePath: demoBasePath } : {}),
+  // Το ίδιο basePath για τα αρχεία του public/ (lib/asset-url.ts, κύμα 9.14).
+  env: { NEXT_PUBLIC_BASE_PATH: demoBasePath },
   // Φάκελος του build. Τα E2E tests χρησιμοποιούν δικό τους (.next-e2e),
   // ώστε να τρέχουν ΠΑΡΑΛΛΗΛΑ με το "pnpm dev": το Next 16 επιτρέπει
   // μόνο έναν dev server ανά φάκελο build.

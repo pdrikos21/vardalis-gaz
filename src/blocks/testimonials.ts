@@ -19,6 +19,7 @@ export const TestimonialsBlock: Block = {
       defaultValue: 'all',
       options: [
         { label: 'Οι πρώτες της λίστας', value: 'all' },
+        { label: 'Οι προβεβλημένες', value: 'featured' },
         { label: 'Επιλεγμένες', value: 'manual' },
       ],
       admin: { layout: 'horizontal' },
@@ -47,6 +48,16 @@ export const TestimonialsBlock: Block = {
       min: 1,
       max: 9,
       admin: { condition: (_, siblingData) => siblingData?.source !== 'manual' },
+    },
+    {
+      name: 'showReviewLink',
+      label: 'Κουμπί "Αξιολογήστε μας"',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        description:
+          'Οδηγεί στη σελίδα αξιολόγησης Google (Επικοινωνία > Στοιχεία εταιρείας). Χωρίς σύνδεσμο εκεί, δεν εμφανίζεται.',
+      },
     },
     toneField('paper'),
   ],

@@ -34,7 +34,7 @@ export function ServiceActionBar({
         {phone ? (
           <ButtonLink
             href={phone.href}
-            variant="secondary"
+            variant="contact"
             icon="phone"
             className="flex-1"
             aria-label={`Κλήση ${phone.display}`}
@@ -42,7 +42,7 @@ export function ServiceActionBar({
             Κλήση
           </ButtonLink>
         ) : null}
-        <ButtonLink href={quoteHref} variant="accent" className="flex-1">
+        <ButtonLink href={quoteHref} variant="primary" className="flex-1">
           Προσφορά
         </ButtonLink>
       </div>

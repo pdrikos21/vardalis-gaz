@@ -34,7 +34,7 @@
   h4 {
     font-variation-settings: var(--font-heading-axes);
     font-weight: var(--font-weight-heading);
-    letter-spacing: -0.012em;
+    letter-spacing: -0.018em;
     text-wrap: balance;
   }
   h1 {
@@ -72,8 +72,8 @@
 
   /* Εμφανές focus για πληκτρολόγιο, ΜΟΝΟ όταν πλοηγείται κανείς με πλήκτρα. */
   :focus-visible {
-    outline: 2px solid var(--focus-color);
-    outline-offset: 3px;
+    outline: 3px solid var(--focus-color);
+    outline-offset: 4px;
   }
 
   ::selection {
@@ -103,6 +103,84 @@
   }
   .on-night a {
     color: var(--color-white);
+  }
+  /* Το μπλε κουμπί σε σκούρο φόντο: λεπτό ανοιχτό περίγραμμα, για να
+     ξεχωρίζει το σχήμα του (αντίθεση στοιχείου διεπαφής, WCAG 1.4.11). */
+  .on-night [data-variant='primary']:not(:hover) {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.32);
+  }
+
+  /*
+   * Χρονολόγιο (κύμα 9.14): το "σχεδιασμένο" κομμάτι του άξονα μεγαλώνει με
+   * το --progress (TimelineTrack), κάθετα στο κινητό και οριζόντια στο
+   * desktop. Η χαραγή των σταθμών που δεν έχουν "φτάσει" είναι αχνή.
+   */
+  .timeline-progress {
+    transform-origin: top;
+    scale: 1 var(--progress, 1);
+    transition: scale 120ms linear;
+  }
+  @media (min-width: 64rem) {
+    .timeline-progress {
+      transform-origin: left;
+      scale: var(--progress, 1) 1;
+    }
+  }
+  /* Μόνο η "χαραγή" του σταθμού είναι αχνή πριν φτάσει η γραμμή: το
+     κείμενο μένει πάντα με πλήρη αντίθεση (WCAG 1.4.3). */
+  .timeline[data-animated] > .timeline-station > .timeline-mark {
+    opacity: 0.35;
+    scale: 0.6;
+    transition:
+      opacity 400ms var(--ease-precise),
+      scale 400ms var(--ease-precise);
+  }
+  .timeline[data-animated] > .timeline-station[data-reached] > .timeline-mark {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /*
+   * Η φλόγα του λογοτύπου (BrandLogo, κύμα 9.14): ένα διακριτικό
+   * "τρεμόπαιγμα" από τη βάση της, μόνο στο hover (ποτέ μόνη της: μια
+   * κίνηση SVG στο άνοιγμα θα κόστιζε χρόνο στο φόρτωμα κάθε σελίδας).
+   */
+  .brand-flame {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  a:hover > .brand-logo .brand-flame {
+    animation: brand-flame 0.9s var(--ease-precise) 1;
+  }
+  @keyframes brand-flame {
+    30% {
+      transform: scale(0.94, 1.07) skewX(-2deg);
+    }
+    60% {
+      transform: scale(1.03, 0.97) skewX(1.5deg);
+    }
+  }
+
+  /*
+   * Το τεχνικό σχέδιο του hero (κύμα 9.14): κάθε γραμμή (pathLength="1")
+   * "σχεδιάζεται" μία φορά στο άνοιγμα, με μικρή καθυστέρηση ανά γραμμή.
+   * Με μειωμένη κίνηση: εμφανίζεται κατευθείαν ολόκληρο.
+   */
+  .blueprint-draw [pathLength] {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: blueprint-draw 1.4s var(--ease-precise) forwards;
+  }
+  @keyframes blueprint-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .blueprint-draw [pathLength] {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
   }
 
   /*
@@ -220,12 +298,12 @@
   /*
    * Η σταθερή μπάρα "Κλήση / Προσφορά" των υπηρεσιών (ServiceActionBar,
    * μόνο έως 767 px): η σελίδα αφήνει στο τέλος όσο κενό πιάνει η μπάρα
-   * (κουμπί 44 px, περιθώρια 12 px και η γραμμή του iPhone), ώστε να μην
+   * (κουμπί 48 px, περιθώρια 12 px και η γραμμή του iPhone), ώστε να μην
    * κρύβει το footer.
    */
   @media (max-width: 47.9375rem) {
     body:has([data-service-action-bar]) {
-      padding-bottom: calc(4.25rem + 1px + env(safe-area-inset-bottom));
+      padding-bottom: calc(4.5rem + 1px + env(safe-area-inset-bottom));
     }
   }
 }
